@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { R, t, tt, T_, type T } from '../i18n'
 import { ARAL, CITIES, cityById, STEPS, STEP_N, type City, type StepId } from '../data/cities'
 import { errById, type ErrId } from '../data/errors'
@@ -6,7 +6,7 @@ import { GATE, type CityId } from '../data/items'
 import { unitById } from '../data/pisa'
 import { byId } from '../data/thesaurus'
 import { nf } from '../math/fn'
-import { go, href } from '../router'
+import { go, href, route, swap } from '../router'
 import { doneCount, doneStep, isDone, me } from '../state'
 import Mashina from '../lab/mashina'
 import Aral from '../lab/aral'
@@ -30,14 +30,16 @@ const DO: Record<StepId, T> = {
 
 /* ---------- 1. discovery: the model, the graph and the sentence move together ---------- */
 function Kashf({ c }: { c: City }) {
-  const L = c.live, st = me.use(), [v, set] = useState<Record<string, number>>(() => Object.fromEntries(L.ps.map(p => [p.k, p.def]))), n = L.goals.findIndex((_, i) => !st.goal[`${c.id}/${i}`]), cur = n < 0 ? L.goals.length : n, y = L.y(v), ar = c.id === 'moynoq', sam = c.id === 'samarqand', [win, cheer] = useState(0)
+  const L = c.live, st = me.use(), [v, set] = useState<Record<string, number>>(() => Object.fromEntries(L.ps.map(p => [p.k, p.def]))), n = L.goals.findIndex((_, i) => !st.goal[`${c.id}/${i}`]), cur = n < 0 ? L.goals.length : n, y = L.y(v), ar = c.id === 'moynoq', sam = c.id === 'samarqand', [win, cheer] = useState(0), [big, open] = useState(() => route.get().q.has('b')), g = L.goals[cur], shut = useRef<HTMLButtonElement>(null)
+  const full = (on: boolean) => { open(on); if (!on && route.get().q.has('b')) swap(`shahar/${c.id}/hikoya`) }
+  useEffect(() => { if (big) shut.current?.focus({ preventScroll: true }) }, [big])
   // a goal counts when the slider has stopped on the right place, not when it flies by
   useEffect(() => { const g = L.goals[cur]; if (!g || !g.ok(v)) return; const tm = setTimeout(() => { me.set(x => ({ ...x, goal: { ...x.goal, [`${c.id}/${cur}`]: 1 } })); if (cur === L.goals.length - 1) { doneStep(c.id, 'hikoya'); cheer(w => w + 1) } }, 550); return () => clearTimeout(tm) }, [v, cur])
   const f = (x: number) => L.y({ ...v, x }), dry = sam && y < 0
   return <><div class="tale"><img src="./img/iks_hello.webp" alt="" width="96" height="96" />{c.story.map((s, i) => <p key={i}><R x={s} /></p>)}</div>
-    <div class="disc"><LiveScene id={c.id} v={v} win={win} />
-      <div class="disc-r"><div class="disc-f"><Fx f={L.fx(v)} big /><p aria-live="polite">{t(L.out(v))}</p></div>
-        <Plot x={L.vx} y={L.vy} step={L.step} ratio={.56} maxH={320} lx={L.ax[0]} ly={L.ax[1]} numX={ar ? q => String(q) : undefined} label={t(c.topic)}
+    <div class={'disc' + (big ? ' board' : '')}><LiveScene id={c.id} v={v} win={win} big={big} full={full} />{big ? <button type="button" ref={shut} class="ibtn line bd-x" aria-label={tt('Yopish', 'Закрыть')} title={tt('Yopish', 'Закрыть')} onClick={() => full(false)}><Icon n="x" /></button> : null}
+      <div class="disc-r">{big ? <div class="bd-g" aria-live="polite">{g ? <p class="bd-q"><span class="ms-n">{cur + 1}</span><b><R x={g.q} /></b></p> : null}{cur > 0 ? <p class="bd-s" key={cur}><Icon n="check" /><span><R x={L.goals[cur - 1].say} /></span></p> : null}</div> : null}<div class="disc-f"><Fx f={L.fx(v)} big /><p aria-live="polite">{t(L.out(v))}</p></div>
+        <Plot x={L.vx} y={L.vy} step={L.step} ratio={.56} maxH={big ? 420 : 320} lx={L.ax[0]} ly={L.ax[1]} numX={ar ? q => String(q) : undefined} label={t(c.topic)}
           curves={sam ? [{ f, c: '#9fb0da', dash: '6 7', w: 2 }, { f, from: v.m - 2, to: v.m + 2 }] : [{ f, from: ar ? 1960 : undefined, to: ar ? 2014 : undefined }]}
           segs={dry ? [] : [{ a: [v.x, L.vy[0] > 0 ? L.vy[0] : 0], b: [v.x, y], c: COL.anor, dash: '5 5', w: 2 }, { a: [ar ? L.vx[0] : 0, y], b: [v.x, y], c: COL.anor, dash: '5 5', w: 2 }]}
           pts={[...(ar ? ARAL.map(([a, b]) => ({ x: a, y: b, c: COL.turq, r: 5 })) : []), ...(dry ? [] : [{ x: v.x, y, c: COL.anor, r: 7, label: ar ? nf(y, 1) : `(${nf(v.x)}; ${nf(y, 1)})` }])]} />

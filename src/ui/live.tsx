@@ -8,8 +8,8 @@ import { Icon } from './kit'
 
 /** Live 3D model of a city: it is driven by the same numbers as the graph next to it. The picture stays when there is no WebGL.
  *  `win` grows by one when the last goal is reached: night falls and the firework draws the graph. */
-export function LiveScene({ id, v, win = 0 }: { id: CityId; v: Record<string, number>; win?: number }) {
-  const box = useRef<HTMLDivElement>(null), api = useRef<CityApi | null>(null), last = useRef(v), [on, set] = useState(false), [night, dark] = useState(false), [big, full] = useState(false), [show, fire] = useState(false), zoom = useRef(1); last.current = v
+export function LiveScene({ id, v, win = 0, big, full }: { id: CityId; v: Record<string, number>; win?: number; big: boolean; full: (on: boolean) => void }) {
+  const box = useRef<HTMLDivElement>(null), api = useRef<CityApi | null>(null), last = useRef(v), [on, set] = useState(false), [night, dark] = useState(false), [show, fire] = useState(false), zoom = useRef(1); last.current = v
   useEffect(() => {
     let dead = false; set(false); dark(false); fire(false)
     import('../three/stage').then(async s => { if (!s.hasGL() || dead) return; const m = await import('../three/cities'); await settled(); if (dead || !box.current) return; const h = await m.mountCity(box.current, id); if (dead) { h.dispose(); return } api.current = h; h.set(last.current); set(true) }).catch(() => { /* the picture stays */ })
@@ -24,10 +24,9 @@ export function LiveScene({ id, v, win = 0 }: { id: CityId; v: Record<string, nu
     addEventListener('keydown', k); el.addEventListener('wheel', z, { passive: false }); document.documentElement.classList.add('fixed'); return () => { removeEventListener('keydown', k); el.removeEventListener('wheel', z); document.documentElement.classList.remove('fixed') }
   }, [big])
   const zm = (k: number) => { zoom.current = Math.max(.42, Math.min(1.1, zoom.current * k)); api.current?.zoom(zoom.current) }
-  return <div class={'live' + (on ? ' on' : '') + (night || show ? ' night' : '') + (big ? ' full' : '')}><img src={`./img/city_${id}.webp`} alt={t(cityById[id].n)} width="600" height="600" /><i class="live-s" aria-hidden="true" /><div class="live-c" ref={box} />
+  return <div class={'live' + (on ? ' on' : '') + (night || show ? ' night' : '')}><img src={`./img/city_${id}.webp`} alt={t(cityById[id].n)} width="600" height="600" /><i class="live-s" aria-hidden="true" /><div class="live-c" ref={box} />
     {on ? <div class="live-b"><button type="button" aria-label={night ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')} title={night ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')} aria-pressed={night} onClick={() => dark(!night)}><Icon n={night ? 'sun' : 'moon'} /></button>
       <button type="button" aria-label={tt('Salyut', 'Салют')} title={tt('Salyut shahar funksiyasining grafigini chizadi', 'Салют рисует график функции города')} disabled={show} onClick={party}><Icon n="spark" /></button>
       <button type="button" aria-label={tt('Maslahat', 'Подсказка жителя')} title={tt('Shahar aholisidan maslahat', 'Подсказка жителя')} onClick={() => api.current?.talk()}><Icon n="chat" /></button>
-      {big ? <><button type="button" aria-label={tt('Yaqinlashtirish', 'Приблизить')} onClick={() => zm(.8)}><Icon n="plus" /></button><button type="button" aria-label={tt('Uzoqlashtirish', 'Отдалить')} onClick={() => zm(1.25)}><Icon n="minus" /></button></> : null}
-      <button type="button" aria-label={big ? tt('Yopish', 'Закрыть') : tt('Butun ekranga', 'На весь экран')} title={big ? tt('Yopish', 'Закрыть') : tt('Butun ekranga', 'На весь экран')} onClick={() => full(!big)}><Icon n={big ? 'x' : 'full'} /></button></div> : null}</div>
+      {big ? <><button type="button" aria-label={tt('Yaqinlashtirish', 'Приблизить')} onClick={() => zm(.8)}><Icon n="plus" /></button><button type="button" aria-label={tt('Uzoqlashtirish', 'Отдалить')} onClick={() => zm(1.25)}><Icon n="minus" /></button></> : <button type="button" aria-label={tt('Doska rejimi: butun ekran', 'Режим доски: на весь экран')} title={tt('Doska rejimi: butun ekran', 'Режим доски: на весь экран')} onClick={() => full(true)}><Icon n="full" /></button>}</div> : null}</div>
 }

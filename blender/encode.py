@@ -5,7 +5,7 @@ sc = bpy.context.scene; se = sc.sequence_editor_create(); strips = se.strips
 s = strips.new_image('film', os.path.join(src, 'f0001.jpg'), 1, 1)
 for i in range(2, n + 1): s.elements.append(f'f{i:04d}.jpg')
 s.frame_final_duration = n
-sc.frame_start, sc.frame_end = 1, n; r = sc.render; r.resolution_x, r.resolution_y, r.resolution_percentage, r.fps = 1280, 720, 100, 24
+sc.frame_start, sc.frame_end = 1, n; r = sc.render; r.resolution_x, r.resolution_y = bpy.data.images.load(os.path.join(src, 'f0001.jpg')).size; r.resolution_percentage, r.fps = 100, 24
 sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'None'
 if hasattr(r.image_settings, 'media_type'): r.image_settings.media_type = 'VIDEO'
 r.image_settings.file_format = 'FFMPEG'; f = r.ffmpeg; f.format = 'MPEG4'; f.codec = 'H264'; f.constant_rate_factor = crf; f.ffmpeg_preset = 'BEST'; f.gopsize = 24; f.audio_codec = 'NONE'

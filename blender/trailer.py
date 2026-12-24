@@ -55,6 +55,38 @@ for f in range(1, N2 + 1, 2):
     q = (xs(f) - .35 - (X0 - 2)) / (xe - X0 + 2) * (n - 1); q = max(1, min(n - 1, q)); cu.bevel_factor_end = L[int(q)] / L[-1]; cu.keyframe_insert('bevel_factor_end', frame=f)
 thread = tube('Thread', [(0, 0, 0), (0, 0, 1)], .018, mat('saffron', .4, emit=.5), 6)     # the ordinate that ties them together
 for f in range(1, N2 + 1, 2): x = xs(f); thread.location = (x, YA, 2.75); thread.scale = (1, 1, max(.05, path(x) - 2.95)); thread.keyframe_insert('location', frame=f); thread.keyframe_insert('scale', frame=f)
+# the formula of the city rises behind it letter by letter while Iks walks past
+FT = [bpy.data.fonts.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'font', n)) for n in ('stix-italic.ttf', 'stix.ttf')]
+FORM = ['y = f(x)', 'y = kx', 'y = kx + b', 'y = k/x', 'y = |x|', 'y = √x', 'y = ax²', 'y = x³', 'S(t)']
+ink = mat('formula', .5, col='FFFFFF', emit=.12); ed = bpy.context.preferences.edit
+
+
+def formula(i, txt, size=5.8, y=19, up=2.2):
+    """letters are italic, signs are upright; a fraction and a root are built by hand"""
+    G, x, k = [], 0, 0
+    def put(ch, x0, z=0, s=1):
+        cu = bpy.data.curves.new('F', 'FONT'); cu.font = FT[0 if ch.isalpha() else 1]; cu.body = ch; cu.size = size * s; cu.extrude = .16; cu.bevel_depth = .025; cu.resolution_u = 6; o = link(bpy.data.objects.new('F', cu)); o.rotation_euler = (radians(90), 0, 0); cu.materials.append(ink)
+        bpy.context.view_layer.update(); b = [v[0] for v in o.bound_box]; o['p'] = (x0 - min(b), z); G.append([o]); return x0 + max(b) - min(b)
+    while k < len(txt):
+        ch = txt[k]
+        if ch == ' ': x += .2 * size
+        elif txt[k + 1:k + 2] == '/':
+            a = put(ch, x, .37 * size, .76); n = len(G) - 1; b = put(txt[k + 2], x, -.19 * size, .76); w = max(a, b) - x + .16 * size
+            for o, e in ((G[n][0], a), (G[n + 1][0], b)): o['p'] = (o['p'][0] + (w - (e - x)) / 2, o['p'][1])
+            br = box('F', (w, .32, .055 * size), ink, (0, 0, 0), .01); br['p'] = (x + w / 2, .25 * size); G[n] += G.pop() + [br]; x += w + .07 * size; k += 2
+        elif ch == '√':
+            h = .64 * size; a = put(txt[k + 1], x + .47 * size); t_ = tube('F', [(0, 0, .3 * size), (.09 * size, 0, .34 * size), (.22 * size, 0, 0), (.44 * size, 0, h), (a - x + .1 * size, 0, h)], .026 * size, ink, 6); t_['p'] = (x, 0); G[-1].append(t_); x = a + .14 * size; k += 1
+        else: x = put(ch, x) + .035 * size
+        k += 1
+    fr_ = lambda q: 1 + (q - X0) / (X1 - X0) * (N2 - 1)
+    for n, L_ in enumerate(G):
+        for o in L_:
+            px_, pz = o['p']; X_ = i * D + px_ - x / 2; keys = [(-1.7 * size, fr_(i * D - 6.6) + n * 1.6, 'BACK'), (pz + up, fr_(i * D - 3.9) + n * 1.6, 'BEZIER'), (pz + up, fr_(i * D + 4.6) + n, 'SINE'), (-1.7 * size + pz, fr_(i * D + 6.6) + n, 'BEZIER')]
+            for z, f, m in keys: ed.keyframe_new_interpolation_type = m; o.location = (X_, y, z); o.keyframe_insert('location', frame=f)
+    ed.keyframe_new_interpolation_type = 'BEZIER'
+
+
+for i, q in enumerate(FORM): formula(i, q)
 studio(BG, strength=1.0, sun=3.4, samples=SMP, res=(W, W * 9 // 16)); bpy.data.objects['Fill'].hide_render = True; sc.eevee.use_raytracing = False
 cam = camera((0, -25, 10.5), (0, 0, 3.4), 36); cam.data.clip_end = 900
 for f in range(1, N2 + 1, 2):

@@ -9,7 +9,7 @@ import { COL, Plot } from './plot'
 
 /** Story for a graph: every piece of the line must happen in the story. */
 const LINES: [number, number][][] = [[[0, 0], [3, 6], [6, 6], [8, 2], [12, 2]], [[0, 5], [2, 5], [5, 8], [7, 0], [11, 0]], [[0, 0], [4, 2], [6, 8], [9, 8], [12, 0]], [[0, 8], [3, 3], [5, 3], [9, 7], [12, 7]]]
-const WHAT = [T_('uydan masofa, km', 'расстояние от дома, км'), T_('hovuzdagi suv, m³', 'вода в бассейне, м³'), T_('zaryad, ×10%', 'заряд, ×10%'), T_('harorat, ×10 °C', 'температура, ×10 °C')], CC = [COL.main, COL.anor, COL.turq, COL.saf]
+const WHAT = [T_('uydan masofa, km', 'расстояние от дома, км'), T_('hovuzdagi suv, m³', 'вода в бассейне, м³'), T_('zaryad, ×10%', 'заряд, ×10%'), T_('harorat, ×10 °C', 'температура, ×10 °C')], CC = [COL.main, COL.anor, COL.turq, COL.saf]
 export function Story() {
   const w = work.use().story, L = LINES[w.g], set = (c: Partial<typeof w>) => work.set(x => ({ ...x, story: { ...x.story, ...c } })), n = L.length - 1, done = L.slice(1).filter((_, i) => (w.s[i] ?? '').trim().length > 5).length
   return <div class="cr"><div class="cr-l"><div class="row sp noprint"><Seg v={w.g} set={g => set({ g, s: [] })} items={LINES.map((_, i) => [i, String(i + 1)])} label={tt('Grafik raqami', 'Номер графика')} /><button class="btn sm line" onClick={() => print()}><Icon n="print" />{tt('Chop etish', 'Печать')}</button></div>

@@ -61,7 +61,7 @@ export function dress(root: Object3D, U: Uni, o: { cast?: boolean } = {}) {
       k.customProgramCacheKey = () => 'fl' + kind + (water ? 'w' + m.name.slice(0, 3) : '') + (win ? 'n' : '') + (glow ? 'g' : '') + has; mats.set(src, k)
     }
     m.material = k; m.castShadow = o.cast !== false && !water && !glow; m.receiveShadow = !glow
-    if (water && has && !m.geometry.attributes._shore) { const u = m.geometry.attributes.uv, c = m.geometry.attributes.position.count, a = new Float32Array(c * 2); if (u) for (let i = 0; i < c; i++) { a[i * 2] = u.getX(i); a[i * 2 + 1] = u.getY(i) } m.geometry.setAttribute('_shore', new BufferAttribute(a, 2)) }
+    if (water && has && !m.geometry.attributes._shore) { const u = m.geometry.attributes.uv, c = m.geometry.attributes.position.count, a = new Float32Array(c * 2); if (u) for (let i = 0; i < c; i++) { a[i * 2] = u.getX(i); a[i * 2 + 1] = u.getY(i) } m.geometry.setAttribute('_shore', new BufferAttribute(a, 2)) }
   })
   return root
 }

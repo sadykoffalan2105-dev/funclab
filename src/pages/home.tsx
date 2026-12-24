@@ -9,7 +9,8 @@ import { errById, type ErrId } from '../data/errors'
 import { me, doneCount } from '../state'
 import { COL, Plot } from '../ui/plot'
 import { Fx } from '../ui/formula'
-import { Icon } from '../ui/kit'
+import { Icon, seen } from '../ui/kit'
+import { stop } from '../ui/tour'
 import { Thread } from '../ui/thread'
 import { Plate } from '../ui/plate'
 
@@ -41,10 +42,10 @@ function Hero({ pos }: { pos: (x: number, y: number, i: number) => void }) {
   return <section class={'hero on-blue ' + mode}>
     <div class="hero-c" ref={box} role="img" aria-label={tt('Tuyacha Iks o‘q bo‘ylab yuradi, laylak Igrek uning ustida uchadi, orqasidan ipak grafik chiziladi', 'Верблюжонок Икс идёт по оси, аист Игрек летит над ним, за ними разворачивается шёлковый график')} />
     <div class="wrap hero-t" ref={top}><h1><span>{tt('Iks yuradi,', 'Икс идёт,')}</span> <span>{tt('Igrek uchadi,', 'Игрек летит,')}</span> <span>{tt('grafik chiziladi', 'рисуется график')}</span></h1>
-      <div class="hero-r"><p class="lead">{tt('7–9-sinf funksiyalari to‘qqiz shahar bo‘ylab: har bir joyga bitta balandlik, har bir xatoga aniq yo‘l.', 'Функции 7–9 классов на пути через девять городов: каждому месту — одна высота, каждой ошибке — точный маршрут.')}</p>
+      <div class="hero-r"><p class="lead">{tt('7–9-sinf funksiyalari to‘qqiz shahar bo‘ylab: har bir joyga bitta balandlik, har bir xatoga aniq yo‘l.', 'Функции 7–9 классов на пути через девять городов: каждому месту — одна высота, каждой ошибке — точный маршрут.')}</p>
         <div class="row"><a class="btn saf big" href={href(went ? `shahar/${next.id}` : 'yol')}>{went ? tt('Yo‘lni davom ettirish', 'Продолжить путь') : tt('Yo‘lga chiqish', 'Отправиться в путь')}</a><a class="btn line big" href={href('ustoz')}>{tt('Ustoz uchun', 'Учителю')}</a></div></div></div>
     {mode === 'flat' ? <img class="hero-p" src="./img/hero.webp" alt="" /> : null}
-    <div class="wrap hero-f" ref={low}><p>{tt('Funksiyani tanlang, Iksni sudrang', 'Выберите функцию, потяните Икса')}</p><div class="chips" role="group" aria-label={tt('Funksiya', 'Функция')}>{FS.map((f, i) => <button type="button" key={f.id} class={'chip' + (i === fi ? ' on' : '')} aria-pressed={i === fi} onClick={() => choose(i)}><Fx f={f.tex} /></button>)}</div>
+    <div class="wrap hero-f" ref={low}><p>{tt('Funksiyani tanlang, Iksni sudrang', 'Выберите функцию, потяните Икса')}</p><div class="chips" role="group" aria-label={tt('Funksiya', 'Функция')}>{FS.map((f, i) => <button type="button" key={f.id} class={'chip' + (i === fi ? ' on' : '')} ref={i === fi ? seen : undefined} aria-pressed={i === fi} onClick={() => choose(i)}><Fx f={f.tex} /></button>)}</div>
       <a class="hero-l" key={city.id} href={href(`shahar/${city.id}`)}>{t(city.n)}<Icon n="right" /></a></div>
   </section>
 }
@@ -106,7 +107,8 @@ function Film() {
   const [on, set] = useState(false); const v = useRef<HTMLVideoElement>(null)
   useEffect(() => { if (on) v.current?.play().catch(() => { /* the visitor will press play */ }) }, [on])
   return <section class="sec blue film"><div class="wrap"><div class="row sp"><h2>{tt('Butun yo‘l 20 soniyada', 'Весь путь за 20 секунд')}</h2><p class="lead">{tt('To‘qqizta shahar, bitta uzluksiz grafik. Barcha modellar Blenderda yaratilgan.', 'Девять городов и один непрерывный график. Все модели созданы в Blender.')}</p></div>
-    <div class="film-b">{on ? <video ref={v} src="./video/yol.mp4" poster="./img/hero.webp" controls playsInline loop muted /> : <button type="button" onClick={() => set(true)} aria-label={tt('Filmni ko‘rish', 'Смотреть фильм')}><img src="./img/film.webp" alt="" loading="lazy" width="1280" height="720" /><span class="film-p"><Icon n="play" s={42} /></span></button>}</div></div></section>
+    <div class="film-b">{on ? <video ref={v} src="./video/yol.mp4" poster="./img/film.webp" controls playsInline loop muted /> : <button type="button" onClick={() => set(true)} aria-label={tt('Filmni ko‘rish', 'Смотреть фильм')}><img src="./img/film.webp" alt="" loading="lazy" width="1600" height="900" /><span class="film-p"><Icon n="play" s={42} /></span></button>}</div>
+    <div class="row g20 mt24"><button type="button" class="btn saf" onClick={() => stop(0)}>{tt('Platforma uch daqiqada', 'Платформа за три минуты')}<Icon n="right" /></button><p>{tt('O‘nta bekat, har birida qisqa izoh: dars, seminar va himoya uchun.', 'Десять остановок с короткими подписями: для урока, семинара и защиты.')}</p></div></div></section>
 }
 
 function ForTeacher() {

@@ -38,7 +38,7 @@ export function TMap({ sel, pick, mine, st, path, grade, group, panel }: MapP) {
   // the camera flies to the chosen concept and its neighbours; the card covers the right side
   useEffect(() => {
     const b = box.current; if (!b) return; const ids = path?.length ? path : sel ? [sel, ...LINKS.filter(k => k.a === sel || k.b === sel).map(k => k.a === sel ? k.b : k.a)] : null
-    if (small()) { if (sel || path?.length || !b.scrollLeft) { const n = N[sel ?? path?.[Math.floor(path.length / 2)] ?? 'funksiya'], s = svg.current!.clientWidth / BOX[0]; b.scrollTo({ left: n.x * s - b.clientWidth / 2, top: n.y * s - b.clientHeight / 2, behavior: sel || path ? 'smooth' : 'auto' }) } return }
+    if (small()) { if (sel || path?.length || !b.scrollLeft) { const n = N[sel ?? path?.[Math.floor(path.length / 2)] ?? 'funksiya'], s = svg.current!.clientWidth / BOX[0]; b.scrollTo({ left: n.x * s - b.clientWidth / 2, top: n.y * s - (sel ? innerHeight * .5 - 68 : b.clientHeight) / 2, behavior: sel || path ? 'smooth' : 'auto' }) } return }
     if (!ids) { whole(); return }
     const W = b.clientWidth, H = b.clientHeight, free = panel ? W - 470 : W, xs = ids.flatMap(i => [N[i].x - N[i].w / 2, N[i].x + N[i].w / 2]), ys = ids.flatMap(i => [N[i].y - N[i].h / 2, N[i].y + N[i].h / 2]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys)
     const s = Math.max(W / BOX[0] * .62, Math.min((free - 60) / (x1 - x0), (H - 60) / (y1 - y0), W / BOX[0] * 1.5)); setZoomed(true); fly([(x0 + x1) / 2 - free / 2 / s, (y0 + y1) / 2 - H / 2 / s, W / s, H / s])
