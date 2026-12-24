@@ -5,8 +5,8 @@ import { go, href } from '../router'
 import { createStore } from '../store'
 import { Icon } from './kit'
 
-/** The platform in ten stops, for a lesson, a seminar or the defence. A stop may switch the demo class on, scroll to its main thing and move the sliders of a live model. */
-interface Stop { p: string; wide?: string; n: T; d: T; demo?: boolean; to?: string; act?: [slider: number, values: number[]][] }
+/** The platform in eleven stops, for a lesson, a seminar or the defence. A stop may switch the demo class on, scroll to its main thing, move the sliders of a live model and open the gate of a city. */
+interface Stop { p: string; wide?: string; n: T; d: T; demo?: boolean; to?: string; act?: [slider: number, values: number[]][]; gate?: boolean }
 export const STOPS: Stop[] = [
   { p: '', n: T_('G‘oya', 'Идея'), d: T_('Iks gorizontal bo‘ylab yuradi, Igrek o‘z qiymatiga ko‘tariladi. Har bir joyga bitta balandlik: funksiya shu.', 'Икс идёт по горизонтали, Игрек поднимается на своё значение. Каждому месту одна высота: это и есть функция.') },
   { p: 'yol', n: T_('Yo‘l', 'Маршрут'), d: T_('7–9-sinflarda o‘tiladigan funksiyalar to‘qqiz shaharga joylashgan. Har bir shaharda besh qadam bor: kashfdan tekshiruvgacha.', 'Функции 7–9 классов разложены на девять городов. В каждом пять шагов: от открытия до проверки.') },
@@ -14,12 +14,15 @@ export const STOPS: Stop[] = [
   { p: 'tezaurus?t=osmon', wide: '&s=parabola', to: '.osm.on', n: T_('Tezaurus', 'Тезаурус'), d: T_('Yulduzlar — tushunchalar, iplar — ular orasidagi bog‘lanishlar. Testlardan keyin o‘quvchi shu yerda o‘z osmonini ko‘radi.', 'Звёзды\u00a0— понятия, нити\u00a0— связи между ними. После тестов ученик видит здесь своё собственное небо.') },
   { p: 'xato/E9', n: T_('Xato — uzilgan ip', 'Ошибка\u00a0— порванная нить'), d: T_('Har bir noto‘g‘ri javob bitta bog‘lanishga olib boradi. Uni to‘rt qadamda tiklaymiz: ziddiyat, simulyator, qoida, qayta tekshiruv.', 'Каждый неверный ответ ведёт к одной связи. Её восстанавливают в четыре шага: противоречие, симулятор, правило, повторная проверка.') },
   { p: 'lab/harakat', n: T_('Laboratoriya', 'Лаборатория'), d: T_('O‘n to‘rtta simulyator. Bu yerda o‘quvchi karvonni o‘zi yetaklaydi, grafik uning harakatidan chiziladi.', 'Четырнадцать симуляторов. Здесь ученик сам ведёт караван, и график строится по его движению.') },
+  { p: 'shahar/samarqand/darvoza', to: '.gt-v', gate: true, n: T_('To‘rt chiroq, to‘rt mezon', 'Четыре лампы, четыре критерия'), d: T_('Har bir shahar yo‘li darvozada tugaydi. To‘g‘ri javob chiroqni yoqadi va grafikning bir bo‘lagini oltinga bo‘yaydi, uchta chiroq keyingi shaharni ochadi.', 'Путь по городу заканчивается у ворот. Верный ответ зажигает лампу и золотит часть графика, три лампы открывают следующий город.') },
   { p: 'diagnostika', n: T_('Diagnostika', 'Диагностика'), d: T_('Test to‘rt mezonni baholaydi va o‘n to‘rtta tipik xatoni izlaydi. Nazorat variantlari uchta: A, B va C.', 'Тест оценивает четыре критерия и ищет четырнадцать типичных ошибок. Контрольных вариантов три: A, B и C.') },
   { p: 'ustoz/tahlil/DEMO-1/0', demo: true, to: '.emx', n: T_('Sinf bir qarashda', 'Весь класс на одной карте'), d: T_('Qator — xato, ustun — o‘quvchi. Keyingi dars guruhlarini dastur o‘zi tuzadi. Bu sinf namoyish uchun o‘ylab topilgan.', 'Строка\u00a0— ошибка, столбец\u00a0— ученик. Группы на следующий урок программа составляет сама. Этот класс придуман для показа.') },
   { p: 'ustoz/tajriba', demo: true, n: T_('Tajriba', 'Эксперимент'), d: T_('Styudent mezoni, Pirson χ² mezoni, xulosa matni va Excel jadvallari. Sonlar namoyish uchun: dissertatsiyaga faqat o‘z ma’lumotlaringiz kiradi.', 'Критерий Стьюдента, χ² Пирсона, текст вывода и таблицы Excel. Числа здесь для показа: в диссертацию идут только собственные данные.') },
   { p: 'metodika/yangilik', n: T_('Yangilik', 'Новизна'), d: T_('Metodikaning olti g‘oyasi va uning grafik chizuvchi hamda oddiy testdan farqi.', 'Шесть идей методики и её отличие от построителя графиков и обычного теста.') }
 ]
 export const tour = createStore<{ i: number }>({ i: -1 })
+/** what the gate shows during the tour; the pupil's own lamps stay as they are */
+export const play = createStore<{ marks: (boolean | null)[] | null; open: boolean }>({ marks: null, open: false })
 let was: boolean | null = null, run = 0
 /** the demo class is on only at the stops that need it; afterwards everything is as it was */
 async function demo(on: boolean) { if (!on && was === null) return; const { demoOn } = await import('../data/teach'); if (on) { was ??= demoOn.get().on; demoOn.set({ on: true }) } else { demoOn.set({ on: was! }); was = null } }
@@ -31,9 +34,10 @@ function glide(e: HTMLInputElement, to: number, id: number) {
   return new Promise<boolean>(ok => { const f = () => { if (!own || id !== run || !e.isConnected) return ok(false); const k = Math.min(1, (performance.now() - t0) / D); put.call(e, String(a + (to - a) * (.5 - Math.cos(Math.PI * k) / 2))); e.dispatchEvent(new Event('input', { bubbles: true })); if (k < 1) requestAnimationFrame(f); else ok(true) }; requestAnimationFrame(f) })
 }
 export async function stop(i: number) {
-  const id = ++run, s = STOPS[i]; if (!s) { tour.set({ i: -1 }); await demo(false); return }
+  const id = ++run, s = STOPS[i]; if (play.get().marks) play.set({ marks: null, open: false }); if (!s) { tour.set({ i: -1 }); await demo(false); return }
   tour.set({ i }); await demo(!!s.demo); if (id !== run) return; const p = s.p + (s.wide && innerWidth > 900 ? s.wide : ''); if (location.hash === href(p)) scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); else go(p); await wait(350); await settled()
   if (s.to) { const e = await find(s.to, id); if (!e || id !== run) return; await wait(200); const r = e.getBoundingClientRect(), y = scrollY + r.top - Math.max(84, (innerHeight - 150 - r.height) / 2); scrollTo({ top: y, behavior: calm() ? 'auto' : 'smooth' }); await wait(900) }
+  if (s.gate) { const m: (boolean | null)[] = [null, null, null, null]; play.set({ marks: [...m] }); for (let k = 0; k < 40 && id === run && !document.querySelector('.gt-v.on'); k++) await wait(150); await wait(700); for (let k = 0; k < 4 && id === run; k++) { m[k] = true; play.set({ marks: [...m] }); await wait(k < 3 ? 1900 : 2500) } if (id === run) play.set({ open: true }) }
   if (s.act && !calm()) for (const [n, V] of s.act) for (const v of V) { const e = document.querySelectorAll<HTMLInputElement>('.disc-s input')[n]; if (!e || !await glide(e, v, id)) return }
 }
 export function Tour() {

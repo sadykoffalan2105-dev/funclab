@@ -13,6 +13,8 @@ const I: Record<string, string> = {
 }
 /** the chosen chip of a row that is scrolled sideways moves into view */
 export const seen = (el: HTMLElement | null) => { const p = el?.parentElement; if (!el || !p || p.scrollWidth <= p.clientWidth + 2) return; const a = el.getBoundingClientRect(), b = p.getBoundingClientRect(); p.scrollTo({ left: p.scrollLeft + a.left - b.left - (p.clientWidth - a.width) / 2, behavior: 'smooth' }) }
+/** the next question begins at its top: a block whose head has gone under the header comes back (its scroll-margin counts) */
+export const rise = (e: HTMLElement | null) => { if (!e) return; const n = (x: string) => parseFloat(x) || 0, lim = n(getComputedStyle(e).scrollMarginTop) + n(getComputedStyle(document.documentElement).scrollPaddingTop); if (e.getBoundingClientRect().top < lim - 2) e.scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }
 export const Icon = ({ n, s = 20 }: { n: keyof typeof I | string; s?: number }) => <svg class="ic" width={s} height={s} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d={I[n]} /></svg>
 
 export function Seg<K extends string | number>({ v, set, items, label, wide }: { v: K; set: (k: K) => void; items: [K, ComponentChildren][]; label?: string; wide?: boolean }) {

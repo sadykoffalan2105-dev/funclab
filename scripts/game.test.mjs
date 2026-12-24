@@ -29,7 +29,7 @@ test('the sky: every concept belongs to a group with a colour of its own', () =>
   const on = new Set(TH.LINKS.flatMap(l => [l.a, l.b])); for (const c of TH.C) assert.ok(on.has(c.id), c.id + ' hangs alone')
 })
 test('the tour stops at pages that exist', () => {
-  const P = [...src('ui/tour.tsx').matchAll(/\{ p: '([^']*)'/g)].map(m => m[1].split('?')[0]); assert.equal(P.length, 10); assert.match(src('pages/home.tsx'), /Десять остановок/); const main = src('main.tsx')
+  const P = [...src('ui/tour.tsx').matchAll(/\{ p: '([^']*)'/g)].map(m => m[1].split('?')[0]); assert.equal(P.length, 11); assert.match(src('pages/home.tsx'), /Одиннадцать остановок/); const main = src('main.tsx')
   for (const p of P) { const [a, b, c] = p.split('/'); if (a) assert.match(main, new RegExp(`\\n  ${a}: \\{`), p); if (a === 'shahar') assert.ok(C.cityById[b] && C.STEPS.includes(c), p); if (a === 'xato') assert.match(src('data/errors.ts'), new RegExp(`id: '${b}'`), p); if (a === 'lab') assert.match(src('lab/index.tsx'), new RegExp(`id: '${b}'`), p) }
 })
 test('the language: head, foot and windows change together with the page', () => { assert.match(src('ui/shell.tsx'), /function Shell\([^\n]*langStore\.use\(\)/); assert.match(src('main.tsx'), /function View\(\) \{\n[^\n]*langStore\.use\(\)/) })

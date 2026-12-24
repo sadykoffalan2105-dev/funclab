@@ -3,7 +3,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { load } from './_load.mjs'
-const [C, TH, ER, LAB, DUT, STR, OUT, SAY, FN, CP] = await load('/src/data/cities.ts', '/src/data/thesaurus.ts', '/src/data/errors.ts', '/src/lab/index.tsx', '/src/lab/dutor.tsx', '/src/lab/strings.ts', '/src/data/outline.ts', '/src/data/say.ts', '/src/math/fn.ts', '/src/lab/carpets.ts').catch(e => { console.error(e); process.exit(1) })
+const [C, TH, ER, LAB, DUT, STR, OUT, SAY, FN, CP, GT, IT] = await load('/src/data/cities.ts', '/src/data/thesaurus.ts', '/src/data/errors.ts', '/src/lab/index.tsx', '/src/lab/dutor.tsx', '/src/lab/strings.ts', '/src/data/outline.ts', '/src/data/say.ts', '/src/math/fn.ts', '/src/lab/carpets.ts', '/src/data/gates.ts', '/src/data/items.ts').catch(e => { console.error(e); process.exit(1) })
 const src = f => readFileSync('src/' + f, 'utf8')
 
 test('counts named in the texts', () => {
@@ -20,7 +20,7 @@ test('cities, concepts, errors and simulators point at things that exist', () =>
 test('every text is written in both languages', () => {
   const seen = new Set(); let n = 0
   const walk = (x, p) => { if (!x || typeof x !== 'object' || seen.has(x)) return; seen.add(x); if ('uz' in x || 'ru' in x) { n++; assert.ok(typeof x.uz === 'string' && x.uz.trim() && typeof x.ru === 'string' && x.ru.trim(), 'empty text at ' + p); assert.ok(!/[а-яё]/i.test(x.uz), 'Cyrillic letters in the Uzbek text at ' + p + ': ' + x.uz.slice(0, 80)); assert.ok(!/[oOgG][`'’ʻ]/.test(x.uz.replace(/\$[^$]*\$/g, '')), 'wrong apostrophe at ' + p + ': ' + x.uz.slice(0, 80)); return } for (const k of Object.keys(x)) walk(x[k], p + '.' + k) }
-  walk(C.CITIES, 'cities'); walk(TH.byId, 'thesaurus'); walk(TH.LINKS, 'links'); walk(ER.ERR, 'errors'); walk(LAB.TOOLS.map(({ C, ...o }) => o), 'tools'); walk(DUT.RDS, 'dutor'); walk(CP.CARPETS, 'carpets'); walk(SAY, 'say'); assert.ok(n > 300, String(n))
+  walk(C.CITIES, 'cities'); walk(TH.byId, 'thesaurus'); walk(TH.LINKS, 'links'); walk(ER.ERR, 'errors'); walk(LAB.TOOLS.map(({ C, ...o }) => o), 'tools'); walk(DUT.RDS, 'dutor'); walk(CP.CARPETS, 'carpets'); walk(GT.PLANE, 'gates'); walk(GT.HOW, 'gates'); walk(SAY, 'say'); assert.ok(n > 300, String(n))
 })
 test('the carpets: exactly one thread of each family passes through the point A, and the slider stops on it', () => {
   assert.equal(CP.CARPETS.length, 6)
@@ -34,6 +34,16 @@ test('the carpets: exactly one thread of each family passes through the point A,
     if (c.mark) for (const p of S) { const [x, y] = c.mark(p); assert.ok(near(c.f(p, x), y), `${c.id} ${p}`) }
   }
 })
+test('the gates: four parts of the graph for four lamps, none crosses the seam, every nail is on the graph', () => {
+  assert.deepEqual(Object.keys(GT.PLANE).sort(), C.CITIES.map(c => c.id).sort())
+  for (const { id } of C.CITIES) {
+    const P = GT.PLANE[id], q = GT.quarters(id); assert.equal(q.length, 4, id)
+    q.forEach(([a, b], i) => { assert.ok(a < b && a * b >= -1e-9, `${id}: part ${i + 1} crosses the seam`); if (i) assert.ok(a >= q[i - 1][1] - 1e-9, `${id}: parts overlap`); for (const x of [a + 1e-9, (a + b) / 2, b - 1e-9]) assert.ok(Math.abs(x) <= 4.01 && Math.abs(P.f(x)) <= 4.01, `${id}: the graph leaves the doors at ${x}`) })
+    assert.ok(Math.abs(q[0][0] - P.dom[0][0]) < .03 && Math.abs(q[3][1] - P.dom.at(-1)[1]) < .03, `${id}: a piece of the graph is lost`)
+    for (const [x, y] of P.pts) { assert.ok(Math.abs(P.f(x) - y) < 1e-6, `${id}: nail ${x}`); assert.ok(q.some(([a, b]) => x >= a - 1e-6 && x <= b + 1e-6), `${id}: nail ${x} belongs to no lamp`) }
+  }
+})
+test('the lamps of every gate stand in the order: concept, graph, model, analysis', () => { for (const [id, l] of Object.entries(IT.GATE)) assert.deepEqual(l.map(q => IT.itemById[q].crit), ['c', 'g', 'm', 'a'], id) })
 test('the dutar is in tune', () => {
   const sr = 48000, ac = { sampleRate: sr, createBuffer: (_c, n) => { const d = new Float32Array(n); return { getChannelData: () => d } } }
   for (const k of [-5, 0, 5, 12, 17]) {

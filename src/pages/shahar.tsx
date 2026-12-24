@@ -15,12 +15,14 @@ import { Target } from '../lab/target'
 import { ConceptCard } from '../ui/concept'
 import { ConceptQuiz } from '../ui/cquiz'
 import { Fx } from '../ui/formula'
-import { Empty, Icon, Say, Slider } from '../ui/kit'
+import { GateView, type Mark } from '../ui/gate'
+import { Empty, Icon, Say, Slider, rise } from '../ui/kit'
 import { LiveScene } from '../ui/live'
 import { Plate } from '../ui/plate'
 import { COL, Plot } from '../ui/plot'
 import { Drill } from '../ui/quiz'
 import { Thread } from '../ui/thread'
+import { play } from '../ui/tour'
 import { UnitView } from '../ui/unit'
 
 /** after the targets: the whole family of the city as one carpet */
@@ -31,7 +33,7 @@ function Rug({ fam }: { fam: string }) {
 const nextStep = (s: StepId) => STEPS[STEPS.indexOf(s) + 1] as StepId | undefined
 const DO: Record<StepId, T> = {
   hikoya: T_('Modelni jonlantiring va qoidani toping', 'Оживите модель и найдите закон'), tezaurus: T_('Tushunchalar zanjirini ko‘rib chiqing va to‘rtta savolga javob bering.', 'Пройдите цепочку понятий и ответьте на четыре вопроса.'),
-  lab: T_('Grafikni o‘zingiz boshqaring.', 'Поуправляйте графиком сами.'), masala: T_('Hayotiy vaziyatni matematika tilida yeching.', 'Решите жизненную ситуацию языком математики.'), darvoza: T_('To‘rtta savol: tushuncha, grafik, model, tahlil. Uchtasi to‘g‘ri bo‘lsa, darvoza ochiladi.', 'Четыре вопроса: понятие, график, модель, анализ. Три верных ответа откроют ворота.')
+  lab: T_('Grafikni o‘zingiz boshqaring.', 'Поуправляйте графиком сами.'), masala: T_('Hayotiy vaziyatni matematika tilida yeching.', 'Решите жизненную ситуацию языком математики.'), darvoza: T_('To‘rtta savol: tushuncha, grafik, model, tahlil. To‘g‘ri javob chiroqni yoqadi va grafikning bir bo‘lagini oltinga bo‘yaydi. Uchta chiroq darvozani ochadi.', 'Четыре вопроса: понятие, график, модель, анализ. Верный ответ зажигает лампу и золотит часть графика. Три лампы откроют ворота.')
 }
 
 /* ---------- 1. discovery: the model, the graph and the sentence move together ---------- */
@@ -65,24 +67,17 @@ function Tez({ c }: { c: City }) {
 }
 
 /* ---------- 5. gate ---------- */
-const HOLE = 'M118 330V150C118 96 168 66 200 34C232 66 282 96 282 150V330Z'
-function Portal({ open, next }: { open: boolean; next?: CityId }) {
-  return <div class={'portal' + (open ? ' open' : '')} role="img" aria-label={open ? tt('Darvoza ochiq', 'Ворота открыты') : tt('Darvoza yopiq', 'Ворота закрыты')}><div class="po-in">{next ? <img src={`./img/city_${next}.webp`} alt="" /> : <img src="./img/iks_joy.webp" alt="" />}</div>
-    {['l', 'r'].map(s => <span key={s} class={'leaf ' + s}><svg viewBox="0 0 84 300" preserveAspectRatio="none"><rect width="84" height="300" fill="#8a5426" /><rect x="7" y="7" width="70" height="286" rx="4" fill="none" stroke="#5f3714" stroke-width="3" />{[62, 150, 238].map(y => <g key={y} transform={`translate(42 ${y})`} fill="none" stroke="#e0a860" stroke-width="2.200"><path d="M0-30L21-21 30 0 21 21 0 30-21 21-30 0-21-21Z" /><path d="M0-30L8.800-8.800 30 0 8.800 8.800 0 30-8.800 8.800-30 0-8.800-8.800Z" /></g>)}<circle cx={s === 'l' ? 74 : 10} cy="196" r="5.500" fill="#f2ac2a" /></svg></span>)}
-    <svg class="po-f" viewBox="0 0 400 330" aria-hidden="true"><defs><pattern id="po-t" width="26.667" height="26.667" patternUnits="userSpaceOnUse" patternTransform="translate(40 6)"><rect width="26.667" height="26.667" fill="#1a3a9c" /><path d="M13.300 2.800l3 7.500 7.500 3-7.500 3-3 7.500-3-7.500-7.500-3 7.500-3z" fill="#57dcd9" /><path d="M0 0l4 4M26.667 0l-4 4M0 26.667l4-4M26.667 26.667l-4-4" stroke="#f2ac2a" stroke-width="2.200" /></pattern><pattern id="po-s" width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="translate(200 34)"><rect width="34" height="34" fill="#0c7d85" /><path d="M17 4c3 5 8 8 13 13-5 5-10 8-13 13-3-5-8-8-13-13 5-5 10-8 13-13z" fill="none" stroke="#fff" stroke-width="1.800" /><circle cx="17" cy="17" r="3.600" fill="#f2ac2a" /><circle cx="0" cy="0" r="3" fill="#fff" /><circle cx="34" cy="0" r="3" fill="#fff" /><circle cx="0" cy="34" r="3" fill="#fff" /><circle cx="34" cy="34" r="3" fill="#fff" /></pattern></defs>
-      <path d="M40 330V6H360V330H282V150C282 96 232 66 200 34C168 66 118 96 118 150V330Z" fill="#e6cd9d" /><path d="M78 44H322V150H282C282 96 232 66 200 34C168 66 118 96 118 150H78Z" fill="url(#po-s)" /><path d="M78 44H322V150H78Z" fill="none" stroke="#fff" stroke-width="3" /><path d="M78 164h28v72H78zM294 164h28v72h-28zM78 250h28v72H78zM294 250h28v72h-28z" fill="none" stroke="#1a3a9c" stroke-width="3" /><path d="M92 178l10 22-10 22-10-22zM308 178l10 22-10 22-10-22zM92 264l10 22-10 22-10-22zM308 264l10 22-10 22-10-22z" fill="#12a0a6" /><path d="M40 330V6H360V330H333.333V32.667H66.667V330Z" fill="url(#po-t)" /><path d={HOLE} fill="none" stroke="#0c7d85" stroke-width="9" /><path d={HOLE} fill="none" stroke="#fff" stroke-width="2" />
-      <path d="M8 330V84Q8 78 14 78H40V330ZM392 330V84Q392 78 386 78H360V330Z" fill="#cfae77" /><path d="M8 84C8 58 40 58 40 84ZM360 84C360 58 392 58 392 84Z" fill="#12a0a6" /></svg></div>
-}
 function Darvoza({ c, nx }: { c: City; nx?: City }) {
-  const st = me.use(), best = st.gate[c.id] ?? 0, [v, start] = useState<number | null>(null), [res, end] = useState<{ n: number; errs: ErrId[] } | null>(null), set = useMemo(() => GATE[c.id].map(q => [q, v ?? 3] as [string, number]), [c.id, v]), open = best >= 3
-  const begin = () => { end(null); start(3 + (me.get().tries[c.id] ?? 0) % 3) }
-  const fin = (n: number, errs: ErrId[]) => { end({ n, errs }); start(null); me.set(x => ({ ...x, tries: { ...x.tries, [c.id]: (x.tries[c.id] ?? 0) + 1 }, gate: { ...x.gate, [c.id]: Math.max(x.gate[c.id] ?? 0, n) } })); if (n >= 3) doneStep(c.id, 'darvoza'); window.scrollTo({ top: 0, behavior: 'smooth' }) }
-  if (v !== null) return <div class="narrow"><Drill set={set} onEnd={fin} /></div>
-  const torn = res ? [...new Set(res.errs)] : []
-  return <div class="gate-g"><Portal open={open} next={nx?.id} /><div class="col g24"><div><h2>{res ? res.n >= 3 ? tt('Darvoza ochildi', 'Ворота открылись') : tt('Darvoza hali yopiq', 'Ворота пока закрыты') : open ? tt('Darvoza ochiq', 'Ворота открыты') : tt('Shahar darvozasi', 'Ворота города')}</h2>
+  const st = me.use(), best = st.gate[c.id] ?? 0, [v, start] = useState<number | null>(null), [now, mark] = useState<boolean[]>([]), [res, end] = useState<{ n: number; errs: ErrId[] } | null>(null), set = useMemo(() => GATE[c.id].map(q => [q, v ?? 3] as [string, number]), [c.id, v]), open = best >= 3, run = v !== null, box = useRef<HTMLDivElement>(null)
+  const tour = play.use(), show = run || res ? null : tour.marks, bits = st.lamp[c.id], marks: Mark[] = show ?? [0, 1, 2, 3].map(i => run || res ? now[i] ?? null : (bits === undefined ? i < best : bits >> i & 1) ? true : null)
+  const begin = () => { end(null); mark([]); start(3 + (me.get().tries[c.id] ?? 0) % 3); requestAnimationFrame(() => box.current?.scrollIntoView({ block: innerWidth > 860 ? 'nearest' : 'start', behavior: 'smooth' })) }
+  const fin = (n: number, errs: ErrId[]) => { end({ n, errs }); start(null); me.set(x => ({ ...x, tries: { ...x.tries, [c.id]: (x.tries[c.id] ?? 0) + 1 }, ...(n >= (x.gate[c.id] ?? 0) ? { gate: { ...x.gate, [c.id]: n }, lamp: { ...x.lamp, [c.id]: now.reduce((s, ok, i) => s + (ok ? 1 << i : 0), 0) } } : {}) })); if (n >= 3) doneStep(c.id, 'darvoza'); requestAnimationFrame(() => rise(box.current)) }
+  const torn = res ? [...new Set(res.errs)] : [], left = open ? STEPS.filter(s => !isDone(c.id, s, st)) : []
+  return <div class={'gate-g' + (run ? ' run' : '')} ref={box}><GateView c={c} nx={nx} marks={marks} open={show ? tour.open : open && !run} run={run} />{run ? <Drill set={set} onEnd={fin} onStep={mark} /> : <div class="col g24"><div><h2>{res ? res.n >= 3 ? tt('Darvoza ochildi', 'Ворота открылись') : tt('Darvoza hali yopiq', 'Ворота пока закрыты') : open ? tt('Darvoza ochiq', 'Ворота открыты') : tt('Shahar darvozasi', 'Ворота города')}</h2>
       <p class="lead mt16">{res ? <><b>{tt(`${res.n} / 4 to‘g‘ri.`, `Верно: ${res.n} из 4.`)}</b> {res.n === 4 ? tt('Barcha bog‘lanishlar joyida.', 'Все связи на месте.') : tt('Quyidagi iplar uzilgan: ularni bog‘lab, keyin yana urinib ko‘ring.', 'Эти нити порвались: свяжите их, а потом попробуйте ещё раз.')}</> : t(DO.darvoza)}</p></div>
-    {torn.length ? <ul class="torn-l">{torn.map(e => <li key={e}><Thread a={byId[errById[e].link[0]].n} b={byId[errById[e].link[1]].n} st="bad" /><p><b>{t(errById[e].n)}.</b> <a href={href('xato/' + e)}>{tt('Bog‘lanishni tiklash', 'Связать нить')}</a></p></li>)}</ul> : null}
-    <div class="row">{res || open ? <button class={'btn' + (open && nx ? ' line' : '')} onClick={begin}><Icon n="redo" />{tt('Boshqa sonlar bilan yana', 'Ещё раз с другими числами')}</button> : <button class="btn big" onClick={begin}>{tt('Boshlash', 'Начать')}<Icon n="right" /></button>}{open && nx ? <a class="btn saf" href={href('shahar/' + nx.id)}>{tt(`${nx.n.uz} tomon`, `Дальше: ${nx.n.ru}`)}<Icon n="right" /></a> : null}</div></div></div>
+    {torn.length ? <ul class="torn-l">{torn.map(e => <li key={e}><Thread a={byId[errById[e].link[0]].n} b={byId[errById[e].link[1]].n} st="bad" /><p><b><R x={errById[e].n} />.</b> <a href={href('xato/' + e)}>{tt('Bog‘lanishni tiklash', 'Связать нить')}</a></p></li>)}</ul> : null}
+    {left.length ? <p class="gt-r"><span>{tt(`Lagandagi naqsh: ${5 - left.length} / 5. Qolgan qadamlar:`, `Узор на блюде: ${5 - left.length} из 5. Остались шаги:`)}</span>{left.map(s => <a key={s} class="btn sm line" href={href(`shahar/${c.id}/${s}`)}>{t(STEP_N[s])}</a>)}</p> : null}
+    <div class="row">{res || open ? <button class={'btn' + (open && nx ? ' line' : '')} onClick={begin}><Icon n="redo" />{tt('Boshqa sonlar bilan yana', 'Ещё раз с другими числами')}</button> : <button class="btn big" onClick={begin}>{tt('Boshlash', 'Начать')}<Icon n="right" /></button>}{open && nx ? <a class="btn saf" href={href('shahar/' + nx.id)}>{tt(`${nx.n.uz} tomon`, `Дальше: ${nx.n.ru}`)}<Icon n="right" /></a> : null}</div></div>}</div>
 }
 
 export default function Page({ path }: { path: string[] }) {

@@ -133,7 +133,8 @@ export class Stage {
   private tick = (now: number) => {
     this.raf = 0; if (this.dead || !this.seen || document.hidden) { if (!this.dead && document.hidden) addEventListener('visibilitychange', () => this.wake(), { once: true }); return }
     if (this.slow && now - this.last < 28) { this.raf = requestAnimationFrame(this.tick); return }
-    const raw = now - this.last, dt = Math.min(.05, raw / 1000); this.last = now; const U = this.U; if (!still()) U.uT.value = (U.uT.value + dt) % 6000; if (U.uPop.value < 90) { U.uPop.value += dt; this.sun.shadow.intensity = Math.max(0, Math.min(1, (U.uPop.value - 2.6) / 1.6)); if (U.uPop.value > 6) U.uPop.value = 99 }
+    const win = document.querySelector('dialog[open]'); if (win && !win.contains(this.box)) { this.last = now; this.raf = requestAnimationFrame(this.tick); return }      /* a window covers the page: the scene behind it rests */
+    this.raf = -1 /* wake() called by a move of this very frame must not start a second loop */; const raw = now - this.last, dt = Math.min(.05, raw / 1000); this.last = now; const U = this.U; if (!still()) U.uT.value = (U.uT.value + dt) % 6000; if (U.uPop.value < 90) { U.uPop.value += dt; this.sun.shadow.intensity = Math.max(0, Math.min(1, (U.uPop.value - 2.6) / 1.6)); if (U.uPop.value > 6) U.uPop.value = 99 }
     if (Math.abs(U.uNight.value - this.night) > .002) this.light(U.uNight.value + (this.night - U.uNight.value) * Math.min(1, dt * 2.2))
     for (const f of this.upd) f(dt, now / 1000); this.px += (this.mx - this.px) * Math.min(1, dt * 3); this.py += (this.my - this.py) * Math.min(1, dt * 3); this.care(raw)
     this.az += (this.azT - this.az) * Math.min(1, dt * 9); this.frame(); this.raf = requestAnimationFrame(this.tick)

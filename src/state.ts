@@ -9,11 +9,11 @@ export interface Att { id: string; g: Grade; v: number; s: number; cls: string; 
 export interface ErrRec { n: number; ok: number; day: string; fix?: string; st?: number }
 export interface St {
   cls: string; no: string
-  step: Record<string, 1>; goal: Record<string, 1>; gate: Record<string, number>; tries: Record<string, number>
+  step: Record<string, 1>; goal: Record<string, 1>; gate: Record<string, number>; lamp: Record<string, number>; tries: Record<string, number>   // lamp: which criteria were right in the best attempt, one bit for each
   link: Record<string, number>; err: Record<string, ErrRec>; unit: Record<string, (number | null)[]>; reg: Record<string, [number, number]>; best: Record<string, number>
   att: Att[]; seen: Record<string, 1>
 }
-const init: St = { cls: '', no: '', step: {}, goal: {}, gate: {}, tries: {}, link: {}, err: {}, unit: {}, reg: {}, best: {}, att: [], seen: {} }
+const init: St = { cls: '', no: '', step: {}, goal: {}, gate: {}, lamp: {}, tries: {}, link: {}, err: {}, unit: {}, reg: {}, best: {}, att: [], seen: {} }
 export const me = createStore<St>(init, 'fl.me')
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 

@@ -108,7 +108,7 @@ function Film() {
   useEffect(() => { if (on) v.current?.play().catch(() => { /* the visitor will press play */ }) }, [on])
   return <section class="sec blue film"><div class="wrap"><div class="row sp"><h2>{tt('Butun yo‘l 20 soniyada', 'Весь путь за 20 секунд')}</h2><p class="lead">{tt('To‘qqizta shahar, bitta uzluksiz grafik. Barcha modellar Blenderda yaratilgan.', 'Девять городов и один непрерывный график. Все модели созданы в Blender.')}</p></div>
     <div class="film-b">{on ? <video ref={v} src="./video/yol.mp4" poster="./img/film.webp" controls playsInline loop muted /> : <button type="button" onClick={() => set(true)} aria-label={tt('Filmni ko‘rish', 'Смотреть фильм')}><img src="./img/film.webp" alt="" loading="lazy" width="1600" height="900" /><span class="film-p"><Icon n="play" s={42} /></span></button>}</div>
-    <div class="row g20 mt24"><button type="button" class="btn saf" onClick={() => stop(0)}>{tt('Platforma uch daqiqada', 'Платформа за три минуты')}<Icon n="right" /></button><p>{tt('O‘nta bekat, har birida qisqa izoh: dars, seminar va himoya uchun.', 'Десять остановок с короткими подписями: для урока, семинара и защиты.')}</p></div></div></section>
+    <div class="row g20 mt24"><button type="button" class="btn saf" onClick={() => stop(0)}>{tt('Platforma uch daqiqada', 'Платформа за три минуты')}<Icon n="right" /></button><p>{tt('O‘n bitta bekat, har birida qisqa izoh: dars, seminar va himoya uchun.', 'Одиннадцать остановок с короткими подписями: для урока, семинара и защиты.')}</p></div></div></section>
 }
 
 function ForTeacher() {

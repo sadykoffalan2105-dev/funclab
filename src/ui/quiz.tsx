@@ -7,7 +7,7 @@ import { byId } from '../data/thesaurus'
 import { href } from '../router'
 import { record } from '../state'
 import { Fx } from './formula'
-import { Icon, Say } from './kit'
+import { Icon, Say, rise } from './kit'
 import { Plot } from './plot'
 import { Thread } from './thread'
 
@@ -34,15 +34,15 @@ export function Verdict({ q, sel }: { q: Q; sel: number }) {
 }
 
 /** training: one question at a time, a hint before the answer, an explanation after it */
-export function Drill({ set, onEnd, quiet }: { set: [string, number][]; onEnd: (right: number, errs: ErrId[]) => void; quiet?: boolean }) {
+export function Drill({ set, onEnd, onStep, quiet }: { set: [string, number][]; onEnd: (right: number, errs: ErrId[]) => void; onStep?: (res: boolean[]) => void; quiet?: boolean }) {
   const [i, go] = useState(0), [sel, pick] = useState<number | null>(null), [done, fin] = useState(false), [hint, setHint] = useState(false), [res, setRes] = useState<boolean[]>([]), errs = useRef<ErrId[]>([]), top = useRef<HTMLDivElement>(null)
   const key = set.map(s => s.join('.')).join(); useEffect(() => { go(0); pick(null); fin(false); setHint(false); setRes([]); errs.current = [] }, [key])
   const [id, v] = set[Math.min(i, set.length - 1)], q = useMemo(() => build(id, v), [id, v])
   const check = () => {
-    if (sel === null) return; const o = q.opts[sel]; fin(true); setRes([...res, !!o.ok]); if (o.e) errs.current.push(o.e)
+    if (sel === null) return; const o = q.opts[sel], r = [...res, !!o.ok]; fin(true); setRes(r); onStep?.(r); if (o.e) errs.current.push(o.e)
     if (!quiet) record(!!o.ok, o.e, q.opts.map(x => x.e).filter(Boolean) as ErrId[])
   }
-  const next = () => { if (i + 1 >= set.length) { onEnd(res.filter(Boolean).length, errs.current); return } go(i + 1); pick(null); fin(false); setHint(false); top.current?.scrollIntoView({ block: 'nearest' }) }
+  const next = () => { if (i + 1 >= set.length) { onEnd(res.filter(Boolean).length, errs.current); return } go(i + 1); pick(null); fin(false); setHint(false); rise(top.current) }
   if (!itemById[id]) return null
   return <div class="drill" ref={top}><div class="row sp"><div class="dots" role="img" aria-label={`${i + 1} / ${set.length}`}>{set.map((_, j) => <i key={j} class={j < res.length ? res[j] ? 'ok' : 'no' : j === i ? 'now' : ''} />)}</div><span class="muted sm">{tt(`${i + 1}-savol, jami ${set.length}`, `Вопрос ${i + 1} из ${set.length}`)}</span></div>
     <div class="mt16"><Stem q={q} /></div><div class="mt16"><Options q={q} sel={sel} set={pick} done={done} /></div>

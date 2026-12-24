@@ -35,12 +35,12 @@ function Feast({ w, close }: { w: Win; close: () => void }) {
 /** Every finished step paints one more piece of the plate: a card comes up, tiles fly. */
 export function Prizes() {
   const w = won.use().last, r = route.use(), [x, set] = useState<Win | null>(null), [f, feast] = useState<Win | null>(null), card = useRef<HTMLDivElement>(null), wait = useRef(0)
-  useEffect(() => { if (!w) return; if (w.n >= 5) { set(null); wait.current = window.setTimeout(() => feast(w), calm() ? 0 : 1900); return () => clearTimeout(wait.current) } set(w); const a = setTimeout(() => set(null), 11000); return () => clearTimeout(a) }, [w])
+  useEffect(() => { if (!w) return; if (w.n >= 5) { set(null); wait.current = window.setTimeout(() => feast(w), calm() ? 0 : w.s === 'darvoza' && document.querySelector('.gt-v.on') ? 6800 : 1900)      /* first the doors open */; return () => clearTimeout(wait.current) } if (w.s === 'darvoza') { set(null); return } /* the doors open there, and the steps that are left stand next to them */ set(w); const a = setTimeout(() => set(null), 11000); return () => clearTimeout(a) }, [w])
   // whoever goes on to another page is not held up by a card or by the feast
   useEffect(() => { clearTimeout(wait.current); set(null); feast(null) }, [r])
   useEffect(() => { if (!x || !card.current) return; const b = card.current.getBoundingClientRect(); const a = setTimeout(() => tiles(b.left + 70, Math.min(innerHeight - 90, b.top + 60), 46), 180); return () => clearTimeout(a) }, [x])
   if (f) return <Feast key={f.c} w={f} close={() => feast(null)} />
   if (!x) return null; const c = cityById[x.c], nx = STEPS.find(s => !isDone(x.c, s))
-  return <div class="prz" role="status" ref={card} key={x.c + x.s}><img class="prz-i" src="./img/iks_dance.webp" alt="" width="120" height="120" /><div class="prz-t"><b>{tt(`${STEPS.indexOf(x.s) + 1}-qadam bajarildi`, `Шаг ${STEPS.indexOf(x.s) + 1} пройден`)}</b><p>{tt(`Lagandagi naqsh: ${x.n} / 5`, `Узор на блюде: ${x.n} из 5`)}</p>{nx ? <a class="btn sm saf" href={href(`shahar/${x.c}/${nx}`)}>{t(STEP_N[nx])}<Icon n="right" s={18} /></a> : null}</div>
+  return <div class="prz" role="status" ref={card} key={x.c + x.s}><img class="prz-i" src="./img/iks_dance.webp" alt="" width="120" height="120" /><div class="prz-t"><b>{tt(`${STEPS.indexOf(x.s) + 1}-qadam bajarildi`, `Шаг ${STEPS.indexOf(x.s) + 1} пройден`)}</b><p>{tt(`Lagandagi naqsh: ${x.n} / 5`, `Узор на блюде: ${x.n} из 5`)}</p>{nx ? <a class="btn sm saf" href={href(`shahar/${x.c}/${nx}`)}>{t(STEP_N[nx])}<Icon n="right" s={18} /></a> : null}</div>
     <span class="prz-p"><Plate city={c} done={x.n} fresh={STEPS.indexOf(x.s) >= 0 ? x.n - 1 : undefined} /></span><button type="button" class="ibtn prz-x" aria-label={tt('Yopish', 'Закрыть')} onClick={() => set(null)}><Icon n="x" s={18} /></button></div>
 }
