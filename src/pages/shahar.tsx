@@ -10,6 +10,7 @@ import { go, href, route, swap } from '../router'
 import { doneCount, doneStep, isDone, me } from '../state'
 import Mashina from '../lab/mashina'
 import Aral from '../lab/aral'
+import { CARPETS } from '../lab/carpets'
 import { Target } from '../lab/target'
 import { ConceptCard } from '../ui/concept'
 import { ConceptQuiz } from '../ui/cquiz'
@@ -22,6 +23,11 @@ import { Drill } from '../ui/quiz'
 import { Thread } from '../ui/thread'
 import { UnitView } from '../ui/unit'
 
+/** after the targets: the whole family of the city as one carpet */
+function Rug({ fam }: { fam: string }) {
+  const c = CARPETS.find(x => x.id === (fam === 'quadv' ? 'quad' : fam)); if (!c) return null
+  return <a class="rug-l" href={href('lab/gilam?g=' + c.id)}><img src="./img/sim_gilam.webp" alt="" width="667" height="600" loading="lazy" /><span class="rug-t"><b>{tt('Funksiyalar gilami', 'Ковёр функций')}</b><span><R x={T_(`Barcha $${c.gen}$ grafiklari birga: bitta ip — bitta funksiya.`, `Все графики $${c.gen}$ сразу: одна нить — одна функция.`)} /></span></span><Icon n="right" /></a>
+}
 const nextStep = (s: StepId) => STEPS[STEPS.indexOf(s) + 1] as StepId | undefined
 const DO: Record<StepId, T> = {
   hikoya: T_('Modelni jonlantiring va qoidani toping', 'Оживите модель и найдите закон'), tezaurus: T_('Tushunchalar zanjirini ko‘rib chiqing va to‘rtta savolga javob bering.', 'Пройдите цепочку понятий и ответьте на четыре вопроса.'),
@@ -88,6 +94,7 @@ export default function Page({ path }: { path: string[] }) {
     <section class="wrap city-b" key={step}>{step === 'darvoza' ? null : <div class="cb-h">{step === 'hikoya' ? <h2>{t(DO.hikoya)}</h2> : <><h2>{step === 'masala' ? t(unitById[c.unit].n) : t(STEP_N[step])}</h2><p class="muted mt8">{t(DO[step])}</p></>}</div>}
       {step === 'hikoya' ? <Kashf c={c} /> : step === 'tezaurus' ? <Tez c={c} /> : step === 'masala' ? <UnitView id={c.unit} onDone={() => doneStep(c.id, 'masala')} /> : step === 'darvoza' ? <Darvoza c={c} nx={nc} />
         : c.targets ? <Target fam={c.targets.fam} list={c.targets.list} onDone={() => doneStep(c.id, 'lab')} /> : c.id === 'moynoq' ? <Aral done={() => doneStep(c.id, 'lab')} /> : <Mashina done={() => doneStep(c.id, 'lab')} />}
+      {step === 'lab' && c.targets ? <Rug fam={c.targets.fam} /> : null}
       {nx ? <div class={'nextb' + (done ? ' ok' : '')}>{done ? <p><Icon n="check" s={22} /><b>{tt(`${si + 1}-qadam bajarildi.`, `Шаг ${si + 1} пройден.`)}</b> {tt('Lagan chetidagi naqshning bir bo‘lagi bo‘yaldi.', 'Одна часть узора на блюде раскрасилась.')}</p> : <p class="muted">{tt('Qadamlarni istalgan tartibda ochish mumkin.', 'Шаги можно открывать в любом порядке.')}</p>}<button class={'btn' + (done ? ' saf' : ' line')} onClick={() => go(`shahar/${c.id}/${nx}`)}>{t(STEP_N[nx])}<Icon n="right" /></button></div> : null}</section>
     <nav class="wrap city-n" aria-label={tt('Qo‘shni shaharlar', 'Соседние города')}>{k > 0 ? <a class="lnk" href={href('shahar/' + CITIES[k - 1].id)}><Icon n="left" />{t(CITIES[k - 1].n)}</a> : <span />}{nc ? <a class="lnk" href={href('shahar/' + nc.id)}>{t(nc.n)}<Icon n="right" /></a> : <a class="lnk" href={href('diagnostika')}>{tt('Diagnostika', 'Диагностика')}<Icon n="right" /></a>}</nav></div>
 }

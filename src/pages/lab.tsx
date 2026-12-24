@@ -12,6 +12,7 @@ const par = (x0: number, y0: number, a: number, w = 60) => `M${x0 - w} ${y0 - a 
 /** covers of the simulators: small drawings of what one does there */
 const COVER: Record<string, JSX.Element> = {
   konstruktor: <><Ax />{G(par(120, 118, 3.4, 52), '#9fb0da', 3.5)}{G(par(156, 92, 3.4, 48))}<path d="M120 118l36 -26" stroke="#c57d00" stroke-width="3" stroke-dasharray="5 5" /><circle cx="156" cy="92" r="8" fill="#c57d00" /></>,
+  gilam: <image href="./img/sim_gilam.webp" x="30" y="2" width="180" height="146" />,
   'tort-til': <><g fill="#fff"><rect x="14" y="14" width="98" height="54" rx="12" /><rect x="128" y="14" width="98" height="54" rx="12" /><rect x="14" y="84" width="98" height="54" rx="12" /><rect x="128" y="84" width="98" height="54" rx="12" /></g><path d="M28 34h68M28 48h44" stroke="#10205c" stroke-width="5" stroke-linecap="round" /><path d="M142 41h70M165 24v34M189 24v34" stroke="#0c7d85" stroke-width="4" stroke-linecap="round" /><text x="63" y="119" text-anchor="middle" font-family="STIX Two Text" font-style="italic" font-size="26" fill="#10205c">y = 2x</text>{G('M144 128L206 94')}</>,
   nishon: <><Ax /><path d="M34 140L206 14" stroke="#cb2840" stroke-width="5" stroke-dasharray="11 10" stroke-linecap="round" />{G('M20 96L222 58', '#1f49b6')}<circle cx="156" cy="50" r="13" fill="none" stroke="#c57d00" stroke-width="4" /><circle cx="156" cy="50" r="4" fill="#c57d00" /></>,
   mashina: <image href="./img/machine.webp" x="7" y="-44" width="236" height="203.5" />,
@@ -30,7 +31,7 @@ const Cover = ({ id }: { id: string }) => id === 'naqsh' ? <span class="cov-o"><
 export default function Page({ path, q }: { path: string[]; q: URLSearchParams }) {
   const x = path[0] ? toolById[path[0]] : null
   if (path[0] && !x) return <Empty title={tt('Bunday simulyator yo‘q', 'Такого симулятора нет')}><a class="btn" href={href('lab')}>{tt('Barcha simulyatorlar', 'Все симуляторы')}</a></Empty>
-  if (!x) return <><Head tone="blue" title={tt('Dinamik vizualizator', 'Динамический визуализатор')} sub={tt('O‘n uchta simulyator. Har birida biror narsani suring va grafik, formula, jadval qanday javob berishini kuzating.', 'Тринадцать симуляторов. В каждом можно что-то сдвинуть и увидеть, как отвечают график, формула и таблица.')} />
+  if (!x) return <><Head tone="blue" title={tt('Dinamik vizualizator', 'Динамический визуализатор')} sub={tt('O‘n to‘rtta simulyator. Har birida biror narsani suring va grafik, formula, jadval qanday javob berishini kuzating.', 'Четырнадцать симуляторов. В каждом можно что-то сдвинуть и увидеть, как отвечают график, формула и таблица.')} />
     <div class="wrap sec"><div class="tools">{TOOLS.map(v => <a key={v.id} class={'tcard t-' + v.id} href={href('lab/' + v.id)}><span class="tcov"><Cover id={v.id} /></span><span class="tcard-t"><b>{t(v.n)}</b><span>{t(v.d)}</span><small>{tt(`${v.gr}-sinf`, `${v.gr} класс`)}</small></span></a>)}</div></div></>
   const i = TOOLS.indexOf(x), nx = TOOLS[(i + 1) % TOOLS.length], C = x.C
   return <><header class="thead"><div class="wrap"><a class="crumb" href={href('lab')}><Icon n="left" s={18} />{tt('Barcha simulyatorlar', 'Все симуляторы')}</a><h1>{t(x.n)}</h1><p class="lead">{t(x.d)}</p></div></header>

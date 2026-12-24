@@ -77,7 +77,7 @@ const MiniBars = () => <div class="minibars" aria-hidden="true">{([[tt('Tushunch
 function Modules() {
   const M: [string, string, string, preact.JSX.Element, string][] = [
     ['tezaurus', tt('Interaktiv tezaurus', 'Интерактивный тезаурус'), tt(`${C.length} tushuncha va ular orasidagi ${LINKS.length} bog‘lanish. Ta’rif, formula va grafikning bir xil qismi birga yonadi.`, `${C.length} понятий и ${LINKS.length} связей между ними. Одинаковые части определения, формулы и графика загораются вместе.`), <MiniMap />, 'm-t'],
-    ['lab', tt('Dinamik vizualizator', 'Динамический визуализатор'), tt('O‘n uchta simulyator: slayderni suring, grafik, jadval va formula bir vaqtda o‘zgaradi.', 'Тринадцать симуляторов: двигаете ползунок, и график, таблица и формула меняются одновременно.'), <MiniPar />, 'm-v'],
+    ['lab', tt('Dinamik vizualizator', 'Динамический визуализатор'), tt('O‘n to‘rtta simulyator: slayderni suring, grafik, jadval va formula bir vaqtda o‘zgaradi.', 'Четырнадцать симуляторов: двигаете ползунок, и график, таблица и формула меняются одновременно.'), <MiniPar />, 'm-v'],
     ['masalalar', tt('Hayotiy masalalar', 'Жизненные задачи'), tt('Orol dengizi, taksi narxi, telefon zaryadi: PISA uslubidagi topshiriqlar va raqamli daftarlar.', 'Аральское море, цена такси, заряд телефона: задания в стиле PISA и цифровые тетради.'), <img src="./img/city_moynoq.webp" alt="" loading="lazy" width="300" height="300" />, 'm-p'],
     ['diagnostika', tt('Diagnostika', 'Диагностика'), tt('To‘rt mezon bo‘yicha test. Natija ballni ham, uzilgan bog‘lanishlarni ham ko‘rsatadi.', 'Тест по четырём критериям. Результат показывает и балл, и разорванные связи.'), <MiniBars />, 'm-d']
   ]

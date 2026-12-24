@@ -3,12 +3,12 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { load } from './_load.mjs'
-const [C, TH, ER, LAB, DUT, STR, OUT, SAY, FN] = await load('/src/data/cities.ts', '/src/data/thesaurus.ts', '/src/data/errors.ts', '/src/lab/index.tsx', '/src/lab/dutor.tsx', '/src/lab/strings.ts', '/src/data/outline.ts', '/src/data/say.ts', '/src/math/fn.ts').catch(e => { console.error(e); process.exit(1) })
+const [C, TH, ER, LAB, DUT, STR, OUT, SAY, FN, CP] = await load('/src/data/cities.ts', '/src/data/thesaurus.ts', '/src/data/errors.ts', '/src/lab/index.tsx', '/src/lab/dutor.tsx', '/src/lab/strings.ts', '/src/data/outline.ts', '/src/data/say.ts', '/src/math/fn.ts', '/src/lab/carpets.ts').catch(e => { console.error(e); process.exit(1) })
 const src = f => readFileSync('src/' + f, 'utf8')
 
 test('counts named in the texts', () => {
-  assert.equal(C.CITIES.length, 9); assert.equal(C.STEPS.length, 5); assert.equal(ER.ERR.length, 14); assert.equal(LAB.TOOLS.length, 13); assert.equal(TH.CONCEPTS?.length ?? Object.keys(TH.byId).length, 49)
-  assert.match(src('pages/lab.tsx'), /Тринадцать симуляторов/); assert.match(src('pages/home.tsx'), /Тринадцать симуляторов/)
+  assert.equal(C.CITIES.length, 9); assert.equal(C.STEPS.length, 5); assert.equal(ER.ERR.length, 14); assert.equal(LAB.TOOLS.length, 14); assert.equal(TH.CONCEPTS?.length ?? Object.keys(TH.byId).length, 49)
+  for (const f of ['pages/lab.tsx', 'pages/home.tsx', 'ui/tour.tsx']) { assert.match(src(f), /Четырнадцать симуляторов/); assert.match(src(f), /O‘n to‘rtta simulyator/) }
 })
 test('cities, concepts, errors and simulators point at things that exist', () => {
   for (const c of C.CITIES) { for (const k of c.cards) assert.ok(TH.byId[k], `${c.id}: concept ${k}`); assert.ok(existsSync(`public/models/city_${c.id}.glb`), c.id); assert.ok(existsSync(`public/img/city_${c.id}.webp`), c.id) }
@@ -20,7 +20,19 @@ test('cities, concepts, errors and simulators point at things that exist', () =>
 test('every text is written in both languages', () => {
   const seen = new Set(); let n = 0
   const walk = (x, p) => { if (!x || typeof x !== 'object' || seen.has(x)) return; seen.add(x); if ('uz' in x || 'ru' in x) { n++; assert.ok(typeof x.uz === 'string' && x.uz.trim() && typeof x.ru === 'string' && x.ru.trim(), 'empty text at ' + p); assert.ok(!/[а-яё]/i.test(x.uz), 'Cyrillic letters in the Uzbek text at ' + p + ': ' + x.uz.slice(0, 80)); assert.ok(!/[oOgG][`'’ʻ]/.test(x.uz.replace(/\$[^$]*\$/g, '')), 'wrong apostrophe at ' + p + ': ' + x.uz.slice(0, 80)); return } for (const k of Object.keys(x)) walk(x[k], p + '.' + k) }
-  walk(C.CITIES, 'cities'); walk(TH.byId, 'thesaurus'); walk(TH.LINKS, 'links'); walk(ER.ERR, 'errors'); walk(LAB.TOOLS.map(({ C, ...o }) => o), 'tools'); walk(DUT.RDS, 'dutor'); walk(SAY, 'say'); assert.ok(n > 300, String(n))
+  walk(C.CITIES, 'cities'); walk(TH.byId, 'thesaurus'); walk(TH.LINKS, 'links'); walk(ER.ERR, 'errors'); walk(LAB.TOOLS.map(({ C, ...o }) => o), 'tools'); walk(DUT.RDS, 'dutor'); walk(CP.CARPETS, 'carpets'); walk(SAY, 'say'); assert.ok(n > 300, String(n))
+})
+test('the carpets: exactly one thread of each family passes through the point A, and the slider stops on it', () => {
+  assert.equal(CP.CARPETS.length, 6)
+  for (const c of CP.CARPETS) {
+    const near = (a, b) => Math.abs(a - b) < 1e-9, S = []; for (let p = -c.p; p <= c.p + 1e-9; p += c.step) if (!(c.no0 && near(p, 0))) S.push(p)
+    const hit = S.filter(p => near(c.f(p, c.A[0]), c.A[1])); assert.equal(hit.length, 1, c.id); assert.ok(near(hit[0], c.ans), c.id); assert.ok(!near(c.ans, 1), `${c.id}: the slider already stands on the answer`)
+    assert.ok(S.some(p => near(p, 1)), `${c.id}: the first position of the slider`); assert.equal(c.opts.filter(o => o[1]).length, 1, c.id); assert.equal(c.opts.length, 3, c.id)
+    assert.ok(c.chk.endsWith(`= ${String(c.A[1]).replace('.', ',')}`), c.id)
+    for (const part of CP.places(c, 90)) { assert.ok(part.every((x, i) => !i || x > part[i - 1]), `${c.id}: the points do not go from left to right`); for (const p of S) for (const x of part) assert.ok(Number.isFinite(c.f(p, x)), `${c.id} ${p} ${x}`) }
+    // the marked point lies on its thread
+    if (c.mark) for (const p of S) { const [x, y] = c.mark(p); assert.ok(near(c.f(p, x), y), `${c.id} ${p}`) }
+  }
 })
 test('the dutar is in tune', () => {
   const sr = 48000, ac = { sampleRate: sr, createBuffer: (_c, n) => { const d = new Float32Array(n); return { getChannelData: () => d } } }
