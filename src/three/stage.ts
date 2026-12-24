@@ -14,6 +14,7 @@ export const gltf = (name: string) => { let p = files.get(name); if (!p) { p = l
 export interface Tag { el: HTMLElement; at: Vector3; on: boolean }
 
 /* Glazed tiles reflect a bright horizon and three soft lamps. It is computed in the material: a prepared environment map costs half a second at the start and more work per pixel. */
+if (!/flLamp/.test(ShaderChunk.lights_pars_begin)) {      // the dev server may run this file twice
 ShaderChunk.lights_pars_begin += `
 float flLamp( vec3 r, vec3 d, float a, float w ) { return smoothstep( cos( a + w ), cos( max( 0., a - w ) ), dot( r, d ) ) * a * a / ( ( a + w * .8 ) * ( a + w * .8 ) ); }`
 ShaderChunk.lights_fragment_maps += `
@@ -21,6 +22,7 @@ ShaderChunk.lights_fragment_maps += `
 { vec3 flR = transformDirectionByInverseViewMatrix( normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow2( material.roughness ) ) ), viewMatrix ); float flW = .035 + material.roughness * .8;
 radiance += hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI * ( .3 * exp( - flR.y * flR.y * 10. / ( 1. + 5. * material.roughness ) ) + 9. * flLamp( flR, vec3( - .494, .714, .494 ), .15, flW ) + 5. * flLamp( flR, vec3( .739, .538, .403 ), .16, flW ) + 2.6 * flLamp( flR, vec3( .174, .87, - .464 ), .2, flW ) ); }
 #endif`
+}
 
 /** shared by all materials of one stage: time, growth out of the plate, wind, night */
 export interface Uni { uT: { value: number }; uPop: { value: number }; uWind: { value: number }; uNight: { value: number } }
@@ -118,8 +120,12 @@ export class Stage {
   }
   off: (() => void)[] = []; onSize?: (w: number, h: number) => void
   private held = true
-  /** everything is in its place: the materials are prepared in the background, then the first picture is drawn */
-  async start() { await this.warm(this.scene); await this.touch(this.scene); this.held = false; this.wake() }
+  /** everything is in its place: the materials are prepared in the background, then the first picture is drawn. When the device could not build one of them, the caller keeps its drawing instead of a broken scene */
+  async start() {
+    await this.warm(this.scene); await this.touch(this.scene); const gl = this.ren.getContext()
+    if (!this.dead && this.ren.info.programs?.some(p => !gl.getProgramParameter((p as unknown as { program: WebGLProgram }).program, gl.LINK_STATUS))) { this.dispose(); throw new Error('this device cannot draw the scene') }
+    this.held = false; this.wake()
+  }
   /** every material is drawn once before the show, one at a time: the driver gets its work in small pieces and the page does not freeze */
   async touch(root: Object3D) {
     const [L, first] = firsts(root), cull = first.map(m => m.frustumCulled)
