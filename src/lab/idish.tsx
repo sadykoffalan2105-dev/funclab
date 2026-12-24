@@ -31,7 +31,7 @@ function Vessel({ i, v }: { i: number; v: number }) {
 export default function Idish({ done }: ToolP) {
   const [n, go] = useState(0), [s, pick] = useState<number | null>(null), [v, setV] = useState(0), [ok, setOk] = useState<boolean[]>([]), raf = useRef(0); const [vi, opts] = ROUNDS[n], right = s !== null && opts[s] === vi, f = H[vi]; useDone(ok.length >= ROUNDS.length, done)
   const [box, api, on] = use3<WaterApi>(async b => (await import('../three/water')).mountWater(b))
-  useEffect(() => { api.current?.vessel(V[vi].r, H[vi]) }, [vi, on]); useEffect(() => { api.current?.set(v, tt(`${nf(f(v), 1)} sm`, `${nf(f(v), 1)} см`)) }, [v, vi, on])
+  useEffect(() => { api.current?.vessel(V[vi].r, H[vi]) }, [vi, on]); useEffect(() => { api.current?.set(v, tt(`${nf(f(v), 1)} sm`, `${nf(f(v), 1)} см`)) }, [v, vi, on])
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
   const pour = (to: number, from = v) => { cancelAnimationFrame(raf.current); let last = performance.now(), c = from; const speed = !api.current ? 2.6 : to - from > 1.2 ? 2.3 : .85, st = (t: number) => { c = Math.min(to, c + Math.min(100, t - last) / 1000 * speed); last = t; setV(c); if (c < to) raf.current = requestAnimationFrame(st) }; raf.current = requestAnimationFrame(st) }
   const choose = (i: number) => { pick(i); if (ok[n] === undefined) setOk([...ok, opts[i] === vi]); pour(10, 0) }

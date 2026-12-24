@@ -1,4 +1,4 @@
-import { AdditiveBlending, AnimationMixer, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, LoopRepeat, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, Points, PointsMaterial, SRGBColorSpace, Scene, ShaderChunk, Vector3, WebGLRenderer, type Texture, type AnimationAction, type AnimationClip, type Material, type WebGLProgramParametersWithUniforms } from 'three'
+import { AdditiveBlending, AnimationMixer, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, LoopRepeat, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, Points, PointsMaterial, RepeatWrapping, SRGBColorSpace, Scene, ShaderChunk, Vector3, WebGLRenderer, type Texture, type AnimationAction, type AnimationClip, type Material, type WebGLProgramParametersWithUniforms } from 'three'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { clone as skinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
@@ -9,7 +9,7 @@ export function hasGL() { try { const c = document.createElement('canvas'); retu
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const files = new Map<string, Promise<GLTF>>()
-export const gltf = (name: string) => { let p = files.get(name); if (!p) { p = loader.loadAsync(`./models/${name}.glb?v=${__MV__}`); files.set(name, p); p.catch(() => files.delete(name)) } return p }
+export const gltf = (name: string) => { let p = files.get(name); if (!p) { p = loader.loadAsync(`./models/${name}.glb?v=${__MV__[name]}`); files.set(name, p); p.catch(() => files.delete(name)) } return p }
 
 export interface Tag { el: HTMLElement; at: Vector3; on: boolean }
 
@@ -198,3 +198,10 @@ export class Line3 {
   }
 }
 export const ease = (a: number, b: number, dt: number, k = 7) => Math.abs(b - a) < 1e-4 ? b : a + (b - a) * Math.min(1, dt * k)
+
+/** a strip of carpet in the colour of a graph; the side of the pattern is as long as the strip is wide */
+export function weave(c: string) {
+  const k = document.createElement('canvas'); k.width = k.height = 128; const x = k.getContext('2d')!, D = (r: number, f: string) => { x.fillStyle = f; x.beginPath(); x.moveTo(64 - r, 64); x.lineTo(64, 64 - r); x.lineTo(64 + r, 64); x.lineTo(64, 64 + r); x.fill() }
+  x.fillStyle = c; x.fillRect(0, 0, 128, 128); x.fillStyle = '#fff'; x.fillRect(0, 9, 128, 6); x.fillRect(0, 113, 128, 6); D(46, '#fff'); D(34, c); D(18, '#ffd37e'); x.fillStyle = '#ffffffb0'; for (const a of [0, 128]) { x.beginPath(); x.moveTo(a - 14, 64); x.lineTo(a, 50); x.lineTo(a + 14, 64); x.lineTo(a, 78); x.fill() }
+  const t = new CanvasTexture(k); t.colorSpace = SRGBColorSpace; t.wrapS = RepeatWrapping; t.anisotropy = 8; return t
+}

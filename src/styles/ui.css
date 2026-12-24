@@ -56,3 +56,6 @@
 @media (prefers-reduced-motion: no-preference) { @supports (animation-timeline: view()) {
   .sec > .wrap > *:not(.g2, .g3, .g4, .mods), .sec .g2 > *, .sec .g3 > *, .sec .g4 > *, .mods > *, .five > li, .yr .yc { animation: come linear both; animation-timeline: view(); animation-range: cover 0px cover 190px; } .five > li:nth-child(2n), .sec .g3 > :nth-child(3n + 2), .sec .g2 > :nth-child(2n), .yr .yc:nth-child(2) { animation-range: cover 30px cover 230px; } .sec .g3 > :nth-child(3n), .yr .yc:nth-child(3) { animation-range: cover 60px cover 270px; }
 } } @keyframes come { from { opacity: 0; translate: 0 46px; scale: .97; } }
+
+/* the site for a lesson without internet */
+.ofl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 44px; } .ofl .meter { width: 180px; } .ofl .sm { min-width: 8.5em; font-variant-numeric: tabular-nums; } .ofl-k { display: flex; align-items: center; gap: 8px; font-weight: 600; font-size: 15px; line-height: 1.35; color: #0a6a50; max-width: 34ch; } .ofl-k .ic { flex: none; }

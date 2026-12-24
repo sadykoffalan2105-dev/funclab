@@ -12,6 +12,7 @@ import { href } from '../router'
 import { copyText, Icon, Slider } from '../ui/kit'
 import { Fx } from '../ui/formula'
 import { Plate } from '../ui/plate'
+import { Offline } from '../ui/offline'
 import { Thread } from '../ui/thread'
 import { stop } from '../ui/tour'
 import { nf } from '../math/fn'
@@ -80,7 +81,7 @@ function Dars({ id }: { id: CityId }) {
   useEffect(() => { const n = pick.current, a = n?.querySelector<HTMLElement>('[aria-current]'); if (n && a) n.scrollLeft = a.offsetLeft - n.offsetLeft - (n.clientWidth - a.clientWidth) / 2 }, [])
   return <><nav ref={pick} class="dr-n noprint" aria-label={tt('Mavzular', 'Темы')}>{CITIES.map(x => <a key={x.id} href={href('metodika/dars/' + x.id)} aria-current={x.id === id ? 'page' : undefined}><img src={`./img/city_${x.id}.webp`} alt="" width="300" height="300" loading="lazy" /><b>{t(x.n)}</b><small><Fx f={x.f} /></small></a>)}</nav>
     <article class="dr"><header class="dr-h"><div><p class="row g6"><span class="tag">{tt(`${c.gr}-sinf`, `${c.gr} класс`)}</span><span class="tag">{t(c.topic)}</span></p><h2><R x={l.key} /></h2><p class="lead">{t(c.aim).includes('$') ? <R x={c.aim} /> : t(c.aim)}</p></div><div class="dr-p"><Plate city={c} done={0} size={148} /><p class="big-f"><Fx f={c.f} big /></p></div></header>
-      <div class="row noprint"><button class="btn sm" onClick={() => print()}><Icon n="print" s={18} />{tt('Dars ishlanmasini chop etish', 'Распечатать план урока')}</button><a class="btn sm line" href={href(`shahar/${id}/hikoya?b=1`)}><Icon n="full" s={18} />{tt('Doskada ochish', 'Открыть на доске')}</a></div>
+      <div class="row noprint"><button class="btn sm" onClick={() => print()}><Icon n="print" s={18} />{tt('Dars ishlanmasini chop etish', 'Распечатать план урока')}</button><a class="btn sm line" href={href(`shahar/${id}/hikoya?b=1`)}><Icon n="full" s={18} />{tt('Doskada ochish', 'Открыть на доске')}</a><Offline /></div>
       <section class="mt24"><h3>{tt(`${all} daqiqalik dars`, `Урок на ${all} минут`)}</h3><div class="tmb" aria-hidden="true">{FLOW.map((f, i) => { const a = at; at += f.m; return <span key={i} style={`flex:${f.m}`}><b>{f.m}</b><small>{a}</small></span> })}</div>
         <div class="tmb-t">{FLOW.map((f, i) => <div key={i}><p><a href={href(`shahar/${id}/${f.go}`)}>{t(f.step)}</a><span>{tt(`${f.m} daqiqa`, `${f.m} мин`)}</span></p><p><em>{tt('O‘qituvchi', 'Учитель')}</em>{t(f.t)}</p><p><em>{tt('O‘quvchilar', 'Ученики')}</em>{t(f.s)}</p></div>)}</div></section>
       <section class="dr-q"><h3>{tt('Muhokama uchun savol', 'Вопрос для обсуждения')}</h3><p><R x={l.talk} /></p></section>

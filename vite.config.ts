@@ -3,24 +3,27 @@ import preact from '@preact/preset-vite'
 import { readdirSync, readFileSync } from 'node:fs'
 import { createHash } from 'node:crypto'
 
-const print = (dir: string) => readdirSync(dir).sort().reduce((h, f) => h.update(f).update(readFileSync(dir + '/' + f)), createHash('sha1')).digest('hex').slice(0, 8)
-/** fingerprint of the models: it is part of their address */
-const MV = print('public/models')
+const sha = (...parts: (string | Buffer)[]) => parts.reduce((h, x) => h.update(x), createHash('sha1')).digest('hex').slice(0, 8), read = (f: string) => readFileSync(f)
+/** fingerprint of every model: it is part of the address, so an update fetches only what has changed */
+const MV: Record<string, string> = Object.fromEntries(readdirSync('public/models').sort().map(f => [f.replace('.glb', ''), sha(read('public/models/' + f))]))
+/** what is not needed for the first page: 3D scenes and the QR reader */
+const LAZY = /(RoundedBoxGeometry|stage|hero|life|world|party|sky|machine|water|road|four|jsQR)-/
+/** files for a lesson without internet and their sizes; the film stays online */
+const extra = (): [string, number][] => [...Object.keys(MV).map(m => [`./models/${m}.glb?v=${MV[m]}`, read(`public/models/${m}.glb`).length] as [string, number]), ...readdirSync('public/img').filter(f => f !== 'og.jpg').map(f => ['./img/' + f, read('public/img/' + f).length] as [string, number])]
 
 /** Service worker with the list of core files: after the first visit the site opens without internet. */
 function offline(): Plugin {
   return {
     name: 'funclab-offline',
-    apply: 'build',
-    generateBundle(_o, bundle) {
-      const core = Object.keys(bundle).filter(f => /\.(js|css|woff2)$/.test(f) && !/(stage|hero|life|world|party|sky|machine|water|jsQR)-/.test(f))
-      const stamp = Object.keys(bundle).sort().join('|') + MV + print('public/img') + print('public/video')
-      let h = 0
-      for (let i = 0; i < stamp.length; i++) h = (h * 31 + stamp.charCodeAt(i)) | 0
-      const src = readFileSync('scripts/sw.js', 'utf8')
-        .replace('__VERSION__', 'fl-' + (h >>> 0).toString(36))
-        .replace('__CORE__', JSON.stringify(['./', ...core.map(f => './' + f)]))
-      this.emitFile({ type: 'asset', fileName: 'sw.js', source: src })
+    configureServer(server) { server.middlewares.use('/offline.json', (_q, r) => { r.setHeader('content-type', 'application/json'); r.end(JSON.stringify({ v: 'fl-dev', files: extra() })) }) },
+    generateBundle: {
+      order: 'post',
+      handler(_o, bundle) {
+        const names = Object.keys(bundle).filter(f => /\.(js|css|woff2)$/.test(f)).sort(), lazy = names.filter(f => LAZY.test(f)).map((f): [string, number] => { const x = bundle[f]; return ['./' + f, Buffer.byteLength(x.type === 'chunk' ? x.code : x.source)] })
+        const files = [...lazy, ...extra()], page = bundle['index.html'], v = 'fl-' + sha(page?.type === 'asset' ? page.source.toString() : '', names.join('|'), JSON.stringify(files), ...readdirSync('public/img').sort().map(f => read('public/img/' + f)), read('scripts/sw.js'))
+        this.emitFile({ type: 'asset', fileName: 'offline.json', source: JSON.stringify({ v, files }) })
+        this.emitFile({ type: 'asset', fileName: 'sw.js', source: read('scripts/sw.js').toString().replace('__VERSION__', v).replace('__CORE__', JSON.stringify(['./', './offline.json', ...names.filter(f => !LAZY.test(f)).map(f => './' + f)])) })
+      }
     }
   }
 }

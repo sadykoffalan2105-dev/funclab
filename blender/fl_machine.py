@@ -89,12 +89,12 @@ def machine3():
     return r
 
 
-def ship(root, keep, path, mode='export'):
-    """a small scene of the laboratory: few materials, baked shade, one file; mode: export[,size of the atlas,samples]"""
+def ship(root, keep, path, mode='export', rigid=False):
+    """a small scene of the laboratory: few materials, baked shade, one file; mode: export[,size of the atlas,samples]; rigid: the nodes stay on the ground, their hidden faces may go"""
     m = mode.split(',')
     for o in list(descend(root)):
         for md in list(o.modifiers): bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=md.name)
-    fewer_materials(root); merge_static(root, keep); orient(root, keep); top = empty('Scene'); root.parent = top; print('SHIP', tris(top), 'tris', flush=True)
+    fewer_materials(root); merge_static(root, keep); orient(root, () if rigid else keep); top = empty('Scene'); root.parent = top; print('SHIP', tris(top), 'tris', flush=True)
     bake_shade(top, keep, int(m[1]) if len(m) > 1 else 1024, int(m[2]) if len(m) > 2 else 96); export(top, path)
 
 
