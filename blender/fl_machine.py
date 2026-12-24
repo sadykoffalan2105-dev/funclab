@@ -89,13 +89,17 @@ def machine3():
     return r
 
 
+def ship(root, keep, path, mode='export'):
+    """a small scene of the laboratory: few materials, baked shade, one file; mode: export[,size of the atlas,samples]"""
+    m = mode.split(',')
+    for o in list(descend(root)):
+        for md in list(o.modifiers): bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=md.name)
+    fewer_materials(root); merge_static(root, keep); orient(root, keep); top = empty('Scene'); root.parent = top; print('SHIP', tris(top), 'tris', flush=True)
+    bake_shade(top, keep, int(m[1]) if len(m) > 1 else 1024, int(m[2]) if len(m) > 2 else 96); export(top, path)
+
+
 if __name__ == '__main__':
     a = sys.argv[sys.argv.index('--') + 1:]; out, mode = a[0], a[1]; reset(); root = machine3()
-    if mode.startswith('export'):
-        m = mode.split(',')
-        for o in list(descend(root)):
-            for md in list(o.modifiers): bpy.context.view_layer.objects.active = o; bpy.ops.object.modifier_apply(modifier=md.name)
-        fewer_materials(root); merge_static(root, KEEP); orient(root, KEEP); top = empty('Scene'); root.parent = top; print('MACHINE', tris(top), 'tris', flush=True)
-        bake_shade(top, KEEP, int(m[1]) if len(m) > 1 else 1024, int(m[2]) if len(m) > 2 else 96); export(top, os.path.join(out, 'machine.glb'))
+    if mode.startswith('export'): ship(root, KEEP, os.path.join(out, 'machine.glb'), mode)
     else:
         _, w, h, smp, *t = mode.split(':'); clear = t == ['T']; studio('E6EEFC', res=(int(w), int(h)), samples=int(smp), transparent=clear, strength=.9, sun=3.0); camera((1.5, -11.6, 5.0), (0, -.3, 1.12), 58); shot(os.path.join(out, 'machine.' + ('webp' if clear else 'png')), clear)

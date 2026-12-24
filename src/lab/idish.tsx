@@ -3,7 +3,8 @@ import { tt, T_ } from '../i18n'
 import { nf } from '../math/fn'
 import { Icon, Say, Seg } from '../ui/kit'
 import { COL, Plot } from '../ui/plot'
-import { useDone, type ToolP } from './common'
+import type { WaterApi } from '../three/water'
+import { use3, useDone, type ToolP } from './common'
 
 /** vessels are given by the radius at height h (both from 0 to 1) */
 const V: { id: string; r: (h: number) => number; n: [string, string]; say: [string, string] }[] = [
@@ -29,12 +30,14 @@ function Vessel({ i, v }: { i: number; v: number }) {
 /** Equal cups, unequal steps: the learner predicts the graph first, then pours the water and checks. */
 export default function Idish({ done }: ToolP) {
   const [n, go] = useState(0), [s, pick] = useState<number | null>(null), [v, setV] = useState(0), [ok, setOk] = useState<boolean[]>([]), raf = useRef(0); const [vi, opts] = ROUNDS[n], right = s !== null && opts[s] === vi, f = H[vi]; useDone(ok.length >= ROUNDS.length, done)
+  const [box, api, on] = use3<WaterApi>(async b => (await import('../three/water')).mountWater(b))
+  useEffect(() => { api.current?.vessel(V[vi].r, H[vi]) }, [vi, on]); useEffect(() => { api.current?.set(v, tt(`${nf(f(v), 1)} sm`, `${nf(f(v), 1)} см`)) }, [v, vi, on])
   useEffect(() => () => cancelAnimationFrame(raf.current), [])
-  const pour = (to: number, from = v) => { cancelAnimationFrame(raf.current); let last = performance.now(), c = from; const st = (t: number) => { c = Math.min(to, c + (t - last) / 1000 * 2.6); last = t; setV(c); if (c < to) raf.current = requestAnimationFrame(st) }; raf.current = requestAnimationFrame(st) }
+  const pour = (to: number, from = v) => { cancelAnimationFrame(raf.current); let last = performance.now(), c = from; const speed = !api.current ? 2.6 : to - from > 1.2 ? 2.3 : .85, st = (t: number) => { c = Math.min(to, c + Math.min(100, t - last) / 1000 * speed); last = t; setV(c); if (c < to) raf.current = requestAnimationFrame(st) }; raf.current = requestAnimationFrame(st) }
   const choose = (i: number) => { pick(i); if (ok[n] === undefined) setOk([...ok, opts[i] === vi]); pour(10, 0) }
   const next = (j: number) => { cancelAnimationFrame(raf.current); go(j); pick(null); setV(0) }, minis = useMemo(() => opts.map(o => H[o]), [n]), full = v > 9.99
-  return <div class="tool two-c"><div class="vs"><Vessel i={vi} v={v} /><div class="row ctr-r"><button class="btn sm" disabled={v >= 9.99} onClick={() => pour(Math.min(10, Math.floor(v + 1.0001)))}>{tt('Bir stakan quyish', 'Налить стакан')}</button><button class="btn sm line" disabled={v === 0} onClick={() => { cancelAnimationFrame(raf.current); setV(0) }}>{tt('Bo‘shatish', 'Вылить')}</button></div><p class="ctr mt8">{tt(`Quyildi: ${nf(v, 1)} stakan, balandlik ${nf(f(v), 1)} sm`, `Налито стаканов: ${nf(v, 1)}, высота ${nf(f(v), 1)} см`)}</p></div>
-    <div class="col"><div class="row sp"><h3>{tt(...V[vi].n)}</h3><Seg v={n} set={next} label={tt('Idishlar', 'Сосуды')} items={ROUNDS.map((_, j) => [j, ok[j] === undefined ? j + 1 : <span key={j} class={ok[j] ? 'okc' : 'noc'}>{ok[j] ? '✓' : '·'}</span>])} /></div>
+  return <div class="tool two-c"><div class="vs"><div class={'sc3' + (on ? ' on' : '')}><Vessel i={vi} v={v} /><div class="sc3-c" ref={box} /></div><div class="row ctr-r"><button class="btn sm" disabled={v >= 9.99} onClick={() => pour(Math.min(10, Math.floor(v + 1.0001)))}>{tt('Bir stakan quyish', 'Налить стакан')}</button><button class="btn sm line" disabled={v === 0} onClick={() => { cancelAnimationFrame(raf.current); setV(0) }}>{tt('Bo‘shatish', 'Вылить')}</button></div><p class="ctr mt8">{tt(`Quyildi: ${nf(v, 1)} stakan, balandlik ${nf(f(v), 1)} sm`, `Налито стаканов: ${nf(v, 1)}, высота ${nf(f(v), 1)} см`)}</p></div>
+    <div class="col"><div class="row sp"><h3>{tt(...V[vi].n)}</h3><Seg v={n} set={next} label={tt('Idishlar', 'Сосуды')} items={ROUNDS.map((_, j) => [j, ok[j] === undefined ? j + 1 : <span key={j} class={ok[j] ? 'okc' : 'noc'}>{ok[j] ? '✓' : '×'}</span>])} /></div>
       {s === null ? <><p class="qq">{tt('Suv sathi balandligi qanday o‘zgaradi? Avval taxmin qiling, keyin quyib tekshiramiz.', 'Как будет меняться уровень воды? Сначала предположите, потом нальём и проверим.')}</p><div class="opts pics">{minis.map((g, i) => <button type="button" class="opt" key={i} onClick={() => choose(i)}><span class="opt-l">{'ABC'[i]}</span><span><Plot x={[0, 10.5]} y={[0, 10.8]} mini step={[5, 5]} ratio={.86} curves={[{ f: g, to: 10 }]} label={tt(`${'ABC'[i]} grafik`, `график ${'ABC'[i]}`)} /></span></button>)}</div></>
         : <><Plot x={[0, 10.6]} y={[0, 11]} ratio={.62} maxH={360} step={[1, 1]} lx={T_('stakan', 'стаканы')} ly={T_('balandlik, sm', 'высота, см')} curves={[{ f, to: v, c: COL.main, w: 4 }, ...(!right ? [{ f: H[opts[s]], to: 10, c: COL.anor, dash: '7 7', w: 2.4 }] : [])]} pts={Array.from({ length: Math.floor(v + 1e-6) + 1 }, (_, k) => ({ x: k, y: f(k), c: COL.main, r: 4.5 }))} label={tt('Balandlikning suv miqdoriga bog‘liqligi', 'Зависимость высоты от количества воды')} />
           {!right ? <div class="lg"><span><i style={`--c:${COL.main}`} />{tt('haqiqatda', 'на деле')}</span><span><i class="da" style={`--c:${COL.anor}`} />{tt('sizning taxminingiz', 'ваше предположение')}</span></div> : null}

@@ -13,7 +13,7 @@ function offline(): Plugin {
     name: 'funclab-offline',
     apply: 'build',
     generateBundle(_o, bundle) {
-      const core = Object.keys(bundle).filter(f => /\.(js|css|woff2)$/.test(f) && !/(stage|hero|life|world|party|sky|machine|jsQR)-/.test(f))
+      const core = Object.keys(bundle).filter(f => /\.(js|css|woff2)$/.test(f) && !/(stage|hero|life|world|party|sky|machine|water|jsQR)-/.test(f))
       const stamp = Object.keys(bundle).sort().join('|') + MV + print('public/img') + print('public/video')
       let h = 0
       for (let i = 0; i < stamp.length; i++) h = (h * 31 + stamp.charCodeAt(i)) | 0

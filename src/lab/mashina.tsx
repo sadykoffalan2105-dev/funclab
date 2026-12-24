@@ -1,12 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { R, tt } from '../i18n'
 import { nf } from '../math/fn'
-import { settled } from '../moves'
 import type { MachineApi } from '../three/machine'
 import { Fx } from '../ui/formula'
 import { Icon, Say } from '../ui/kit'
 import { Tbl } from '../ui/quiz'
-import { Ask, Mission, useDone, type ToolP } from './common'
+import { Ask, Mission, use3, useDone, type ToolP } from './common'
 
 interface Rule { f: (x: number) => number; tex: string; w: [string, (x: number) => number][] }
 /** rules to guess, w: wrong formulas that agree with the machine at one of the first numbers */
@@ -21,11 +20,8 @@ const FIX: Record<string, { f: (x: number) => number; keys: number[] }> = { jadv
 
 /** The machine: balls with numbers fall into the funnel and roll out changed. A picture with moving numbers stands in where there is no WebGL. `n` grows with every new machine. */
 export function Machine({ f, keys, log, push, lock, n = 0 }: { f: (x: number) => number; keys: number[]; log: [number, number][]; push: (x: number, y: number) => void; lock?: boolean; n?: number }) {
-  const [run, set] = useState<{ x: number; y: number; id: number } | null>(null), [on, ready] = useState(false), box = useRef<HTMLDivElement>(null), api = useRef<MachineApi | null>(null), tm = useRef(new Set<number>()), no = tt('yo‘q', 'нет'), stop = () => { tm.current.forEach(t => clearTimeout(t)); tm.current.clear() }
-  useEffect(() => {
-    let dead = false; import('../three/stage').then(async s => { if (!s.hasGL() || dead) return; const m = await import('../three/machine'); await settled(); if (dead || !box.current) return; const h = await m.mountMachine(box.current); if (dead) { h.dispose(); return } api.current = h; set(null); ready(true) }).catch(() => { /* the picture stays */ })
-    return () => { dead = true; stop(); api.current?.dispose(); api.current = null }
-  }, [])
+  const [run, set] = useState<{ x: number; y: number; id: number } | null>(null), [box, api, on] = use3<MachineApi>(async b => (await import('../three/machine')).mountMachine(b)), tm = useRef(new Set<number>()), no = tt('yo‘q', 'нет'), stop = () => { tm.current.forEach(t => clearTimeout(t)); tm.current.clear() }
+  useEffect(() => stop, []); useEffect(() => { set(null) }, [on])
   useEffect(() => { if (n) { stop(); set(null); api.current?.clear() } }, [n])
   const give = (x: number) => { const y = f(x), ok = isFinite(y); let ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 60 : 1150; if (api.current) ms = api.current.give(nf(x), ok ? nf(y) : null, no); else set({ x, y, id: Date.now() }); const t = window.setTimeout(() => { tm.current.delete(t); push(x, y) }, ms); tm.current.add(t) }
   return <div class="mach"><div class={'mach-b' + (on ? ' on' : '')}><div class={'mach-i' + (run ? ' go' : '')} key={run?.id ?? 0}><img src="./img/machine.webp" alt={tt('Funksiya mashinasi: voronka, f harfi, nov va javoblar tarnovi', 'Машина функций: воронка, буква f, жёлоб и лоток для ответов')} width="1160" height="1000" />{run ? <><span class="mb in">{nf(run.x)}</span><span class={'mb out' + (isFinite(run.y) ? '' : ' none')}>{isFinite(run.y) ? nf(run.y) : no}</span></> : null}</div><div class="mach-c" ref={box} /></div>

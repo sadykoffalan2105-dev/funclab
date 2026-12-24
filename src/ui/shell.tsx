@@ -42,7 +42,6 @@ function Header() {
   </header>
 }
 function Footer() {
-  langStore.use()
   const a = [AUTHOR.name, AUTHOR.institution, AUTHOR.specialty].map(x => t(x)).filter(Boolean)
   return <footer class="foot"><Axis /><div class="wrap">
     <div><a class="logo" href={href()}><Logo s={46} /><span>FuncLab <b>7–9</b></span></a><p>{tt('Funksional tafakkur va tezaurusli tahlil', 'Функциональное мышление и тезаурусный анализ')}</p>{a.length ? <p>{a.join(', ')}</p> : null}</div>
@@ -55,4 +54,5 @@ function Footer() {
 /** the number line: divider of large parts of a page */
 export const Axis = () => <svg class="axis" viewBox="0 0 1200 26" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 13H1190" stroke="currentColor" stroke-width="2" /><path d="M1200 13l-15-6.500v13z" fill="currentColor" />{Array.from({ length: 29 }, (_, i) => <path key={i} d={`M${20 + i * 40} ${i % 5 === 2 ? 4 : 8}V${i % 5 === 2 ? 22 : 18}`} stroke="currentColor" stroke-width="2" />)}</svg>
 
-export const Shell = ({ children }: { children: ComponentChildren }) => <><Header /><main id="main" tabIndex={-1}>{children}</main><Footer /><Tour /><Prizes /><Toasts /></>
+/** the frame of every page; it listens to the language, so the head, the foot and the windows change together with the page */
+export function Shell({ children }: { children: ComponentChildren }) { langStore.use(); return <><Header /><main id="main" tabIndex={-1}>{children}</main><Footer /><Tour /><Prizes /><Toasts /></> }
