@@ -1,0 +1,54 @@
+import '@fontsource/dela-gothic-one/latin-400.css'
+import '@fontsource/dela-gothic-one/latin-ext-400.css'
+import '@fontsource/dela-gothic-one/cyrillic-400.css'
+import '@fontsource-variable/onest/index.css'
+import '@fontsource/stix-two-text/latin-400.css'
+import '@fontsource/stix-two-text/latin-400-italic.css'
+import '@fontsource/stix-two-text/latin-700.css'
+import '@fontsource/stix-two-text/latin-700-italic.css'
+import './styles/base.css'
+import './styles/ui.css'
+import './styles/pages.css'
+import './styles/lab.css'
+import './styles/learn.css'
+import './styles/work.css'
+import './styles/diag.css'
+import './styles/met.css'
+import './styles/cab.css'
+import './styles/print.css'
+import { render, type ComponentType } from 'preact'
+import { useEffect, useState } from 'preact/hooks'
+import { langStore, setLang, lang, t, T_, type T } from './i18n'
+import { route, startRouter } from './router'
+import { Shell } from './ui/shell'
+import { Empty } from './ui/kit'
+import Home from './pages/home'
+
+type Page = ComponentType<{ path: string[]; q: URLSearchParams }>
+const PAGES: Record<string, { load: () => Promise<{ default: Page }>; n: T }> = {
+  yol: { load: () => import('./pages/yol'), n: T_('Yo‘l', 'Маршрут') },
+  shahar: { load: () => import('./pages/shahar'), n: T_('Shahar', 'Город') },
+  tezaurus: { load: () => import('./pages/tezaurus'), n: T_('Tezaurus', 'Тезаурус') },
+  lab: { load: () => import('./pages/lab'), n: T_('Laboratoriya', 'Лаборатория') },
+  masalalar: { load: () => import('./pages/masalalar'), n: T_('Masalalar', 'Задачи') },
+  daftar: { load: () => import('./pages/daftar'), n: T_('Raqamli daftar', 'Цифровая тетрадь') },
+  diagnostika: { load: () => import('./pages/diagnostika'), n: T_('Diagnostika', 'Диагностика') },
+  xatolar: { load: () => import('./pages/xatolar'), n: T_('Xatolar xaritasi', 'Карта ошибок') },
+  xato: { load: () => import('./pages/xatolar'), n: T_('Xatolar xaritasi', 'Карта ошибок') },
+  ustoz: { load: () => import('./pages/ustoz'), n: T_('O‘qituvchi kabineti', 'Кабинет учителя') },
+  metodika: { load: () => import('./pages/metodika'), n: T_('Metodika', 'Методика') }
+}
+const got = new Map<string, Page>()
+function View() {
+  const r = route.use(); langStore.use(); const k = r.path[0] ?? ''; const [, tick] = useState(0); const [bad, setBad] = useState(false)
+  useEffect(() => { setBad(false); const p = PAGES[k]; if (p && !got.has(k)) p.load().then(m => { got.set(k, m.default); tick(n => n + 1) }).catch(() => setBad(true)) }, [k])
+  useEffect(() => { document.title = (PAGES[k] ? t(PAGES[k].n) + ' · ' : '') + 'FuncLab 7–9' })
+  if (!k) return <Home path={r.path} q={r.q} />
+  if (!PAGES[k]) return <Empty title={t(T_('Bunday sahifa yo‘q', 'Такой страницы нет'))}><a class="btn" href={`#/${lang()}/`}>{t(T_('Bosh sahifa', 'На главную'))}</a></Empty>
+  const P = got.get(k)
+  if (bad) return <Empty title={t(T_('Sahifa yuklanmadi', 'Страница не загрузилась'))}><p>{t(T_('Internetni tekshiring va qayta urinib ko‘ring.', 'Проверьте интернет и попробуйте ещё раз.'))}</p><button class="btn" onClick={() => location.reload()}>{t(T_('Qayta yuklash', 'Загрузить ещё раз'))}</button></Empty>
+  return P ? <P path={r.path.slice(1)} q={r.q} /> : <div class="load" role="status" aria-label="…"><span /></div>
+}
+setLang(lang()); startRouter()
+render(<Shell><View /></Shell>, document.getElementById('app')!)
+if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* works without it */ }) })

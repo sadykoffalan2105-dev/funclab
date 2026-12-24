@@ -1,0 +1,10 @@
+node_modules
+dist
+_dissertatsiya
+.claude
+blender/out
+__pycache__
+*.log
+*.blend
+*.blend1
+.DS_Store

@@ -1,0 +1,32 @@
+import { useEffect, useRef, useState } from 'preact/hooks'
+import type { CityId } from '../data/items'
+import type { CityApi } from '../three/cities'
+import { cityById } from '../data/cities'
+import { t, tt } from '../i18n'
+import { Icon } from './kit'
+
+/** Live 3D model of a city: it is driven by the same numbers as the graph next to it. The picture stays when there is no WebGL.
+ *  `win` grows by one when the last goal is reached: night falls and the firework draws the graph. */
+export function LiveScene({ id, v, win = 0 }: { id: CityId; v: Record<string, number>; win?: number }) {
+  const box = useRef<HTMLDivElement>(null), api = useRef<CityApi | null>(null), last = useRef(v), [on, set] = useState(false), [night, dark] = useState(false), [big, full] = useState(false), [show, fire] = useState(false), zoom = useRef(1); last.current = v
+  useEffect(() => {
+    let dead = false; set(false); dark(false); fire(false)
+    import('../three/stage').then(async s => { if (!s.hasGL() || dead) return; const m = await import('../three/cities'); if (dead || !box.current) return; const h = await m.mountCity(box.current, id); if (dead) { h.dispose(); return } api.current = h; h.set(last.current); set(true) }).catch(() => { /* the picture stays */ })
+    return () => { dead = true; api.current?.dispose(); api.current = null }
+  }, [id])
+  useEffect(() => { api.current?.set(v) }, [v])
+  useEffect(() => { api.current?.night(night) }, [night, on])
+  const party = () => { const a = api.current; if (!a || show) return; fire(true); a.salute().then(() => fire(false)) }
+  useEffect(() => { if (win) party() }, [win])
+  useEffect(() => {
+    if (!big) { zoom.current = 1; api.current?.zoom(1); return } const k = (e: KeyboardEvent) => { if (e.key === 'Escape') full(false) }, z = (e: WheelEvent) => { e.preventDefault(); zoom.current = Math.max(.42, Math.min(1.1, zoom.current * (1 + e.deltaY * .0009))); api.current?.zoom(zoom.current) }, el = box.current!
+    addEventListener('keydown', k); el.addEventListener('wheel', z, { passive: false }); document.documentElement.classList.add('fixed'); return () => { removeEventListener('keydown', k); el.removeEventListener('wheel', z); document.documentElement.classList.remove('fixed') }
+  }, [big])
+  const zm = (k: number) => { zoom.current = Math.max(.42, Math.min(1.1, zoom.current * k)); api.current?.zoom(zoom.current) }
+  return <div class={'live' + (on ? ' on' : '') + (night || show ? ' night' : '') + (big ? ' full' : '')}><img src={`./img/city_${id}.webp`} alt={t(cityById[id].n)} width="600" height="600" /><i class="live-s" aria-hidden="true" /><div class="live-c" ref={box} />
+    {on ? <div class="live-b"><button type="button" aria-label={night ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')} title={night ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')} aria-pressed={night} onClick={() => dark(!night)}><Icon n={night ? 'sun' : 'moon'} /></button>
+      <button type="button" aria-label={tt('Salyut', 'Салют')} title={tt('Salyut shahar funksiyasining grafigini chizadi', 'Салют рисует график функции города')} disabled={show} onClick={party}><Icon n="spark" /></button>
+      <button type="button" aria-label={tt('Maslahat', 'Подсказка жителя')} title={tt('Shahar aholisidan maslahat', 'Подсказка жителя')} onClick={() => api.current?.talk()}><Icon n="chat" /></button>
+      {big ? <><button type="button" aria-label={tt('Yaqinlashtirish', 'Приблизить')} onClick={() => zm(.8)}><Icon n="plus" /></button><button type="button" aria-label={tt('Uzoqlashtirish', 'Отдалить')} onClick={() => zm(1.25)}><Icon n="minus" /></button></> : null}
+      <button type="button" aria-label={big ? tt('Yopish', 'Закрыть') : tt('Butun ekranga', 'На весь экран')} title={big ? tt('Yopish', 'Закрыть') : tt('Butun ekranga', 'На весь экран')} onClick={() => full(!big)}><Icon n={big ? 'x' : 'full'} /></button></div> : null}</div>
+}

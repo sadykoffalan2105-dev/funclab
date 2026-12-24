@@ -1,0 +1,120 @@
+import type { T } from '../i18n'
+import type { Card } from './thesaurus'
+
+/** Error map: every typical error is a broken link of the thesaurus. */
+export type ErrId = 'E1' | 'E2' | 'E3' | 'E4' | 'E5' | 'E6' | 'E7' | 'E8' | 'E9' | 'E10' | 'E11' | 'E12' | 'E13' | 'E14'
+export type ToolId = 'mashina' | 'vertikal' | 'harakat' | 'koordinata' | 'konstruktor' | 'osish' | 'asimptota' | 'soya'
+export interface Err {
+  id: ErrId; n: T; sign: T; voice: T
+  /** the link that is broken: [concept, concept] */
+  link: [string, string]
+  /** step 1: a question where the wrong idea contradicts itself */
+  clash: { q: T; a: T; b: T; ok: 'a' | 'b'; say: T; plot?: Card; table?: [string[], string[]] }
+  /** step 2: mission in a simulator */
+  tool: ToolId; toolQ?: string; mission: T
+  rule: T; src: string[]; gr: 7 | 8 | 9
+}
+const L = (uz: string, ru: string): T => ({ uz, ru })
+
+export const ERR: Err[] = [
+  { id: 'E1', gr: 7, link: ['funksiya', 'formula'], tool: 'mashina', toolQ: 'jadval', src: ['vinner89', 'breidenbach92'],
+    n: L('Funksiya faqat formula deb o‘ylaydi', 'Считает функцией только формулу'),
+    sign: L('Jadval, grafik yoki so‘z bilan berilgan bog‘liqlikni funksiya deb tan olmaydi.', 'Не признаёт функцией зависимость, заданную таблицей, графиком или словами.'),
+    voice: L('Formula yo‘q, demak funksiya ham yo‘q.', 'Формулы нет, значит, и функции нет.'),
+    clash: { q: L('Meteostansiya har soatda haroratni yozib boradi. Har bir soatga bitta harorat mos keladi, formula esa yo‘q. Harorat vaqtning funksiyasimi?', 'Метеостанция каждый час записывает температуру. Каждому часу соответствует одна температура, а формулы нет. Является ли температура функцией времени?'), a: L('Ha, funksiya', 'Да, функция'), b: L('Yo‘q, formulasiz bo‘lmaydi', 'Нет, без формулы нельзя'), ok: 'a', say: L('Ta’rifda formula haqida so‘z yo‘q. Muhimi: har bir $x$ ga bitta $y$ mos kelsa bo‘ldi. Formula, jadval, grafik va so‘z bir narsaning to‘rtta ko‘rinishi.', 'В определении ни слова о формуле. Важно одно: каждому $x$ соответствует один $y$. Формула, таблица, график и слова: четыре вида одного и того же.'), table: [['t', '6:00', '9:00', '12:00', '15:00', '18:00'], ['T', '14', '19', '26', '29', '24']] },
+    mission: L('Mashina ichida formula ko‘rinmaydi. Unga kamida to‘rtta son bering va har bir songa bitta javob chiqishiga ishonch hosil qiling.', 'Внутри машины формулы не видно. Дайте ей не меньше четырёх чисел и убедитесь, что на каждое число выходит один ответ.'),
+    rule: L('Funksiya — bu moslik. Formula — uni yozishning faqat bitta usuli.', 'Функция — это соответствие. Формула — лишь один из способов его записать.') },
+  { id: 'E2', gr: 7, link: ['const', 'funksiya'], tool: 'mashina', toolQ: 'const', src: ['tall92'],
+    n: L('O‘zgarmas funksiyani funksiya demaydi', 'Не считает функцией постоянную функцию'),
+    sign: L('$y = 3$ yoki hamma qiymati bir xil jadval funksiya emas deydi.', 'Говорит, что $y = 3$ или таблица с одинаковыми значениями не функция.'),
+    voice: L('$y$ o‘zgarmayapti, demak bu funksiya emas.', 'Раз $y$ не меняется, это не функция.'),
+    clash: { q: L('Muzeyga kirish narxi har kuni bir xil: 30 000 so‘m. Haftaning istalgan kunida narxni aniq ayta olasizmi?', 'Билет в музей каждый день стоит одинаково: 30 000 сумов. Можете ли вы точно назвать цену в любой день недели?'), a: L('Ha, narx har kuni ma’lum', 'Да, цена известна в любой день'), b: L('Yo‘q, chunki u o‘zgarmaydi', 'Нет, потому что она не меняется'), ok: 'a', say: L('Har bir kunga bitta narx mos keldi. Demak, bu funksiya: $y = 30\\,000$.', 'Каждому дню соответствует одна цена. Значит, это функция: $y = 30\\,000$.'), plot: { fam: 'lin', par: { k: 0, b: 3 }, x: [-1, 7], y: [-1, 5] } },
+    mission: L('Bu mashina nima bersangiz ham bitta sonni qaytaradi. To‘rt xil $x$ bering. Biror $x$ javobsiz qoldimi?', 'Эта машина на любое число отвечает одним и тем же. Дайте ей четыре разных $x$. Остался ли хоть один $x$ без ответа?'),
+    rule: L('Ta’rif «har bir $x$ ga bitta $y$» deydi. $y$ lar har xil bo‘lishi shart emas.', 'Определение требует «каждому $x$ — один $y$». Чтобы $y$ были разными, оно не требует.') },
+  { id: 'E3', gr: 7, link: ['vtest', 'moslik'], tool: 'vertikal', src: ['leinhardt90'],
+    n: L('Yagonalik shartini tekshirmaydi', 'Не проверяет единственность'),
+    sign: L('Aylana, yon yotgan parabola yoki vertikal chiziqni ham funksiya grafigi deydi.', 'Принимает за график функции окружность, лежащую на боку параболу, вертикальную прямую.'),
+    voice: L('Chizilgan har qanday chiziq grafik bo‘ladi.', 'Любая линия на плоскости и есть график.'),
+    clash: { q: L('Iks $x = 1{,}5$ nuqtada turibdi. Aylana bo‘yicha Igrek qaysi balandlikda uchishi kerak?', 'Икс стоит в точке $x = 1{,}5$. На какой высоте лететь Игреку, если лететь по окружности?'), a: L('Bitta aniq balandlikda', 'На одной определённой высоте'), b: L('Aniq aytib bo‘lmaydi: ikkita balandlik bor', 'Точно сказать нельзя: высоты две'), ok: 'b', say: L('Bitta joyga ikkita balandlik chiqdi. Igrek bir vaqtda ikki joyda ucha olmaydi, demak aylana funksiya grafigi emas.', 'Одному месту отвечают две высоты. Игрек не может лететь сразу в двух местах, поэтому окружность не график функции.'), plot: { free: 'circle', x: [-4, 4], y: [-4, 4], hl: { p1: [{ k: 'sg', a: [1.5, -4], b: [1.5, 4] }, { k: 'pt', x: 1.5, y: 2.6 }, { k: 'pt', x: 1.5, y: -2.6 }] } } },
+    mission: L('Vertikal chiziqni suring. Har bir shaklda u egri chiziqni necha nuqtada kesishini toping va shakllarni ikki guruhga ajrating.', 'Двигайте вертикальную прямую. Для каждой линии найдите, во скольких точках она её пересекает, и разделите линии на две группы.'),
+    rule: L('Vertikal chiziq grafikni ko‘pi bilan bitta nuqtada kesadi. Ikki nuqta bo‘lsa, bu funksiya emas.', 'Вертикальная прямая пересекает график функции не более чем в одной точке. Две точки: уже не функция.') },
+  { id: 'E4', gr: 7, link: ['moslik', 'funksiya'], tool: 'mashina', toolQ: 'kvadrat', src: ['vinner89', 'leinhardt90'],
+    n: L('Bir xil $y$ takrorlansa, funksiya emas deydi', 'Требует, чтобы значения $y$ не повторялись'),
+    sign: L('$y = x^2$ ni rad etadi: 2 va −2 bir xil 4 ni beradi. $\\abs{x} = 3$ dan faqat bitta yechim topadi.', 'Отвергает $y = x^2$: 2 и −2 дают одно и то же 4. В $\\abs{x} = 3$ находит только одно решение.'),
+    voice: L('Ikkita $x$ ga bitta $y$ to‘g‘ri keldi, demak funksiya buzildi.', 'Двум $x$ достался один $y$, значит, функция испорчена.'),
+    clash: { q: L('Sinfda 25 o‘quvchi bor. Har birining tug‘ilgan oyi ma’lum, uchta o‘quvchi mart oyida tug‘ilgan. «O‘quvchi → tug‘ilgan oy» mosligi funksiyami?', 'В классе 25 учеников. У каждого есть месяц рождения, трое родились в марте. Является ли функцией соответствие «ученик → месяц рождения»?'), a: L('Ha: har bir o‘quvchida bitta oy', 'Да: у каждого ученика один месяц'), b: L('Yo‘q: mart uch marta takrorlandi', 'Нет: март повторился три раза'), ok: 'a', say: L('Har bir o‘quvchiga bitta oy mos keladi, shuning o‘zi yetarli. Ta’rif faqat $x$ tomonidan talab qo‘yadi.', 'Каждому ученику соответствует один месяц, этого достаточно. Определение предъявляет требование только к $x$.'), table: [['x', '−2', '−1', '0', '1', '2'], ['y', '4', '1', '0', '1', '4']] },
+    mission: L('Mashinaga avval 3, keyin −3 bering. So‘ng javoblari bir xil bo‘ladigan yana bir juft son toping.', 'Дайте машине сначала 3, затем −3. Потом найдите ещё одну пару чисел с одинаковым ответом.'),
+    rule: L('Bitta $y$ ga ko‘p $x$ mos kelishi mumkin. Bitta $x$ ga ko‘p $y$ mumkin emas.', 'Одному $y$ может отвечать много $x$. Одному $x$ много $y$ отвечать не может.') },
+  { id: 'E5', gr: 7, link: ['grafik', 'model'], tool: 'harakat', toolQ: 'yol', src: ['clement89', 'mcdermott87'],
+    n: L('Grafikni rasm deb ko‘radi', 'Видит в графике рисунок'),
+    sign: L('Ko‘tarilgan chiziqni tepalik, gorizontal chiziqni tekis yo‘l deb o‘qiydi.', 'Линию вверх читает как подъём в гору, горизонтальную линию как ровную дорогу.'),
+    voice: L('Chiziq tepaga chiqyapti, demak karvon tog‘ga chiqyapti.', 'Линия идёт вверх, значит, караван поднимается в гору.'),
+    clash: { q: L('Grafikda $Ox$ o‘qi vaqt, $Oy$ o‘qi shahargacha masofa. Chiziq 2 soat davomida gorizontal. Shu 2 soatda masofa o‘zgardimi?', 'На графике по $Ox$ — время, по $Oy$ — расстояние до города. Линия 2 часа идёт горизонтально. Менялось ли расстояние в эти 2 часа?'), a: L('Yo‘q, masofa bir xil qoldi', 'Нет, расстояние осталось прежним'), b: L('Ha, karvon tekis yo‘lda yurdi', 'Да, караван шёл по ровной дороге'), ok: 'a', say: L('Vaqt o‘tdi, masofa o‘zgarmadi. Demak, karvon to‘xtab turgan. O‘qlardagi yozuv chiziq shaklidan muhimroq.', 'Время шло, а расстояние не менялось. Значит, караван стоял. Подписи осей важнее формы линии.') },
+    mission: L('Karvonni shunday yurgizingki, grafikda avval ko‘tarilish, keyin gorizontal chiziq, so‘ng tushish hosil bo‘lsin.', 'Проведите караван так, чтобы на графике получились подъём, затем горизонтальный участок, затем спуск.'),
+    rule: L('Avval o‘qlarni o‘qing: nima nimaga bog‘liq? Keyin chiziqqa qarang.', 'Сначала прочитайте оси: что от чего зависит? Только потом смотрите на линию.') },
+  { id: 'E6', gr: 7, link: ['tezlik', 'qiymat'], tool: 'harakat', toolQ: 'tezlik', src: ['clement89', 'mcdermott87', 'carlson02'],
+    n: L('Qiymat bilan o‘zgarish tezligini aralashtiradi', 'Путает значение и скорость изменения'),
+    sign: L('Grafigi balandroq turgan narsani tezroq deb hisoblaydi.', 'Считает, что быстрее тот, чей график выше.'),
+    voice: L('Uning nuqtasi balandda, demak u tezroq.', 'Его точка выше, значит, он быстрее.'),
+    clash: { q: L('Birinchi karvon yo‘lga ertaroq chiqqan va 30 km o‘tib, dam olyapti. Ikkinchisi hali atigi 10 km yurdi va yo‘lda davom etyapti. Hozir kim tezroq?', 'Первый караван вышел раньше, прошёл 30 км и отдыхает. Второй прошёл только 10 км и продолжает идти. Кто сейчас быстрее?'), a: L('Birinchisi: u uzoqroqda', 'Первый: он дальше'), b: L('Ikkinchisi: u yuryapti', 'Второй: он идёт'), ok: 'b', say: L('Uzoqlik — bu qiymat (nuqtaning balandligi). Tezlik esa chiziqning tikligi. Dam olayotgan karvonning tezligi nol.', 'Расстояние — это значение, высота точки. А скорость — это крутизна линии. У отдыхающего каравана скорость ноль.') },
+    mission: L('Ikkinchi karvonni shunday yurgizingki, u pastdan boshlab, birinchisidan tezroq bo‘lsin. Chiziqlarning tikligini solishtiring.', 'Проведите второй караван так, чтобы он начал ниже, но шёл быстрее первого. Сравните крутизну линий.'),
+    rule: L('Balandlik «qancha?» savoliga, tiklik «qanchalik tez?» savoliga javob beradi.', 'Высота отвечает на вопрос «сколько?», крутизна отвечает на вопрос «как быстро?».') },
+  { id: 'E7', gr: 7, link: ['argument', 'qiymat'], tool: 'koordinata', src: ['leinhardt90'],
+    n: L('$x$ va $y$ ning o‘rnini almashtiradi', 'Меняет местами $x$ и $y$'),
+    sign: L('$(3; -2)$ o‘rniga $(-2; 3)$ ni belgilaydi, $f(2)$ so‘ralsa $f(x) = 2$ ni yechadi.', 'Вместо $(3; -2)$ отмечает $(-2; 3)$, вместо $f(2)$ решает $f(x) = 2$.'),
+    voice: L('Ikki son bor, qaysi biri birinchi bo‘lsa ham farqi yo‘q.', 'Чисел два, какое из них первое, неважно.'),
+    clash: { q: L('Do‘stingiz «uchinchi ko‘cha, beshinchi uy» dedi. Siz beshinchi ko‘cha, uchinchi uyga bordingiz. Manzilni topdingizmi?', 'Друг сказал: «третья улица, пятый дом». Вы пришли на пятую улицу к третьему дому. Нашли адрес?'), a: L('Ha, sonlar o‘sha-o‘sha', 'Да, числа те же'), b: L('Yo‘q, bu boshqa joy', 'Нет, это другое место'), ok: 'b', say: L('Tartib manzilning bir qismi. Avval Iks o‘z joyiga boradi, keyin Igrek ko‘tariladi yoki tushadi.', 'Порядок — это часть адреса. Сначала Икс идёт на своё место, потом Игрек поднимается или опускается.') },
+    mission: L('Iks va Igrekni berilgan beshta nuqtaga olib boring: avval gorizontal, keyin vertikal.', 'Приведите Икса и Игрека в пять заданных точек: сначала по горизонтали, потом по вертикали.'),
+    rule: L('Birinchi son: qayerda turibmiz ($x$). Ikkinchi son: qanday balandlikda ($y$).', 'Первое число говорит, где мы стоим ($x$). Второе: на какой высоте ($y$).') },
+  { id: 'E8', gr: 7, link: ['yozuv', 'funksiya'], tool: 'mashina', toolQ: 'yozuv', src: ['sajka03'],
+    n: L('$f(2)$ ni $f$ ga ko‘paytirish deb o‘qiydi', 'Читает $f(2)$ как умножение на $f$'),
+    sign: L('$f(x) = 3x - 1$ bo‘lsa, $f(2) = 6x - 2$ deb yozadi.', 'При $f(x) = 3x - 1$ пишет $f(2) = 6x - 2$.'),
+    voice: L('Qavs oldida harf turibdi, demak ko‘paytirish kerak.', 'Перед скобкой стоит буква, значит, надо умножить.'),
+    clash: { q: L('$f(x) = 5$ (doim 5 ni beradigan mashina). $f(2)$ nimaga teng?', '$f(x) = 5$ (машина, которая всегда отвечает 5). Чему равно $f(2)$?'), a: L('5', '5'), b: L('10', '10'), ok: 'a', say: L('Mashinaga 2 kirdi, 5 chiqdi. Hech narsa ko‘paytirilmadi: $f$ — mashinaning nomi, 2 esa unga berilgan son.', 'В машину вошло 2, вышло 5. Ничего не умножалось: $f$ — это имя машины, а 2 — число, которое ей дали.') },
+    mission: L('Mashinaning nomi $f$. $f(1)$, $f(2)$ va $f(5)$ ni toping, keyin $f(x) = 14$ bo‘ladigan $x$ ni qidiring.', 'Машину зовут $f$. Найдите $f(1)$, $f(2)$ и $f(5)$, а потом такое $x$, при котором $f(x) = 14$.'),
+    rule: L('$f(2)$: «$f$ mashinasiga 2 berilganda chiqqan javob».', '$f(2)$: «ответ машины $f$ на число 2».') },
+  { id: 'E9', gr: 7, link: ['k', 'b'], tool: 'konstruktor', toolQ: 'lin', src: ['moschkovich99'],
+    n: L('$k$ bilan $b$ ni almashtiradi', 'Путает $k$ и $b$'),
+    sign: L('$y = 2x - 3$ uchun $Oy$ dan 2 ni oladi, $-3$ ni esa qiyalik deb biladi.', 'Для $y = 2x - 3$ отмечает на $Oy$ число 2, а $-3$ считает наклоном.'),
+    voice: L('Ikkala son ham chiziqqa tegishli, qaysi biri nimaligini eslolmayman.', 'Оба числа про прямую, а какое за что отвечает, не помню.'),
+    clash: { q: L('Taksi o‘tirish uchun 5000 so‘m va har km uchun 2000 so‘m oladi. Siz o‘tirdingiz, lekin mashina hali yurmadi. Qancha to‘laysiz?', 'Такси берёт 5000 сумов за посадку и 2000 за каждый километр. Вы сели, но машина ещё не тронулась. Сколько вы должны?'), a: L('2000 so‘m', '2000 сумов'), b: L('5000 so‘m', '5000 сумов'), ok: 'b', say: L('$x = 0$ da faqat $b$ qoladi: $y(0) = 5000$. $k = 2000$ esa har km da qo‘shiladi.', 'При $x = 0$ остаётся только $b$: $y(0) = 5000$. А $k = 2000$ прибавляется с каждым километром.') },
+    mission: L('Faqat $b$ ni o‘zgartiring: nima o‘zgardi, nima joyida qoldi? Keyin faqat $k$ ni o‘zgartiring. So‘ng nishondagi to‘g‘ri chiziqni hosil qiling.', 'Меняйте только $b$: что изменилось, а что осталось? Потом меняйте только $k$. Затем получите прямую-мишень.'),
+    rule: L('$b$: qayerdan boshlanadi. $k$: har qadamda qanchaga o‘zgaradi.', '$b$ отвечает за начало. $k$ отвечает за изменение на каждом шаге.') },
+  { id: 'E10', gr: 7, link: ['prop', 'inv'], tool: 'osish', src: ['debock07'],
+    n: L('Hamma bog‘liqlikni chiziqli deb o‘ylaydi', 'Всё считает линейным'),
+    sign: L('Kvadrat tomoni 3 marta uzaysa, yuzi ham 3 marta ortadi deydi. Grafik nuqtalarini kesma bilan tutashtiradi.', 'Думает, что если сторону квадрата увеличить в 3 раза, площадь вырастет в 3 раза. Соединяет точки графика отрезками.'),
+    voice: L('Bir narsa ikki marta ortsa, ikkinchisi ham ikki marta ortadi.', 'Одно увеличили вдвое, значит, и другое вырастет вдвое.'),
+    clash: { q: L('Bitta usta bitta gulni 6 kunda tikadi. Ustalar 3 ta bo‘lsa, ish 18 kunga cho‘ziladimi?', 'Один мастер вышивает узор за 6 дней. Если мастеров трое, работа растянется на 18 дней?'), a: L('Ha, 3 marta ko‘payadi', 'Да, увеличится в 3 раза'), b: L('Yo‘q, kun kamayadi', 'Нет, дней станет меньше'), ok: 'b', say: L('Ustalar ko‘paysa, kunlar kamayadi. «3 marta ko‘p» har doim «3 marta ko‘p» ni bermaydi, avval bog‘liqlik turini aniqlash kerak.', 'Мастеров больше, дней меньше. «В 3 раза больше» не всегда даёт «в 3 раза больше»: сначала определите вид зависимости.') },
+    mission: L('$x$ ni ikki marta orttiring va $2x$, $x^2$, $x^3$, $\\frac{12}{x}$ qanday o‘zgarishini yozing. Qaysi biri ikki marta ortdi?', 'Увеличьте $x$ вдвое и запишите, как изменились $2x$, $x^2$, $x^3$, $\\frac{12}{x}$. Какая из них выросла ровно вдвое?'),
+    rule: L('Faqat $y = kx$ da $x$ necha marta ortsa, $y$ ham shuncha marta ortadi.', 'Только в $y = kx$ значение $y$ растёт во столько же раз, во сколько $x$.') },
+  { id: 'E11', gr: 8, link: ['giperbola', 'asimptota'], tool: 'asimptota', src: ['leinhardt90'],
+    n: L('Giperbolani noto‘g‘ri tasavvur qiladi', 'Неверно представляет гиперболу'),
+    sign: L('$y = \\frac{6}{x}$ ni to‘g‘ri chiziq bilan chizadi yoki uni o‘qlar bilan kesishtiradi.', 'Рисует $y = \\frac{6}{x}$ прямой линией или пересекает график с осями.'),
+    voice: L('$x$ ortsa, $y$ kamayadi, demak pastga ketgan to‘g‘ri chiziq.', '$x$ растёт, $y$ убывает, значит, это прямая вниз.'),
+    clash: { q: L('Agar $y = \\frac{6}{x}$ grafigi $Oy$ o‘qini kessa, shu nuqtada $x = 0$ bo‘ladi. $6 : 0$ nechaga teng?', 'Если график $y = \\frac{6}{x}$ пересекает $Oy$, то в этой точке $x = 0$. Чему равно $6 : 0$?'), a: L('0', '0'), b: L('Bo‘lish mumkin emas', 'Делить нельзя'), ok: 'b', say: L('Nolga bo‘lib bo‘lmaydi, demak $x = 0$ da nuqta yo‘q. Grafik $Oy$ ga yaqinlashadi, lekin yetmaydi.', 'На ноль делить нельзя, поэтому при $x = 0$ точки нет. График приближается к $Oy$, но не достигает её.') , plot: { fam: 'inv', par: { k: 6 }, x: [-7, 7], y: [-7, 7] } },
+    mission: L('Iksni nolga yaqinlashtiring: 1; 0,5; 0,1; 0,01. Igrek qanchalik baland ko‘tarilishini kuzating.', 'Подводите Икса к нулю: 1; 0,5; 0,1; 0,01. Следите, как высоко поднимается Игрек.'),
+    rule: L('Giperbolaning ikki tarmog‘i bor, u o‘qlarga yaqinlashadi va ularni kesmaydi.', 'У гиперболы две ветви, они приближаются к осям и не пересекают их.') },
+  { id: 'E12', gr: 9, link: ['siljitish', 'uch'], tool: 'konstruktor', toolQ: 'quadv', src: ['zazkis03'],
+    n: L('Siljitish yo‘nalishini adashtiradi', 'Путает направление сдвига'),
+    sign: L('$(x - 3)^2$ parabolasini chapga suradi, chunki «minus chapga».', 'Сдвигает параболу $(x - 3)^2$ влево, потому что «минус — это влево».'),
+    voice: L('Ichida minus 3 turibdi, demak 3 birlik chapga.', 'Внутри минус 3, значит, на 3 влево.'),
+    clash: { q: L('$(x - 3)^2$ qaysi $x$ da nolga teng bo‘ladi?', 'При каком $x$ выражение $(x - 3)^2$ равно нулю?'), a: L('$x = 3$ da', 'при $x = 3$'), b: L('$x = -3$ da', 'при $x = -3$'), ok: 'a', say: L('$x = 3$ da qavs ichi nol. Parabolaning uchi eng past nuqtada, demak u 3 da turibdi: o‘ngda.', 'При $x = 3$ в скобке ноль. Вершина в самой низкой точке, значит, она стоит в 3: справа.'), plot: { fam: 'quadv', par: { a: 1, m: 0, n: 0 }, x: [-6, 6], y: [-1, 8] } },
+    mission: L('$m$ slayderini suring va parabola uchining $x$ koordinatasini kuzating. Keyin uchini $(-2; 1)$ nuqtaga qo‘ying.', 'Двигайте ползунок $m$ и следите за координатой $x$ вершины. Потом поставьте вершину в точку $(-2; 1)$.'),
+    rule: L('Parabola uchi qavs ichi nol bo‘ladigan joyda: $x - m = 0$, ya’ni $x = m$.', 'Вершина там, где скобка равна нулю: $x - m = 0$, то есть $x = m$.') },
+  { id: 'E13', gr: 8, link: ['D', 'E'], tool: 'soya', src: ['leinhardt90'],
+    n: L('Aniqlanish sohasi bilan qiymatlar to‘plamini almashtiradi', 'Путает область определения и множество значений'),
+    sign: L('$y = x^2 + 1$ ning qiymatlar to‘plami so‘ralsa, «barcha sonlar» deydi.', 'На вопрос о множестве значений $y = x^2 + 1$ отвечает «все числа».'),
+    voice: L('Ikkalasi ham sonlar to‘plami, ularni ajratish qiyin.', 'И то и другое множество чисел, как их различить?'),
+    clash: { q: L('$y = x^2 + 1$. $x$ ga har qanday sonni qo‘yish mumkin. $y$ biror marta $-5$ bo‘la oladimi?', '$y = x^2 + 1$. Вместо $x$ можно подставить любое число. Может ли $y$ хоть раз стать равным $-5$?'), a: L('Ha, chunki har qanday son mumkin', 'Да, ведь можно любое число'), b: L('Yo‘q, $y$ kamida 1', 'Нет, $y$ не меньше 1'), ok: 'b', say: L('«Qanday son qo‘yish mumkin» va «qanday son chiqadi» ikki alohida savol. Birinchisi $D$, ikkinchisi $E$.', '«Что можно подставить» и «что может получиться»: два разных вопроса. Первый про $D$, второй про $E$.'), plot: { fam: 'quadv', par: { a: 1, m: 0, n: 1 }, x: [-4, 4], y: [-1, 8] } },
+    mission: L('Yorug‘likni tepadan va yon tomondan yoqing. Grafikning $Ox$ dagi soyasi $D$, $Oy$ dagi soyasi $E$ bo‘ladi.', 'Включите свет сверху и сбоку. Тень графика на $Ox$ — это $D$, тень на $Oy$ — это $E$.'),
+    rule: L('$D$: $x$ o‘qidagi soya. $E$: $y$ o‘qidagi soya.', '$D$ — это тень на оси $x$. $E$ — это тень на оси $y$.') },
+  { id: 'E14', gr: 7, link: ['k', 'osish'], tool: 'konstruktor', toolQ: 'ishora', src: ['moschkovich99'],
+    n: L('Ishorani e’tiborsiz qoldiradi', 'Теряет знак'),
+    sign: L('$y = -2x$ ni o‘suvchi qilib chizadi, $2x - 3$ ni $2x + 3$ deb oladi.', 'Рисует $y = -2x$ возрастающей, вместо $2x - 3$ берёт $2x + 3$.'),
+    voice: L('Minus — mayda narsa, asosiysi — son.', 'Минус — это мелочь, главное — число.'),
+    clash: { q: L('Bak bo‘shayapti: har soatda 4 litr kamayadi. Suv hajmi formulasida $4t$ oldida qaysi ishora turadi?', 'Бак пустеет: каждый час уходит 4 литра. Какой знак стоит перед $4t$ в формуле объёма?'), a: L('Plyus', 'Плюс'), b: L('Minus', 'Минус'), ok: 'b', say: L('Kamayish — bu minus. Ishora almashsa, bak bo‘shamaydi, balki to‘ladi: masala butunlay boshqa bo‘ladi.', 'Уменьшение — это минус. Если сменить знак, бак не пустеет, а наполняется: получится совсем другая задача.') },
+    mission: L('$k$ ni 2 dan −2 ga olib boring. Chiziq qachon ko‘tarilishdan tushishga o‘tadi? $k = 0$ da nima bo‘ladi?', 'Проведите $k$ от 2 до −2. Когда линия перестаёт подниматься и начинает опускаться? Что происходит при $k = 0$?'),
+    rule: L('$k > 0$ ko‘tariladi, $k < 0$ tushadi. $b > 0$ tepadan, $b < 0$ pastdan boshlanadi.', '$k > 0$ поднимается, $k < 0$ опускается. $b > 0$ начинает выше нуля, $b < 0$ — ниже.') }
+]
+export const errById = Object.fromEntries(ERR.map(e => [e.id, e])) as Record<ErrId, Err>
+export const TOOL_OF: Record<ToolId, string> = { mashina: 'lab/mashina', vertikal: 'lab/vertikal', harakat: 'lab/harakat', koordinata: 'lab/koordinata', konstruktor: 'lab/konstruktor', osish: 'lab/osish', asimptota: 'lab/asimptota', soya: 'lab/soya' }
