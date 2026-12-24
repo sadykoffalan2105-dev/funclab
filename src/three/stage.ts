@@ -1,6 +1,7 @@
-import { AdditiveBlending, AnimationMixer, BackSide, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, LoopRepeat, Mesh, MeshBasicMaterial, MeshDepthMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFShadowMap, PMREMGenerator, PerspectiveCamera, Points, PointsMaterial, RGBADepthPacking, SRGBColorSpace, Scene, SphereGeometry, Vector3, WebGLRenderer, type AnimationAction, type AnimationClip, type Material, type WebGLProgramParametersWithUniforms } from 'three'
+import { AdditiveBlending, AnimationMixer, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, DoubleSide, Group, HemisphereLight, LoopRepeat, Mesh, MeshBasicMaterial, MeshStandardMaterial, NeutralToneMapping, Object3D, PCFShadowMap, PerspectiveCamera, Points, PointsMaterial, SRGBColorSpace, Scene, ShaderChunk, Vector3, WebGLRenderer, type Texture, type AnimationAction, type AnimationClip, type Material, type WebGLProgramParametersWithUniforms } from 'three'
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
+import { clone as skinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export const weak = () => matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4
@@ -8,18 +9,18 @@ export function hasGL() { try { const c = document.createElement('canvas'); retu
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const files = new Map<string, Promise<GLTF>>()
-export const gltf = (name: string) => { let p = files.get(name); if (!p) { p = loader.loadAsync(`./models/${name}.glb`); files.set(name, p); p.catch(() => files.delete(name)) } return p }
+export const gltf = (name: string) => { let p = files.get(name); if (!p) { p = loader.loadAsync(`./models/${name}.glb?v=${__MV__}`); files.set(name, p); p.catch(() => files.delete(name)) } return p }
 
 export interface Tag { el: HTMLElement; at: Vector3; on: boolean }
 
-/* a small sky for reflections: light zenith, warm horizon, sandy ground and a soft sun, so that glazed tiles shine */
-function sky() {
-  const sc = new Scene(), g = new SphereGeometry(20, 32, 24), c = new Float32Array(g.attributes.position.count * 3), A = new Color('#cfe3ff'), B = new Color('#fff6e6'), D = new Color('#c9b48e'), q = new Color()
-  for (let i = 0; i < c.length / 3; i++) { const y = g.attributes.position.getY(i) / 20; if (y > 0) q.copy(B).lerp(A, Math.min(1, y * 2.2)).multiplyScalar(1.15); else q.copy(B).lerp(D, Math.min(1, -y * 5)).multiplyScalar(.8 + y * .3); q.toArray(c, i * 3) }
-  g.setAttribute('color', new BufferAttribute(c, 3)); sc.add(new Mesh(g, new MeshBasicMaterial({ vertexColors: true, side: BackSide })))
-  for (const [x, y, z, r, k] of [[-9, 13, 9, 3, 14], [11, 8, 6, 2.2, 5], [3, 15, -8, 3.4, 3]] as const) { const m = new Mesh(new SphereGeometry(r, 16, 12), new MeshBasicMaterial({ color: new Color(1, .96, .88).multiplyScalar(k) })); m.position.set(x, y, z); sc.add(m) }
-  return sc
-}
+/* Glazed tiles reflect a bright horizon and three soft lamps. It is computed in the material: a prepared environment map costs half a second at the start and more work per pixel. */
+ShaderChunk.lights_pars_begin += `
+float flLamp( vec3 r, vec3 d, float a, float w ) { return smoothstep( cos( a + w ), cos( max( 0., a - w ) ), dot( r, d ) ) * a * a / ( ( a + w * .8 ) * ( a + w * .8 ) ); }`
+ShaderChunk.lights_fragment_maps += `
+#if defined( RE_IndirectSpecular ) && defined( STANDARD ) && ( NUM_HEMI_LIGHTS > 0 )
+{ vec3 flR = transformDirectionByInverseViewMatrix( normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow2( material.roughness ) ) ), viewMatrix ); float flW = .035 + material.roughness * .8;
+radiance += hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI * ( .3 * exp( - flR.y * flR.y * 10. / ( 1. + 5. * material.roughness ) ) + 9. * flLamp( flR, vec3( - .494, .714, .494 ), .15, flW ) + 5. * flLamp( flR, vec3( .739, .538, .403 ), .16, flW ) + 2.6 * flLamp( flR, vec3( .174, .87, - .464 ), .2, flW ) ); }
+#endif`
 
 /** shared by all materials of one stage: time, growth out of the plate, wind, night */
 export interface Uni { uT: { value: number }; uPop: { value: number }; uWind: { value: number }; uNight: { value: number } }
@@ -27,7 +28,7 @@ const HEAD = `uniform float uT,uPop,uWind;attribute vec3 _pop;attribute float _l
 /** the model grows thing by thing; leaves and cloth move in the wind */
 const grow = (kind: string) => `
 { vec3 fp = vec3(_pop.x, _pop.z, -_pop.y); float ft = clamp((uPop - _lag) / .62, 0., 1.), f1 = ft - 1.; float fs = ft <= 0. ? 0. : 1. + 2.3 * f1 * f1 * f1 + 1.3 * f1 * f1;
-${kind === 'leaf' ? 'float fh = max(0., transformed.y - fp.y), fw = sin(uT * 1.5 + position.x * 1.7 + position.z * 1.3) + .45 * sin(uT * 3.3 + position.x * 5. + position.y * 4.); transformed.x += fw * fh * uWind * .03; transformed.z += fw * fh * uWind * .014;' : ''}
+${kind === 'leaf' ? 'float ip = 0.;\n#ifdef USE_INSTANCING\nip = instanceMatrix[3].x * 2.1 + instanceMatrix[3].z * 1.3;\n#endif\nfloat fh = max(0., transformed.y - fp.y), fw = sin(uT * 1.5 + ip + position.x * 1.7 + position.z * 1.3) + .45 * sin(uT * 3.3 + ip + position.x * 5. + position.y * 4.); transformed.x += fw * fh * uWind * .03; transformed.z += fw * fh * uWind * .014;' : ''}
 ${kind === 'cloth' ? 'if (fp.y > .45) { float fw = sin(uT * 2.6 + position.x * 7. + position.y * 5.) + .5 * sin(uT * 4.1 + position.x * 13.); transformed += normal * fw * uWind * .013; }' : ''}
 transformed = fp + (transformed - fp) * fs; }
 vFl = (modelMatrix * vec4(transformed, 1.)).xyz;`
@@ -40,7 +41,7 @@ float ca = pow(1. - abs(sin(w1 * 1.1)), 5.); diffuseColor.rgb *= .93 + .09 * sin
 }`
 /** gives the cached model its own materials with growth, wind, water, night light and stronger baked shade */
 export function dress(root: Object3D, U: Uni, o: { cast?: boolean } = {}) {
-  const mats = new Map<Material, MeshStandardMaterial>(), deps = new Map<string, MeshDepthMaterial>()
+  const mats = new Map<Material, MeshStandardMaterial>()
   root.traverse(ob => {
     const m = ob as Mesh; if (!m.isMesh || (m.material as Material).userData.fl) return; const src = m.material as MeshStandardMaterial, n = src.name, kind = /foliage|saxaul/.test(n) ? 'leaf' : /cloth|ikat/.test(n) ? 'cloth' : '', has = !!m.geometry.attributes._pop
     if (has && !m.userData.flat) { m.geometry = flat(m); m.userData.flat = true; m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.setScalar(1); m.updateMatrix() }
@@ -61,7 +62,6 @@ export function dress(root: Object3D, U: Uni, o: { cast?: boolean } = {}) {
     }
     m.material = k; m.castShadow = o.cast !== false && !water && !glow; m.receiveShadow = !glow
     if (water && has && !m.geometry.attributes._shore) { const u = m.geometry.attributes.uv, c = m.geometry.attributes.position.count, a = new Float32Array(c * 2); if (u) for (let i = 0; i < c; i++) { a[i * 2] = u.getX(i); a[i * 2 + 1] = u.getY(i) } m.geometry.setAttribute('_shore', new BufferAttribute(a, 2)) }
-    if (has && m.castShadow) { let d = deps.get(kind); if (!d) { d = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }); d.onBeforeCompile = (sh: WebGLProgramParametersWithUniforms) => { Object.assign(sh.uniforms, U); sh.vertexShader = HEAD + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + grow(kind)) }; d.customProgramCacheKey = () => 'fld' + kind; deps.set(kind, d) } m.customDepthMaterial = d }
   })
   return root
 }
@@ -83,30 +83,31 @@ export function halos(root: Object3D, U: Uni) {
 /** One canvas with camera, light, tags in HTML and a loop that sleeps when nobody looks. */
 export class Stage {
   scene = new Scene(); cam: PerspectiveCamera; ren: WebGLRenderer; box: HTMLElement; upd: ((dt: number, t: number) => void)[] = []; tags: Tag[] = []
-  az = 0; azT = 0; look = new Vector3(); pos = new Vector3(); fitW = 0; private raf = 0; private last = 0; private seen = true; private ro: ResizeObserver; private io: IntersectionObserver; private dead = false; private slow = false; sun: DirectionalLight; hemi: HemisphereLight; U: Uni = { uT: { value: 0 }, uPop: { value: 99 }, uWind: { value: 1 }, uNight: { value: 0 } }; night = 0; private env = .5; private lag = 0; private ticks = 0; private dpr = 1; mx = 0; my = 0; private px = 0; private py = 0
+  az = 0; azT = 0; look = new Vector3(); pos = new Vector3(); fitW = 0; private raf = 0; private last = 0; private seen = true; private ro: ResizeObserver; private io: IntersectionObserver; private dead = false; private slow = false; sun: DirectionalLight; hemi: HemisphereLight; U: Uni = { uT: { value: 0 }, uPop: { value: 99 }, uWind: { value: 1 }, uNight: { value: 0 } }; night = 0; private lag = 0; private ticks = 0; private dpr = 1; mx = 0; my = 0; private px = 0; private py = 0
   constructor(box: HTMLElement, o: { pos: [number, number, number]; look: [number, number, number]; fov: number; fitW?: number; turn?: number; shadow?: number }) {
     this.box = box; const low = weak(); this.slow = low
-    this.ren = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); this.ren.outputColorSpace = SRGBColorSpace; this.ren.toneMapping = NeutralToneMapping; this.ren.toneMappingExposure = 1.02
+    this.ren = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); this.ren.debug.checkShaderErrors = false /* asking the driver for its log costs a tenth of a second per material */; this.ren.outputColorSpace = SRGBColorSpace; this.ren.toneMapping = NeutralToneMapping; this.ren.toneMappingExposure = 1.02
     this.dpr = Math.min(devicePixelRatio || 1, low ? 1.6 : 2); this.ren.setPixelRatio(this.dpr); this.ren.shadowMap.enabled = true; this.ren.shadowMap.type = PCFShadowMap
     const cv = this.ren.domElement; cv.setAttribute('aria-hidden', 'true'); box.append(cv)
     this.cam = new PerspectiveCamera(o.fov, 1, .1, 200); this.pos.set(...o.pos); this.look.set(...o.look); this.fitW = o.fitW ?? 0
-    const pm = new PMREMGenerator(this.ren); this.scene.environment = pm.fromScene(sky(), .02).texture; this.scene.environmentIntensity = this.env; pm.dispose()
-    this.scene.add(this.hemi = new HemisphereLight(0xf4f8ff, 0xe3d3b8, .95)); const s = this.sun = new DirectionalLight(0xfff0d8, 2.7); s.position.set(-6, 11, 7); s.castShadow = true
+    this.scene.add(this.hemi = new HemisphereLight(0xf4f8ff, 0xe3d3b8, SKY)); const s = this.sun = new DirectionalLight(0xfff0d8, 2.7); s.position.set(-6, 11, 7); s.castShadow = true
     const R = o.shadow ?? 4.2; Object.assign(s.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 34 }); s.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); s.shadow.bias = -.0006; s.shadow.normalBias = .03; s.shadow.radius = 3; this.scene.add(s, s.target)
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(box); this.io = new IntersectionObserver(e => { this.seen = e[0].isIntersecting; if (this.seen) this.wake() }, { rootMargin: '80px' }); this.io.observe(box)
     if (o.turn) this.turnable(o.turn); this.size()
     if (!low && !still()) { const mv = (e: PointerEvent) => { this.mx = e.clientX / innerWidth * 2 - 1; this.my = e.clientY / innerHeight * 2 - 1 }; addEventListener('pointermove', mv, { passive: true }); this.off.push(() => removeEventListener('pointermove', mv)) }
   }
+  /** materials are prepared in the background, so that the picture does not freeze when a model appears */
+  async warm(o: Object3D) { try { for (const m of firsts(o)[1]) { this.ren.compile(m, this.cam, this.scene); await nap(); if (this.dead) return o } await this.ren.compileAsync(o, this.cam, this.scene); for (const p of [...this.ren.info.programs ?? []]) { if (this.dead) return o; const q = p as unknown as { flOk?: boolean; getUniforms(): unknown; getAttributes(): unknown }; if (q.flOk) continue; q.flOk = true; q.getUniforms(); q.getAttributes(); await nap() } } catch { /* it will be prepared while drawing */ } return o }
   /** 0 is a sunny day, 1 is a night with lamps */
   setNight(k: number) { this.night = k; if (still()) this.light(k); this.wake() }
   private light(k: number) {
-    this.U.uNight.value = k; const L = (a: number, b: number) => a + (b - a) * k; this.sun.intensity = L(2.7, .75); this.sun.color.set('#fff0d8').lerp(new Color('#8fb0ff'), k); this.hemi.intensity = L(.95, .4); this.hemi.color.set('#f4f8ff').lerp(new Color('#7d97ef'), k); this.hemi.groundColor.set('#e3d3b8').lerp(new Color('#3a3f86'), k); this.scene.environmentIntensity = L(this.env, .13)
+    this.U.uNight.value = k; const L = (a: number, b: number) => a + (b - a) * k; this.sun.intensity = L(2.7, .75); this.sun.color.set('#fff0d8').lerp(new Color('#8fb0ff'), k); this.hemi.intensity = L(SKY, .85); this.hemi.color.set('#f4f8ff').lerp(new Color('#7d97ef'), k); this.hemi.groundColor.set('#e3d3b8').lerp(new Color('#3a3f86'), k);
   }
-  /** things grow out of the plate one after another */
-  pop() { this.U.uPop.value = still() ? 99 : 0; this.wake() }
+  /** things grow out of the plate one after another; the shadows come when everything stands */
+  pop() { const q = still(); this.U.uPop.value = q ? 99 : 0; this.sun.shadow.intensity = q ? 1 : 0; this.wake() }
   size() {
     const w = this.box.clientWidth, h = this.box.clientHeight; if (!w || !h) return
-    this.ren.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.wake()
+    this.ren.setSize(w, h, false); this.cam.aspect = w / h; this.onSize?.(w, h); this.cam.updateProjectionMatrix(); this.wake()
   }
   /** horizontal drag turns the model, vertical drag still scrolls the page */
   private turnable(max: number) {
@@ -115,12 +116,24 @@ export class Stage {
     const mv = (e: PointerEvent) => { if (on) { this.azT = Math.max(-max, Math.min(max, a0 - (e.clientX - x0) * .006)); this.wake() } }, up = () => { on = false; el.style.cursor = 'grab' }
     addEventListener('pointermove', mv); addEventListener('pointerup', up); addEventListener('pointercancel', up); this.off.push(() => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); removeEventListener('pointercancel', up) })
   }
-  off: (() => void)[] = []
-  wake() { if (!this.raf && !this.dead) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick) } }
+  off: (() => void)[] = []; onSize?: (w: number, h: number) => void
+  private held = true
+  /** everything is in its place: the materials are prepared in the background, then the first picture is drawn */
+  async start() { await this.warm(this.scene); await this.touch(this.scene); this.held = false; this.wake() }
+  /** every material is drawn once before the show, one at a time: the driver gets its work in small pieces and the page does not freeze */
+  async touch(root: Object3D) {
+    const [L, first] = firsts(root), cull = first.map(m => m.frustumCulled)
+    L.forEach(m => { m.visible = false }); let n = 0; for (const m of first) { m.visible = true; m.frustumCulled = false; if (this.held) { this.frame(); await (++n % 7 ? nap() : this.idle()) } else await frame(); if (this.dead) return; m.visible = false } if (this.held) await this.idle(); first.forEach((m, i) => { m.frustumCulled = cull[i] }); L.forEach(m => { m.visible = true })
+  }
+  private idle() {
+    const gl = this.ren.getContext() as WebGL2RenderingContext, s = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); const t0 = performance.now()
+    return new Promise<void>(r => { const q = () => { if (this.dead || !s || performance.now() - t0 > 700 || gl.getSyncParameter(s, gl.SYNC_STATUS) === gl.SIGNALED) { if (s && !this.dead) gl.deleteSync(s); r() } else setTimeout(q, 6) }; setTimeout(q, 1) })
+  }
+  wake() { if (!this.raf && !this.dead && !this.held) { this.last = performance.now(); this.raf = requestAnimationFrame(this.tick) } }
   private tick = (now: number) => {
     this.raf = 0; if (this.dead || !this.seen || document.hidden) { if (!this.dead && document.hidden) addEventListener('visibilitychange', () => this.wake(), { once: true }); return }
     if (this.slow && now - this.last < 28) { this.raf = requestAnimationFrame(this.tick); return }
-    const raw = now - this.last, dt = Math.min(.05, raw / 1000); this.last = now; const U = this.U; if (!still()) U.uT.value = (U.uT.value + dt) % 6000; if (U.uPop.value < 90) { U.uPop.value += dt; if (U.uPop.value > 6) U.uPop.value = 99 }
+    const raw = now - this.last, dt = Math.min(.05, raw / 1000); this.last = now; const U = this.U; if (!still()) U.uT.value = (U.uT.value + dt) % 6000; if (U.uPop.value < 90) { U.uPop.value += dt; this.sun.shadow.intensity = Math.max(0, Math.min(1, (U.uPop.value - 2.6) / 1.6)); if (U.uPop.value > 6) U.uPop.value = 99 }
     if (Math.abs(U.uNight.value - this.night) > .002) this.light(U.uNight.value + (this.night - U.uNight.value) * Math.min(1, dt * 2.2))
     for (const f of this.upd) f(dt, now / 1000); this.px += (this.mx - this.px) * Math.min(1, dt * 3); this.py += (this.my - this.py) * Math.min(1, dt * 3); this.care(raw)
     this.az += (this.azT - this.az) * Math.min(1, dt * 9); this.frame(); this.raf = requestAnimationFrame(this.tick)
@@ -142,17 +155,26 @@ export class Stage {
   tag(cls: string) { const el = document.createElement('div'); el.className = 'tag3 ' + cls; const i = document.createElement('span'); el.append(i); this.box.append(el); const g: Tag & { set(s: string): void } = { el, at: new Vector3(), on: true, set: s => { if (i.textContent !== s) i.textContent = s } }; this.tags.push(g); return g }
   dispose() {
     this.dead = true; cancelAnimationFrame(this.raf); this.ro.disconnect(); this.io.disconnect(); this.off.forEach(f => f()); this.tags.forEach(g => g.el.remove())
-    this.scene.traverse(o => { const m = o as Mesh; if (m.isMesh && m.userData.own) { m.geometry.dispose(); (m.material as Material).dispose?.() } }); this.scene.environment?.dispose(); this.ren.dispose(); this.ren.forceContextLoss(); this.ren.domElement.remove()
+    this.scene.traverse(o => { const m = o as Mesh; if (m.isMesh && m.userData.own) { m.geometry.dispose(); (m.material as Material).dispose?.() } }); this.ren.dispose(); this.ren.forceContextLoss(); this.ren.domElement.remove()
   }
 }
-const UP = new Vector3(0, 1, 0)
+const UP = new Vector3(0, 1, 0), SKY = 2.55
+const nap = () => new Promise<void>(r => setTimeout(r, 0)), frame = () => new Promise<void>(r => { let ok = false; const go = () => { if (!ok) { ok = true; r() } }; requestAnimationFrame(go); setTimeout(go, 120) })
+/** all visible things with a material, and one thing for every kind of material */
+function firsts(root: Object3D): [Mesh[], Mesh[]] {
+  const L: Mesh[] = [], seen = new Set<string>(); root.traverse(o => { const m = o as Mesh; if (m.material && m.visible && !m.children.length) L.push(m) })
+  return [L, L.filter(m => { const q = m.material as Material, k = (q.type === 'SpriteMaterial' ? q.type : q.uuid) + ((m as unknown as { isInstancedMesh?: boolean }).isInstancedMesh ? 'i' : '') + m.castShadow; return seen.has(k) ? false : !!seen.add(k) })]
+}
 export const shade = (o: Object3D, cast = true) => { o.traverse(m => { if ((m as Mesh).isMesh) { m.castShadow = cast; m.receiveShadow = true } }); return o }
 
-export interface Hero3 { root: Object3D; play(n: string, fade?: number): void; speed(v: number): void; mix: AnimationMixer }
+/** play: a move that repeats; once: a short move, after it the last repeated one goes on */
+export interface Hero3 { root: Object3D; play(n: string, fade?: number): void; once(n: string, reps?: number): void; busy(): boolean; speed(v: number): void; mix: AnimationMixer; map?: Texture }
 export async function hero(name: 'iks' | 'igrek', st: Stage, scale: number): Promise<Hero3> {
-  const g = await gltf(name), root = new Group(), body = g.scene.clone(true); root.add(body); body.scale.setScalar(scale); shade(root); const mix = new AnimationMixer(body); const A: Record<string, AnimationAction> = {}
-  g.animations.forEach((c: AnimationClip) => { A[c.name] = mix.clipAction(c); A[c.name].setLoop(LoopRepeat, Infinity) }); let cur = ''; st.upd.push(dt => { mix.update(dt) })
-  return { root, mix, speed: v => { mix.timeScale = v }, play(n, fade = .25) { if (cur === n || !A[n]) return; const a = A[n]; a.reset().play(); if (cur) A[cur].crossFadeTo(a, fade, false); cur = n } }
+  const g = await gltf(name), root = new Group(), body = skinned(g.scene); root.add(body); body.scale.setScalar(scale); shade(root); let map: Texture | undefined; body.traverse(o => { const m = o as Mesh; if (m.isMesh) { m.frustumCulled = false; map ??= (m.material as MeshStandardMaterial).map ?? undefined } }); const mix = new AnimationMixer(body); const A: Record<string, AnimationAction> = {}
+  g.animations.forEach((c: AnimationClip) => { A[c.name] = mix.clipAction(c); A[c.name].setLoop(LoopRepeat, Infinity) }); let cur = '', back = '', left = 0
+  const to = (n: string, fade: number) => { if (cur === n || !A[n]) return; const a = A[n]; a.reset().play(); if (cur) A[cur].crossFadeTo(a, fade, false); cur = n }
+  st.upd.push(dt => { mix.update(dt); if (left > 0 && (left -= dt) <= 0) to(back, .3) })
+  return { root, mix, map, speed: v => { mix.timeScale = v }, busy: () => left > 0, play(n, fade = .25) { back = n; if (left <= 0) to(n, fade) }, once(n, reps = 1) { if (!A[n] || left > 0) return; back ||= cur; mix.timeScale = 1; left = A[n].getClip().duration * reps - .25; to(n, .2) } }
 }
 
 /** Tube that is rebuilt in place: used for graphs in space. */

@@ -1,0 +1,108 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { R, t, tt, T_, type T } from '../i18n'
+import { nf, rng } from '../math/fn'
+import { me } from '../state'
+import { Fx } from '../ui/formula'
+import { Icon, Say, Seg } from '../ui/kit'
+import { COL, Plot, type Pt } from '../ui/plot'
+import { useDone, type ToolP } from './common'
+import { N, notesOf, play, xOf, type Note } from './strings'
+
+type F = (x: number) => number
+const MS = 235, calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+/* places on the picture of the dutar (1000 by 330): ends of the two strings, frets divide the string as the tempered scale needs it */
+const X0 = 135.8, X1 = 881.5, Y0 = [146.8, 142.9], Y1 = [146.5, 140.8], fret = (k: number) => X0 + (X1 - X0) * (1 - 2 ** (-k / 12))
+interface Api { hit(n: Note, i: number, len: number): void; rest(): void }
+
+/** The instrument: strings tremble, the finger runs over the frets, Iks walks evenly like the argument does. */
+function Stage({ api, finger, on }: { api: { current: Api | null }; finger: boolean; on: boolean }) {
+  const ln = useRef<(SVGPathElement | null)[]>([]), bl = useRef<(SVGPathElement | null)[]>([]), dot = useRef<SVGGElement>(null), iks = useRef<HTMLImageElement>(null)
+  useEffect(() => {
+    const S = [{ a: 0, t: 0, k: 0 }, { a: 0, t: 0, k: 0 }]; let raf = 0
+    const draw = () => { const now = performance.now(); let live = false
+      S.forEach((q, i) => { const A = q.a * Math.exp(-(now - q.t) / 430), x0 = q.k > 0 ? fret(q.k) : X0, y = (x: number) => Y0[i] + (Y1[i] - Y0[i]) * (x - X0) / (X1 - X0), up: string[] = [], dn: string[] = [], md: string[] = []; if (A > .12) live = true
+        for (let j = 0; j <= 26; j++) { const x = x0 + (X1 - x0) * j / 26, w = Math.sin(Math.PI * j / 26) * A, p = (v: number) => `${x.toFixed(1)} ${(y(x) + v).toFixed(2)}`; md.push(p(w * Math.cos((now - q.t) * .071))); up.push(p(w)); dn.unshift(p(-w)) }
+        ln.current[i]?.setAttribute('d', `M${X0} ${Y0[i]}L${md.join('L')}`); bl.current[i]?.setAttribute('d', A > .12 ? `M${up.join('L')}L${dn.join('L')}Z` : '') })
+      raf = live ? requestAnimationFrame(draw) : 0 }
+    const go = () => { if (!raf) raf = requestAnimationFrame(draw) }, set = (i: number, k: number, a: number) => { S[i] = { k, a: calm() ? 0 : a, t: performance.now() } }; draw()
+    api.current = {
+      hit(n, i, len) { if (n.k !== null) set(0, n.k, 6.2); if (n.k2 !== null && n.k2 !== undefined) set(1, n.k2, 6.2); else if (n.k !== null && i % 4 === 0) set(1, 0, 3.4); go()
+        if (dot.current) { dot.current.style.opacity = n.k === null ? '0' : '1'; if (n.k !== null) dot.current.style.transform = `translate(${n.k ? fret(n.k) - 5 : X0 - 12}px, ${Y0[0]}px)` }
+        if (iks.current) iks.current.style.left = `${19 + 44 * i / Math.max(1, len - 1)}%` },
+      rest() { S[0].k = S[1].k = 0; go(); if (dot.current) dot.current.style.opacity = '0' }
+    }
+    return () => { cancelAnimationFrame(raf); api.current = null }
+  }, [])
+  return <div class={'dt' + (on ? ' on' : '')}><img class="dt-i" src="./img/dutar.webp" alt={tt('Dutor: ikki torli o‘zbek cholg‘usi', 'Дутар: узбекский инструмент с двумя струнами')} width="1600" height="528" />
+    <svg viewBox="0 0 1000 330" aria-hidden="true">{[1, 0].map(i => <g key={i}><path class="ds-b" ref={e => { bl.current[i] = e }} /><path class="ds" ref={e => { ln.current[i] = e }} /></g>)}<g class="df" ref={dot} style={finger ? undefined : 'display:none'}><circle r="11" /><circle r="4.500" /></g></svg>
+    <img class="dt-k" ref={iks} src="./img/iks_walk.webp" alt="" width="120" height="120" /></div>
+}
+
+const XR: [number, number] = [-4, 4], YR: [number, number] = [-4, 4.5], X8: [number, number] = [0, 8], Y4: [number, number] = [0, 4.25]
+const HEAR: { tex: string; f: F; s: T }[] = [
+  { tex: 'y = x', f: x => x, s: T_('Har qadamda tovush bir xil balandlikka ko‘tariladi.', 'На каждом шаге звук поднимается на одну и ту же ступень.') },
+  { tex: 'y = -x', f: x => -x, s: T_('Har qadamda tovush bir xil pasayadi.', 'На каждом шаге звук опускается на одну и ту же ступень.') },
+  { tex: 'y = 2', f: () => 2, s: T_('Bitta tovush takrorlanadi: qiymat o‘zgarmaydi.', 'Повторяется одна нота: значение не меняется.') },
+  { tex: 'y = \\abs{x}', f: Math.abs, s: T_('Tovush pasayadi, $x = 0$ da buriladi va ko‘tariladi.', 'Звук опускается, при $x = 0$ поворачивает и поднимается.') },
+  { tex: 'y = 0{,}5x^2 - 4', f: x => .5 * x * x - 4, s: T_('Tovush tez pasayadi, uch yaqinida deyarli o‘zgarmaydi, keyin tobora tezroq ko‘tariladi.', 'Звук быстро опускается, у вершины почти замирает, потом поднимается всё быстрее.') },
+  { tex: 'y = \\sqrt{x}', f: x => x < 0 ? NaN : Math.sqrt(x), s: T_('Chapda jimlik: $x < 0$ da funksiya aniqlanmagan. Keyin tovush tobora sekinroq ko‘tariladi.', 'Слева тишина: при $x < 0$ функция не определена. Потом звук поднимается всё медленнее.') },
+  { tex: 'y = \\frac{2}{x}', f: x => x === 0 ? NaN : 2 / x, s: T_('Tovush pasayadi, $x = 0$ da jimlik, so‘ng u yuqoridan boshlanib yana pasayadi.', 'Звук опускается, при $x = 0$ тишина, потом он начинается сверху и снова опускается.') },
+  { tex: 'y = \\frac{x^3}{16}', f: x => x ** 3 / 16, s: T_('Tovush doim ko‘tariladi, faqat nol yaqinida juda sekin.', 'Звук всё время поднимается, только около нуля очень медленно.') }
+]
+const way = (p: [number, number][]): F => x => { for (let i = 1; i < p.length; i++) if (x <= p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * (x - p[i - 1][0]) / (p[i][0] - p[i - 1][0]); return p[p.length - 1][1] }
+/** five things one can hear: direction, turn, speed, silence, a whole story */
+interface Rd { h: T; x: [number, number]; y: [number, number]; l?: [string, string]; o: [F, T, T][]; hear: T; see: T; no: T }
+export const RDS: Rd[] = [
+  { x: XR, y: YR, h: T_('Tovush ko‘tarilyaptimi yoki pasayyaptimi?', 'Звук поднимается или опускается?'), hear: T_('Tovush ko‘tariladi yoki pasayadi', 'Звук поднимается или опускается'), see: T_('Funksiya o‘sadi yoki kamayadi', 'Функция возрастает или убывает'), no: T_('Tovush balandligi $y$ ni bildiradi.', 'Высота звука — это значение $y$.'),
+    o: [[x => x, T_('tovush bir tekis ko‘tariladi', 'звук ровно поднимается'), T_('Funksiya o‘sadi.', 'Функция возрастает.')], [x => -x, T_('tovush bir tekis pasayadi', 'звук ровно опускается'), T_('Funksiya kamayadi.', 'Функция убывает.')], [() => 1, T_('bitta tovush takrorlanadi', 'всё время повторяется одна нота'), T_('Funksiya o‘zgarmas, grafigi gorizontal.', 'Функция постоянная, её график горизонтален.')], [Math.abs, T_('tovush pasayadi, keyin ko‘tariladi', 'звук опускается, потом поднимается'), T_('$x = 0$ gacha funksiya kamayadi, keyin o‘sadi.', 'До $x = 0$ функция убывает, потом возрастает.')]] },
+  { x: XR, y: YR, h: T_('Tovush qachon burildi: ertaroqmi, o‘rtadami yoki kechroqmi?', 'Когда звук повернул: рано, в середине или поздно?'), hear: T_('Tovush buriladi', 'Звук поворачивает'), see: T_('Ekstremum. Uning $x$ i burilish vaqtini bildiradi', 'Экстремум. Его $x$ показывает, когда был поворот'), no: T_('Burilish vaqtini kuzating: bu ekstremumning $x$ i.', 'Следите за моментом поворота: это $x$ экстремума.'),
+    o: [[Math.abs, T_('o‘rtada, eng past tovushda buriladi', 'поворачивает в середине, на самой низкой ноте'), T_('Eng kichik qiymat $x = 0$ da.', 'Наименьшее значение при $x = 0$.')], [x => 4 - Math.abs(x), T_('o‘rtada, eng baland tovushda buriladi', 'поворачивает в середине, на самой высокой ноте'), T_('Eng katta qiymat $x = 0$ da.', 'Наибольшее значение при $x = 0$.')], [x => Math.abs(x + 2) * 2 / 3, T_('erta buriladi va uzoq ko‘tariladi', 'поворачивает рано и долго поднимается'), T_('Eng kichik qiymat $x = -2$ da.', 'Наименьшее значение при $x = -2$.')], [x => Math.abs(x - 2) * 2 / 3, T_('uzoq pasayadi va kech buriladi', 'долго опускается и поворачивает поздно'), T_('Eng kichik qiymat $x = 2$ da.', 'Наименьшее значение при $x = 2$.')]] },
+  { x: X8, y: Y4, h: T_('Tovush pog‘onalari bir xilmi, kattalashyaptimi yoki kichrayyaptimi?', 'Ступени звука одинаковые, растут или уменьшаются?'), hear: T_('Pog‘onalar bir xil', 'Ступени одинаковые'), see: T_('Chiziqli funksiya: o‘zgarish tezligi doimiy', 'Линейная функция: скорость изменения постоянна'), no: T_('Qo‘shni tovushlar orasidagi farqni solishtiring.', 'Сравните расстояния между соседними нотами.'),
+    o: [[x => x / 2, T_('bir xil pog‘onalar bilan ko‘tariladi', 'поднимается одинаковыми ступенями'), T_('Bu chiziqli funksiya: o‘zgarish tezligi doimiy.', 'Это линейная функция: скорость изменения постоянна.')], [x => x * x / 16, T_('boshida deyarli o‘zgarmaydi, keyin tezlashadi', 'сначала почти не меняется, потом ускоряется'), T_('Funksiya tobora tezroq o‘sadi.', 'Функция растёт всё быстрее.')], [x => Math.sqrt(2 * x), T_('boshida tez ko‘tariladi, keyin sekinlashadi', 'сначала быстро поднимается, потом замедляется'), T_('Funksiya tobora sekinroq o‘sadi.', 'Функция растёт всё медленнее.')], [x => 4 - x / 2, T_('bir xil pog‘onalar bilan pasayadi', 'опускается одинаковыми ступенями'), T_('Bu kamayuvchi chiziqli funksiya: tezligi doimiy.', 'Это убывающая линейная функция: скорость изменения постоянна.')]] },
+  { x: XR, y: YR, h: T_('Jimlik qayerda?', 'Где тишина?'), hear: T_('Jimlik', 'Тишина'), see: T_('Bu $x$ larda funksiya aniqlanmagan', 'При этих $x$ функция не определена'), no: T_('Jimlik $x$ aniqlanish sohasiga kirmasligini bildiradi.', 'Тишина означает, что $x$ не входит в область определения.'),
+    o: [[x => x < 0 ? NaN : 2 * Math.sqrt(x), T_('avval jimlik, keyin tovush ko‘tariladi', 'сначала тишина, потом звук поднимается'), T_('$x < 0$ da funksiya aniqlanmagan.', 'При $x < 0$ функция не определена.')], [x => x > 0 ? NaN : 2 * Math.sqrt(-x), T_('tovush pasayadi, keyin jimlik', 'звук опускается, потом тишина'), T_('$x > 0$ da funksiya aniqlanmagan.', 'При $x > 0$ функция не определена.')], [x => x === 0 ? NaN : 2 / x, T_('faqat bir lahza jimlik, so‘ng tovush yuqoridan boshlanadi', 'тишина только на миг, затем звук начинается сверху'), T_('Funksiya faqat $x = 0$ da aniqlanmagan.', 'Функция не определена только при $x = 0$.')], [x => x, T_('jimlik umuman yo‘q', 'тишины нет совсем'), T_('Funksiya barcha $x$ larda aniqlangan.', 'Функция определена при всех $x$.')]] },
+  { x: X8, y: Y4, l: ['t', 'S'], h: T_('Karvon nima qildi? Tovush balandligi uydan masofani bildiradi.', 'Что делал караван? Высота звука показывает расстояние от дома.'), hear: T_('Bitta tovush takrorlanadi', 'Повторяется одна нота'), see: T_('Vaqt o‘tadi, qiymat o‘zgarmaydi: grafik gorizontal', 'Время идёт, значение не меняется: график горизонтален'), no: T_('Takrorlangan tovush: vaqt o‘tyapti, masofa o‘zgarmayapti.', 'Одна и та же нота: время идёт, расстояние не меняется.'),
+    o: [[way([[0, 0], [3, 4], [5, 4], [8, 0]]), T_('ketdi, dam oldi, uyga qaytdi', 'ушёл, отдохнул, вернулся домой'), T_('Dam olishda masofa o‘zgarmaydi: shu qism gorizontal.', 'Во время отдыха расстояние не меняется: этот участок горизонтален.')], [way([[0, 0], [4, 4], [8, 0]]), T_('ketdi va darhol qaytdi', 'ушёл и сразу вернулся'), T_('Gorizontal qism yo‘q: karvon to‘xtamagan.', 'Горизонтального участка нет: караван не останавливался.')], [way([[0, 0], [3, 2], [5, 2], [8, 4]]), T_('ketdi, dam oldi, yana oldinga yurdi', 'ушёл, отдохнул, пошёл дальше'), T_('Dam olishdan keyin masofa yana ortadi.', 'После отдыха расстояние снова растёт.')], [way([[0, 0], [3, 0], [8, 4]]), T_('avval kutdi, keyin yo‘lga chiqdi', 'сначала ждал, потом вышел в путь'), T_('Boshida masofa nolga teng: karvon hali uyda.', 'Сначала расстояние равно нулю: караван ещё дома.')]] }
+]
+/** the scale of the third tab: nine notes that sound well together */
+const SC = [0, 2, 4, 5, 7, 9, 11, 12, 14], TUNE = [0, 2, 4, 4, 5, 4, 2, 1, 0]
+
+/** A graph as a melody: x is time, y is the height of the sound, silence means that there is no value. */
+export default function Dutor({ done }: ToolP) {
+  const api = useRef<Api | null>(null), stop = useRef<() => void>(() => { /* nothing plays */ }), [tab, setTab] = useState<'t' | 'o' | 'b'>('t'), [now, setNow] = useState(-1), [who, setWho] = useState('')
+  const quiet = () => { stop.current(); stop.current = () => { /* */ }; setNow(-1); setWho(''); api.current?.rest() }
+  const run = (id: string, notes: Note[], ms = MS) => { quiet(); setWho(id); setNow(0); stop.current = play(notes, ms, i => { setNow(i); api.current?.hit(notes[i], i, notes.length) }, () => { setNow(-1); setWho(''); api.current?.rest() }) }
+  useEffect(() => () => stop.current(), [])
+  // listening
+  const [h, setH] = useState(0), L = HEAR[h], trace: Pt[] = Array.from({ length: N }, (_, i) => xOf(i, XR)).flatMap((x, i) => { const y = L.f(x); return isFinite(y) && (now < 0 || i <= now) ? [{ x, y, c: i === now ? COL.saf : COL.main, r: i === now ? 8 : 3.4 }] : [] })
+  // guessing
+  const [seed, again] = useState(() => Math.floor(Math.random() * 1e6)), [r, setR] = useState(0), [bad, setBad] = useState<number[]>([]), [ok, setOk] = useState(false), [firsts, add] = useState(0), [fin, end] = useState(false), [see, setSee] = useState(false), best = me.use().best.dutor, D = RDS[Math.min(r, 4)]
+  const deal = useMemo(() => { const g = rng(seed + 17); return RDS.map(q => { const o = q.o.map((_, i) => i); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(g() * (i + 1));[o[i], o[j]] = [o[j], o[i]] } return { o, a: o[Math.floor(g() * 4)] } }) }, [seed]), G = deal[Math.min(r, 4)], sing = (i: number, id: string) => run(id, notesOf(D.o[i][0], D.x, D.y))
+  const pick = (i: number) => { if (ok || bad.includes(i)) return; if (i === G.a) { quiet(); setOk(true); if (!bad.length) add(firsts + 1) } else setBad([...bad, i]) }
+  const next = () => { quiet(); setBad([]); setOk(false); if (r < 4) { setR(r + 1); return } end(true); me.set(x => ({ ...x, best: { ...x.best, dutor: Math.max(x.best.dutor ?? 0, firsts) } })) }, restart = () => { again(seed + 1); setR(0); setBad([]); setOk(false); add(0); end(false) }
+  useDone(fin, done)
+  // composing
+  const [ys, setYs] = useState(TUNE), [two, chord] = useState(false), tune = ys.map((y, i): Note => ({ k: SC[y], k2: two && i === 4 ? SC[y >= 4 ? y - 3 : y + 3] : null })), hi = Math.max(...ys), lo = Math.min(...ys), wh = (v: number) => ys.flatMap((y, i) => y === v ? [i] : []).join('; ')
+  const PlayB = ({ id, f, big }: { id: string; f: () => void; big?: boolean }) => who === id ? <button type="button" class={'btn turq' + (big ? ' big' : '')} onClick={quiet}><Icon n="pause" />{tt('To‘xtatish', 'Остановить')}</button> : <button type="button" class={'btn saf' + (big ? ' big' : '')} onClick={f}><Icon n="sound" />{tt('Tinglash', 'Слушать')}</button>
+  const say = D.o[G.a][1]
+  return <div class="tool"><Stage api={api} finger={tab !== 'o' || see || ok} on={now >= 0} />
+    <div class="row sp"><Seg v={tab} set={k => { quiet(); setTab(k) }} label={tt('Bo‘lim', 'Раздел')} items={[['t', tt('Tinglash', 'Слушать')], ['o', tt('Topish', 'Угадать')], ['b', tt('Kuy yozish', 'Сочинить')]]} />{tab === 'o' && best !== undefined ? <span class="tag saf">{tt(`Eng yaxshi natija: ${best} / 5`, `Лучший результат: ${best} из 5`)}</span> : null}</div>
+    {tab === 't' ? <div class="two-c wide-l"><Plot x={[-4.4, 4.4]} y={[-4.4, 4.9]} maxH={430} curves={[{ f: L.f, c: COL.main, w: 3.4, op: now < 0 ? 1 : .22 }]} pts={trace} label={L.tex} />
+      <div class="col"><p>{tt('Iks bir tekis yuradi: bu $x$. Tovush balandligi esa $y$. Ikkinchi tor doim bir xil yangraydi, u bilan solishtirish oson.', 'Икс идёт равномерно: это $x$. Высота звука — это $y$. Вторая струна всегда звучит одинаково, с ней легко сравнивать.').split('$').map((s, i) => i % 2 ? <Fx key={i} f={s} /> : s)}</p>
+        <div class="chips fams" role="group" aria-label={tt('Funksiya', 'Функция')}>{HEAR.map((q, i) => <button type="button" key={i} class={'chip' + (i === h ? ' on' : '')} aria-pressed={i === h} onClick={() => { setH(i); run('t', notesOf(HEAR[i].f, XR, YR)) }}><Fx f={q.tex} /></button>)}</div>
+        <div><PlayB id="t" big f={() => run('t', notesOf(L.f, XR, YR))} /></div><div class="k-say" aria-live="polite"><R x={L.s} /></div></div></div>
+    : tab === 'o' ? fin ? <div class="col g24"><Say pose={firsts >= 3 ? 'iks_joy' : 'iks_think'} tone="ok"><b>{tt(`Birinchi urinishda: ${firsts} / 5.`, `С первой попытки: ${firsts} из 5.`)}</b> {tt('Mana eshitish lug‘ati: tovush va grafik xossasi.', 'Вот словарь слуха: звук и свойство графика.')}</Say>
+        <div class="scrx"><table class="data"><thead><tr><th scope="col">{tt('Nima eshitiladi', 'Что слышно')}</th><th scope="col">{tt('Grafikda nima', 'Что это на графике')}</th></tr></thead><tbody>{RDS.map((q, i) => <tr key={i}><td><b>{t(q.hear)}</b></td><td><R x={q.see} /></td></tr>)}</tbody></table></div><div><button type="button" class="btn" onClick={restart}><Icon n="redo" />{tt('Yangi kuylar', 'Новые мелодии')}</button></div></div>
+      : <div class="col g24"><div class="row sp"><div><p class="muted">{tt(`Kuy ${r + 1} / 5`, `Мелодия ${r + 1} из 5`)}</p><p class="qq">{tt('Qaysi grafik yangrayapti?', 'Какой график звучит?')} {t(D.h)}</p></div><div class="row"><PlayB id="g" big f={() => sing(G.a, 'g')} /><label class="check"><input type="checkbox" checked={see} onChange={() => setSee(!see)} />{tt('Barmoqni ko‘rsatish (ovozsiz ham bo‘ladi)', 'Показывать палец (можно и без звука)')}</label></div></div>
+        <div class="opts pics dt-o" key={r}>{G.o.map((i, j) => { const no = bad.includes(i), yes = ok && i === G.a; return <button type="button" key={i} class={'opt' + (yes ? ' ok' : no ? ' no' : '')} disabled={ok || no} aria-label={tt(`${'ABCD'[j]} grafik`, `График ${'ABCD'[j]}`)} onClick={() => pick(i)}><span class="opt-l">{yes ? <Icon n="check" s={18} /> : no ? <Icon n="x" s={18} /> : 'ABCD'[j]}</span><span><Plot mini x={[D.x[0] - .3, D.x[1] + .4]} y={[D.y[0] - .3, D.y[1] + .4]} ratio={.8} lx={D.l?.[0]} ly={D.l?.[1]} curves={[{ f: D.o[i][0], from: D.x[0], to: D.x[1], c: yes ? '#2c7a51' : COL.main }]} pts={yes && now >= 0 && isFinite(D.o[i][0](xOf(now, D.x))) ? [{ x: xOf(now, D.x), y: D.o[i][0](xOf(now, D.x)), c: COL.saf, r: 7 }] : []} /></span></button> })}</div>
+        <div aria-live="polite">{ok ? <Say pose="iks_joy" tone="ok"><p><b>{tt('To‘g‘ri:', 'Верно:')}</b> {t(say)}. <R x={D.o[G.a][2]} /></p><div class="row mt8"><button type="button" class="btn line sm" onClick={() => sing(G.a, 'g')}><Icon n="sound" s={18} />{tt('Grafik bilan tinglash', 'Послушать вместе с графиком')}</button><button type="button" class="btn sm" onClick={next}>{r < 4 ? tt('Keyingi kuy', 'Следующая мелодия') : tt('Natija', 'Результат')}<Icon n="right" s={18} /></button></div></Say>
+          : bad.length ? <Say pose="iks_think" tone="no"><p>{tt('Bu grafik boshqacha yangraydi:', 'Этот график звучит иначе:')} <b>{t(D.o[bad[bad.length - 1]][1])}</b>. <R x={D.no} /></p><div class="row mt8"><button type="button" class="btn line sm" onClick={() => sing(bad[bad.length - 1], 'w')}><Icon n="sound" s={18} />{tt('Tanlaganingiz', 'Ваш график')}</button><button type="button" class="btn line sm" onClick={() => sing(G.a, 'g')}><Icon n="sound" s={18} />{tt('Izlanayotgani', 'Загаданный')}</button></div></Say> : null}</div></div>
+    : <div class="two-c wide-l"><div><Plot x={[-.4, 8.5]} y={[-.6, 8.700]} step={[1, 1]} maxH={430} poly={[{ p: ys.map((y, i) => [i, y] as [number, number]), c: COL.ghost, dash: '3 7', w: 2 }]} segs={two ? [{ a: [4, -1], b: [4, 9], c: COL.anor, w: 2.4 }] : []}
+        pts={[...ys.map((y, i): Pt => ({ x: i, y, c: i === now ? COL.saf : two && i === 4 ? COL.anor : COL.main, r: i === now ? 10 : 8, drag: (_x, v) => { const q = Math.max(0, Math.min(8, Math.round(v))); if (q !== ys[i]) { setYs(ys.map((o, j) => j === i ? q : o)); if (now < 0) api.current?.hit({ k: SC[q] }, i, 9) } } })), ...(two ? [{ x: 4, y: ys[4] >= 4 ? ys[4] - 3 : ys[4] + 3, c: COL.anor, r: 8 }] : [])]} label={tt('Kuyning grafigi', 'График мелодии')} />
+        <div class="scrx mt16"><table class="tbl"><tbody><tr><th scope="row"><Fx f="x" /></th>{ys.map((_, i) => <td key={i} class={i === now ? 'hl' : ''}>{i}</td>)}</tr><tr><th scope="row"><Fx f="y" /></th>{ys.map((y, i) => <td key={i} class={i === now ? 'hl' : ''}>{two && i === 4 ? `${y}; ${y >= 4 ? y - 3 : y + 3}` : y}</td>)}</tr></tbody></table></div></div>
+      <div class="col"><p>{tt('Nuqtalarni yuqoriga va pastga suring: jadval, grafik va kuy birga o‘zgaradi.', 'Двигайте точки вверх и вниз: таблица, график и мелодия меняются вместе.')}</p><div class="row"><PlayB id="b" big f={() => run('b', tune, 330)} /><button type="button" class="btn line" onClick={() => { quiet(); let v = 2 + Math.floor(Math.random() * 5); setYs(ys.map(() => { v = Math.max(0, Math.min(8, v + Math.floor(Math.random() * 5) - 2)); return v })) }}><Icon n="shuffle" />{tt('Tasodifiy', 'Случайная')}</button></div>
+        <div class="k-say"><R x={T_(`Eng katta qiymat ${nf(hi)}: $x = ${wh(hi)}$ da. Eng kichigi ${nf(lo)}: $x = ${wh(lo)}$ da.`, `Наибольшее значение ${nf(hi)} при $x = ${wh(hi)}$. Наименьшее ${nf(lo)} при $x = ${wh(lo)}$.`)} /></div>
+        <label class="check"><input type="checkbox" checked={two} onChange={() => { quiet(); chord(!two) }} />{tt('x = 4 da akkord chalish', 'Сыграть аккорд при x = 4')}</label>
+        {two ? <Say small pose="iks_think" tone="no"><R x={T_('Bitta $x = 4$ ga ikkita $y$ mos keldi: vertikal chiziq grafikni ikki marta kesadi. Bunday moslik funksiya emas.', 'Одному $x = 4$ соответствуют два значения $y$: вертикальная прямая пересекает график дважды. Такое соответствие — не функция.')} /></Say> : <p class="note">{tt('Har bir lahzada bitta tovush: demak, bu funksiya.', 'В каждый момент звучит одна нота, значит, это функция.')}</p>}</div></div>}
+  </div>
+}

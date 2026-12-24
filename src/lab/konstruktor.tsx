@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'preact/hooks'
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { R, t, tt, T_ } from '../i18n'
 import { basic, defaults, FAM, FAMS, ivs, nf, rnd, type FamId, type Iv, type Par } from '../math/fn'
 import { lang } from '../i18n'
@@ -6,6 +6,7 @@ import { Fx } from '../ui/formula'
 import { copyText, Icon, Say, Slider } from '../ui/kit'
 import { COL, Plot, type Curve, type Mark, type Pt, type Seg } from '../ui/plot'
 import { Ask, Mission, useDone, type ToolP } from './common'
+import { notesOf, play, xOf } from './strings'
 
 type Hl = 'D' | 'E' | 'zeros' | 'y0' | 'inc' | 'dec' | 'ext' | 'par' | null
 interface Pin { fam: FamId; p: Par }
@@ -37,6 +38,10 @@ export default function Konstruktor({ q, done, par }: ToolP) {
     : q === 'quadv' ? [[<R key="a" x={T_('$m$ ni suring va uchning $x$ koordinatasini kuzating', 'Двигайте $m$ и следите за координатой $x$ вершины')} />, new Set(ms).size >= 3], [<R key="b" x={T_('Uchini $(-2; 1)$ nuqtaga qo‘ying', 'Поставьте вершину в точку $(-2; 1)$')} />, hitQ]]
     : q === 'ishora' ? [[<R key="a" x={T_('$k$ ni nolgacha olib boring', 'Доведите $k$ до нуля')} />, ks.includes(0)], [<R key="b" x={T_('$k = -2$ gacha davom eting', 'Продолжайте до $k = -2$')} />, ks.some(v => v <= -2)], [tt('Xulosa chiqaring', 'Сделайте вывод'), an === 1]] : null
   useDone(!!mission && mission.every(m => m[1]), done)
+  // the graph as a melody: the point runs along the curve, its height is the height of the sound
+  const [sings, sing] = useState(false), hush = useRef<() => void>(() => { /* silent */ }), still = () => { hush.current(); hush.current = () => { /* */ }; sing(false) }
+  useEffect(() => () => hush.current(), []); useEffect(still, [fam, p, zoom])
+  const listen = () => { if (sings) { still(); return } const xr: [number, number] = [-zoom, zoom], back = x0; sing(true); setHl(null); setMsg(tt('Tovush balandligi — bu $y$. Jimlik: nuqta ekrandan chiqib ketdi yoki funksiya aniqlanmagan.', 'Высота звука — это $y$. Тишина: точка ушла за край экрана или функция не определена.')); hush.current = play(notesOf(f, xr, [-zoom * .86, zoom * .86]), 215, i => setX(xOf(i, xr)), () => { sing(false); setX(back) }) }
   useEffect(() => { if (q === 'ishora') setG(false) }, [q])
   const goalF = q === 'lin' ? (x: number) => goalL.k * x + goalL.b : null
   const curves: Curve[] = [{ f, c: COL.main, w: 3.6 }]; if (ghost && !goalF) curves.push({ f: x => F.f(x, basic[fam]), c: COL.ghost, dash: '6 7', w: 2.2 }); pins.forEach((g, i) => curves.push({ f: x => FAM[g.fam].f(x, g.p), c: PINC[i], w: 2.4 })); if (goalF) curves.push({ f: goalF, c: COL.anor, dash: '9 8', w: 3 })
@@ -53,7 +58,7 @@ export default function Konstruktor({ q, done, par }: ToolP) {
   const share = () => copyText(`${location.href.split('#')[0]}#/${lang()}/lab/konstruktor?f=${fam}&` + F.params.map(k => `${k.k}=${p[k.k]}`).join('&'))
   return <div class="tool konst">{mission ? <Mission items={mission} /> : <div class="chips fams" role="group" aria-label={tt('Funksiya turi', 'Вид функции')}>{FAMS.map(x => <button type="button" key={x.id} class={'chip' + (x.id === fam ? ' on' : '')} aria-pressed={x.id === fam} title={t(x.name)} onClick={() => pickFam(x.id)}><Fx f={x.gen.replace(/\\t\{\w\}\{([^}]*)\}/g, '$1')} /></button>)}</div>}
     <div class="two-c wide-l"><div class="k-l"><Plot x={[-zoom, zoom]} y={[-zoom * .86, zoom * .86]} maxH={620} curves={curves} pts={pts} segs={segs} marks={marks} hover label={t(F.name) + ' ' + F.tex(p)} />
-        <div class="row sp mt8 k-tools"><label class="check"><input type="checkbox" checked={ghost} onChange={() => setG(!ghost)} />{tt('Asosiy grafik', 'Основной график')}</label><div class="row g6"><button type="button" class="ibtn line" aria-label={tt('Kattalashtirish', 'Приблизить')} onClick={() => setZ(Math.max(4, zoom - 2))}><Icon n="plus" /></button><button type="button" class="ibtn line" aria-label={tt('Kichraytirish', 'Отдалить')} onClick={() => setZ(Math.min(20, zoom + 2))}><Icon n="minus" /></button>{!mission ? <button type="button" class="btn line sm" disabled={pins.length >= 3} onClick={() => setPins([...pins, { fam, p }])}>{tt('Solishtirish', 'Сравнить')}</button> : null}</div></div>
+        <div class="row sp mt8 k-tools"><label class="check"><input type="checkbox" checked={ghost} onChange={() => setG(!ghost)} />{tt('Asosiy grafik', 'Основной график')}</label><div class="row g6">{!mission ? <button type="button" class="btn line sm" onClick={listen}><Icon n={sings ? 'pause' : 'sound'} s={18} />{sings ? tt('To‘xtatish', 'Остановить') : tt('Tinglash', 'Послушать')}</button> : null}<button type="button" class="ibtn line" aria-label={tt('Kattalashtirish', 'Приблизить')} onClick={() => setZ(Math.max(4, zoom - 2))}><Icon n="plus" /></button><button type="button" class="ibtn line" aria-label={tt('Kichraytirish', 'Отдалить')} onClick={() => setZ(Math.min(20, zoom + 2))}><Icon n="minus" /></button>{!mission ? <button type="button" class="btn line sm" disabled={pins.length >= 3} onClick={() => setPins([...pins, { fam, p }])}>{tt('Solishtirish', 'Сравнить')}</button> : null}</div></div>
         {pins.length ? <div class="lg mt8"><span><i style={`--c:${COL.main}`} /><Fx f={F.tex(p)} /></span>{pins.map((g, i) => <span key={i}><i style={`--c:${PINC[i]}`} /><Fx f={FAM[g.fam].tex(g.p)} /><button type="button" class="ibtn" aria-label={tt('O‘chirish', 'Убрать')} onClick={() => setPins(pins.filter((_, j) => j !== i))}><Icon n="x" s={16} /></button></span>)}</div> : null}
         <div class="k-b"><h3>{tt('Jadval', 'Таблица')}</h3><div class="scrx mt8"><table class="tbl k-t"><tbody><tr><th scope="row"><Fx f="x" /></th>{xs.map((x, i) => <td key={i} class={x === x0 ? 'hl' : ''}><input type="number" step="any" value={x} aria-label={`x ${i + 1}`} onFocus={() => setX(x)} onInput={e => { const v = +(e.target as HTMLInputElement).value; if (isFinite(v)) { setXs(xs.map((o, j) => j === i ? v : o)); setX(v) } }} /></td>)}</tr><tr><th scope="row"><Fx f="y" /></th>{xs.map((x, i) => <td key={i} class={x === x0 ? 'hl' : ''} onClick={() => setX(x)}>{isFinite(f(x)) ? nf(f(x)) : '–'}</td>)}</tr></tbody></table></div><p class="note mt8">{tt('$x$ qiymatlarini o‘zingiz yozishingiz mumkin.', 'Значения $x$ можно вписать свои.').split('$').map((s, i) => i % 2 ? <Fx key={i} f={s} /> : s)}</p>
         {!mission ? <button type="button" class="btn line sm mt8" onClick={share}><Icon n="link" s={18} />{tt('Shu grafikka havola', 'Ссылка на этот график')}</button> : null}</div></div>

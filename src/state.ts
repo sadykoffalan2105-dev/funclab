@@ -19,7 +19,10 @@ export const today = () => { const d = new Date(); return `${d.getFullYear()}-${
 
 export const isDone = (c: CityId, s: StepId, st = me.get()) => !!st.step[`${c}/${s}`]
 export const doneCount = (c: CityId, st = me.get()) => STEPS.filter(s => isDone(c, s, st)).length
-export const doneStep = (c: CityId, s: StepId) => { if (!isDone(c, s)) me.set(x => ({ ...x, step: { ...x.step, [`${c}/${s}`]: 1 } })) }
+/** the last finished step: the reward card looks here */
+export interface Win { c: CityId; s: StepId; n: number }
+export const won = createStore<{ last: Win | null }>({ last: null })
+export const doneStep = (c: CityId, s: StepId) => { if (isDone(c, s)) return; me.set(x => ({ ...x, step: { ...x.step, [`${c}/${s}`]: 1 } })); won.set({ last: { c, s, n: doneCount(c) } }) }
 
 /** a wrong option shows which link is broken, a right one confirms every link the task was checking */
 export function record(right: boolean, chosen: ErrId | undefined, checked: ErrId[]) {

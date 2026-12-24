@@ -73,7 +73,7 @@ export function birds(add: Group, st: Stage, n = 6, r = 3, h = 3.9, c = '#24356f
 }
 
 let soft: CanvasTexture | null = null
-const dot = () => { if (soft) return soft; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.4, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return soft = new CanvasTexture(c) }
+export const dot = () => { if (soft) return soft; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d')!, g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.4, 'rgba(255,255,255,.55)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); return soft = new CanvasTexture(c) }
 const PXS = 'uniform float uPx; '
 /** pixel size of points follows the canvas */
 const px = (st: Stage, u: { value: number }) => { const f = () => { u.value = st.ren.domElement.height / (2 * Math.tan(st.cam.fov * Math.PI / 360)) }; f(); st.upd.push(f) }

@@ -26,10 +26,10 @@ M = {}
 
 def mat(name, rough=.32, tex=None, metal=0.0, alpha=1.0, emit=0.0, col=None, nrm=None, vc=False):
     """nrm: a normal map out of tex/, vc: the colour is taken from the vertices"""
-    key = f'{name}|{rough}|{tex}|{metal}|{alpha}|{emit}|{nrm}|{vc}'
+    key = f'{name}|{rough}|{tex}|{metal}|{alpha}|{emit}|{nrm}|{vc}|{col}'
     if key in M:
         return M[key]
-    m = bpy.data.materials.new((tex or name) + ('_v' if vc else ''))
+    m = bpy.data.materials.new((tex or name) + ('_v' if vc else '') + (f'_{col}' if name == 'glow' and col not in (None, 'FFD98A') else ''))      # lamps keep the plain name: the browser puts halos on them
     m.use_nodes = True
     nt = m.node_tree; b = nt.nodes['Principled BSDF']
     c = srgb(col or PAL.get(name, 'FFFFFF'))
@@ -278,7 +278,7 @@ def portal(w, h, d, aw, spring, rise, front, inner, loc=(0, 0, 0), parent=None, 
     if trim:
         t = .05 * w
         for s in (-1, 1): box(name + 'Trim', (t, .05, h), trim, (s * (w / 2 - t / 2), -.02, h / 2), .012, e)
-        box(name + 'Trim', (w, .05, t), trim, (0, -.02, h - t / 2), .012, e)
+        box(name + 'Trim', (w - 2 * t, .05, t), trim, (0, -.02, h - t / 2), .012, e)
         pts = [(-aw / 2 - .03, -.02, 0)] + [(aw / 2 * q * 1.06, -.02, spring + arch_y(q, rise) + .03) for q in [-1 + 2 * k / 20 for k in range(21)]] + [(aw / 2 + .03, -.02, 0)]
         tube(name + 'ArchTrim', pts, .028 * w ** .5, trim, 6, e)
     return e
@@ -413,6 +413,15 @@ def camera(loc, target, lens=50, ortho=None):
     o.rotation_euler = (Vector(target) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
     bpy.context.scene.camera = o
     return o
+
+
+def fit(root, pad=.05):
+    """zoom and shift the camera so that the model fills a square picture"""
+    from bpy_extras.object_utils import world_to_camera_view as w2c
+    sc = bpy.context.scene; cam = sc.camera; bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); P = []; cam.data.shift_x = cam.data.shift_y = 0
+    for o in descend(root):
+        if o.type == 'MESH': e = o.evaluated_get(dg); m = e.to_mesh(); P += [w2c(sc, cam, e.matrix_world @ v.co) for v in list(m.vertices)[::2]]; e.to_mesh_clear()
+    x0, x1, y0, y1 = min(p.x for p in P), max(p.x for p in P), min(p.y for p in P), max(p.y for p in P); s = max(x1 - x0, y1 - y0) / (1 - 2 * pad); cam.data.lens /= s; cam.data.shift_x = ((x0 + x1) / 2 - .5) / s; cam.data.shift_y = ((y0 + y1) / 2 - .5) / s
 
 
 def shot(path, webp=False):

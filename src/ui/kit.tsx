@@ -7,7 +7,7 @@ import { Fx } from './formula'
 const I: Record<string, string> = {
   moon: 'M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z', sun: 'M12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400', spark: 'M12 9V3M12 21v-6M9 12H3M21 12h-6M9.900 9.900L5.600 5.600M18.400 18.400l-4.300-4.300M14.100 9.900l4.300-4.300M5.600 18.400l4.300-4.300', chat: 'M4 5h16v11H11l-5 4v-4H4zM8.500 10.500h.1M12 10.500h.1M15.500 10.500h.1', full: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
   right: 'M5 12h14M13 6l6 6-6 6', left: 'M19 12H5M11 6l-6 6 6 6', check: 'M4.5 12.5l5 5L19.5 7', x: 'M6 6l12 12M18 6L6 18', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14', play: 'M7 4.5v15l12-7.5z', pause: 'M8 5v14M16 5v14',
-  menu: 'M4 7h16M4 12h16M4 17h16', print: 'M7 9V4h10v5M7 18H4v-8h16v8h-3M7 14h10v6H7z', down: 'M12 4v11M7 11l5 5 5-5M5 20h14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M4 12v8h16v-8M12 16V4M7 8l5-5 5 5', redo: 'M20 11a8 8 0 1 0-2.3 6M20 5v6h-6',
+  sound: 'M4 9.500v5h3.500l4.500 4v-13l-4.500 4zM15.500 9.200a4 4 0 0 1 0 5.600M18.200 6.700a7.600 7.600 0 0 1 0 10.600', menu: 'M4 7h16M4 12h16M4 17h16', print: 'M7 9V4h10v5M7 18H4v-8h16v8h-3M7 14h10v6H7z', down: 'M12 4v11M7 11l5 5 5-5M5 20h14', copy: 'M9 9h11v11H9zM5 15H4V4h11v1', share: 'M4 12v8h16v-8M12 16V4M7 8l5-5 5 5', redo: 'M20 11a8 8 0 1 0-2.3 6M20 5v6h-6',
   eye: 'M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z', link: 'M10 14a4 4 0 0 0 6 .4l3-3a4 4 0 0 0-5.700-5.700l-1.500 1.500M14 10a4 4 0 0 0-6-.4l-3 3a4 4 0 0 0 5.700 5.700l1.500-1.500', star: 'M12 3l2.700 5.700 6.300.8-4.600 4.300 1.200 6.200L12 17l-5.600 3 1.200-6.200L3 9.500l6.300-.8z',
   trash: 'M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13', up: 'M12 19V5M6 11l6-6 6 6', help: 'M9 9.500a3 3 0 1 1 4 2.800c-.8.4-1 .9-1 1.700M12 17.500v.1M12 21.500a9.500 9.500 0 1 0 0-19 9.500 9.500 0 0 0 0 19z', user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20c.8-3.600 4-5.500 8-5.500s7.200 1.900 8 5.500', book: 'M4 5.500C6 4.500 9 4.500 12 6v14c-3-1.500-6-1.500-8-.5zM20 5.500c-2-1-5-1-8 .5v14c3-1.500 6-1.500 8-.5z', shuffle: 'M4 7h3c5 0 5 10 10 10h3M17 14l3 3-3 3M4 17h3c2 0 3.200-1.600 4.200-3.500M14 8.500C15 7.500 16 7 17 7h3M17 4l3 3-3 3', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', send: 'M21 3L3 10.500l7 2.500 2.500 7z'
 }
@@ -29,7 +29,7 @@ export function Slider({ k, v, min, max, step, set, label, unit, no0, c, d }: { 
   </div>
 }
 
-export type Pose = 'iks_hello' | 'iks_think' | 'iks_joy' | 'iks_walk' | 'igrek_fly' | 'igrek_glide'
+export type Pose = 'iks_hello' | 'iks_think' | 'iks_joy' | 'iks_walk' | 'iks_sad' | 'iks_dance' | 'igrek_fly' | 'igrek_glide' | 'igrek_clap'
 /** Iks asks and gives hints about x, Igrek answers for y */
 export function Say({ pose = 'iks_hello', children, small, tone }: { pose?: Pose; children: ComponentChildren; small?: boolean; tone?: 'ok' | 'no' }) {
   return <div class={'say' + (small ? ' small' : '') + (tone ? ' ' + tone : '')}><img src={`./img/${pose}.webp`} alt="" width="120" height="120" loading="lazy" /><div class="bub">{children}</div></div>

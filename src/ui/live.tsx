@@ -3,6 +3,7 @@ import type { CityId } from '../data/items'
 import type { CityApi } from '../three/cities'
 import { cityById } from '../data/cities'
 import { t, tt } from '../i18n'
+import { settled } from '../moves'
 import { Icon } from './kit'
 
 /** Live 3D model of a city: it is driven by the same numbers as the graph next to it. The picture stays when there is no WebGL.
@@ -11,7 +12,7 @@ export function LiveScene({ id, v, win = 0 }: { id: CityId; v: Record<string, nu
   const box = useRef<HTMLDivElement>(null), api = useRef<CityApi | null>(null), last = useRef(v), [on, set] = useState(false), [night, dark] = useState(false), [big, full] = useState(false), [show, fire] = useState(false), zoom = useRef(1); last.current = v
   useEffect(() => {
     let dead = false; set(false); dark(false); fire(false)
-    import('../three/stage').then(async s => { if (!s.hasGL() || dead) return; const m = await import('../three/cities'); if (dead || !box.current) return; const h = await m.mountCity(box.current, id); if (dead) { h.dispose(); return } api.current = h; h.set(last.current); set(true) }).catch(() => { /* the picture stays */ })
+    import('../three/stage').then(async s => { if (!s.hasGL() || dead) return; const m = await import('../three/cities'); await settled(); if (dead || !box.current) return; const h = await m.mountCity(box.current, id); if (dead) { h.dispose(); return } api.current = h; h.set(last.current); set(true) }).catch(() => { /* the picture stays */ })
     return () => { dead = true; api.current?.dispose(); api.current = null }
   }, [id])
   useEffect(() => { api.current?.set(v) }, [v])

@@ -119,7 +119,7 @@ def iks(parent=None, name='Iks'):
     T = BVHTree.FromPolygons([v.co.copy() for v in body.data.vertices], [tuple(p.vertices) for p in body.data.polygons])
     for r in range(8):                                                                                       # a beard down the neck: it starts on the skin itself
         t = r / 7; o = Vector((.745 - .1 * t, 0, 1.56 - .33 * t)); w = 46 - 12 * t
-        for q in range(4 if r % 2 else 3): a = radians((q - (1.5 if r % 2 else 1)) * w * (.72 if r % 2 else 1)); d = Vector((cos(a), sin(a), -.1)); h = T.ray_cast(o, d, 1); p = (h[0] or o) - d.normalized() * .02; S.add(tuft(p, d * .5 + Vector((0, 0, -1)), rng.uniform(.12, .155), .05, (.02 * cos(a), .02 * sin(a), 0), 'fur', 'honey', 5), 'neck2' if t < .4 else 'neck1')
+        for q in range(4 if r % 2 else 3): a = radians((q - (1.5 if r % 2 else 1)) * w * (.72 if r % 2 else 1)); d = Vector((cos(a), sin(a), -.1)); h = T.ray_cast(o, d, 1); p = (h[0] if h[0] and h[3] < .27 else o + d.normalized() * .19) - d.normalized() * .02; S.add(tuft(p, d * .5 + Vector((0, 0, -1)), rng.uniform(.12, .155), .05, (.02 * cos(a), .02 * sin(a), 0), 'fur', 'honey', 5), 'neck2' if t < .4 else 'neck1')
     for k in range(11): a = radians(-80 + 16 * k); S.add(tuft((.845 + .135 * cos(a), .2 * sin(a), 1.957 - .02 * abs(sin(a))), (cos(a) * 1.0, sin(a) * .9, -.2), .115 + .025 * (k % 2), .043, (.02 * cos(a), .02 * sin(a), -.06), 'honey', 'honey2'), 'head')   # a fringe under the cap
     for k in range(5): S.add(tuft((.53, -.1 + .05 * k, 1.86 - .06 * abs(k - 2)), (-1, (k - 2) * .25, -.6), .12, .04, (0, 0, -.05), 'honey', 'honey2'), 'head')
     for n, s in (('L', 1), ('R', -1)):
@@ -131,10 +131,10 @@ def iks(parent=None, name='Iks'):
         S.add(blob(.0235, c + n_ * .043 + Vector((.016, 0, .034)), 'white', sub=2, m=V_('shine', .2)), 'head'); S.add(blob(.0115, c + n_ * .047 + Vector((-.02, 0, -.03)), 'white', sub=1, m=V_('shine', .2)), 'head')
         lid = ball('lid', 1, FUR(), (0, 0, 0), (.088, .067, .114), None, 2); me = lid.data; ax = n_.cross(Vector((0, 0, 1))).normalized()
         import bmesh
-        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, 1), clear_inner=True); bm.to_mesh(me); bm.free(); lid.rotation_euler = rot; lid.location = c; paint(lid, 'honey2', 'fur'); bake_xform(lid); lid.data.transform(Matrix.Translation(c) @ Matrix.Rotation(radians(-74) , 4, -ax) @ Matrix.Translation(-c)); S.add(lid, 'lid' + n)
+        bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.bisect_plane(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:], plane_co=(0, 0, 0), plane_no=(0, 0, 1), clear_inner=True); bm.to_mesh(me); bm.free(); lid.rotation_euler = rot; lid.location = c; tint(lid, lambda v: mix(lin('cocoa')[:3], lin('honey2')[:3], sm(.012, .03, v.z))); bake_xform(lid); lid.data.transform(Matrix.Translation(c) @ Matrix.Rotation(radians(-74) , 4, -ax) @ Matrix.Translation(-c)); S.add(lid, 'lid' + n)
         for q in range(3): v = c + n_ * .05 + Vector((-.035 + .035 * q, 0, .07)); S.add(paint(capsule('lash', v, v + Vector((-.022 + .022 * q, s * .04, .038)), .0065, .003, GLOSS(), None, 5), 'coal'), 'head')
         S.add(tuft(c + Vector((.02, -s * .005, .135)), (-1, s * .25, .12), .1, .017, (0, 0, -.02), 'cocoa2', 'cocoa2', 5), 'head'); S.add(blob(.019, (1.236, s * .062, 1.692), 'cocoa', (.6, 1.1, .8), 1), 'head')
-    S.add(paint(tube('smile', [(1.062 + .172 * cos(a), .162 * sin(a), 1.572 + .062 * abs(sin(a)) ** 1.8) for a in [radians(-68 + 136 * i / 14) for i in range(15)]], .0095, GLOSS(), 6), 'cocoa'), 'head')
+    S.add(paint(tube('smile', [(1.05 + .186 * cos(a), .172 * sin(a), 1.566 + .1 * abs(sin(a)) ** 2.1) for a in [radians(-74 + 148 * i / 16) for i in range(17)]], [.004] + [.0105] * 15 + [.004], GLOSS(), 6), 'cocoa'), 'head')
     # tail
     S.add(tint(tube('tail', [(-.6, 0, 1.12), (-.68, 0, 1.0), (-.73, 0, .86), (-.76, 0, .74)], [.05, .037, .03, .03], FUR(), 8), lambda v: fur), lambda v: {'tail2': sm(1.0, .84, v.z), 'tail1': 1 - sm(1.0, .84, v.z)}); [S.add(tuft((-.755, 0, .77), (cos(a) * .45, sin(a) * .45, -1), .2, .045, (0, 0, .0), 'honey', 'honey2'), 'tail2') for a in [2 * pi * k / 5 for k in range(5)]]
     # rug between the humps with a border, saddle bags
@@ -198,7 +198,8 @@ def igrek(parent=None, name='Igrek'):
         for k in range(14): t = k / 13; an = radians(180 - 55 * max(0, t - .65) / .35); feather((.155 + .03 * sin(pi * t) - .08 * max(0, t - .7), .1 + 1.05 * t), (cos(an), sin(an)), .2 - .03 * t, .058, 'plume2', 'plume', .034 + .001 * k, tip=.8)
         ed = tube('ed', [(.12, s * .06, .12), (.175, s * .3, .15), (.2, s * .56, .155), (.2, s * .86, .15), (.13, s * 1.12, .14), (.05, s * 1.38, .12)], [.075, .06, .048, .04, .028, .012], FUR(), 8); S.add(tint(ed, lambda v: mix(w1, w2, .15)), W)
     for k in range(7): a = radians(-33 + 11 * k); S.add(blade((-.46, .012 * (k - 3), .03), (-cos(a), sin(a)), .36, .06, 'plume2', 'plume', .004 * (3 - abs(k - 3))), 'tail')
-    for k in range(9): a = radians(-64 + 16 * k); S.add(tuft((.4 + .03 * cos(a), .1 * sin(a), .02 - .03 * cos(a)), (.35, sin(a) * .6, -1), .2, .036, (-.05, 0, .02), 'plume2', 'plume', 5), {'neck': .5, 'body': .5})
+    for r in range(3):
+        for k in range(7 - r % 2): a = radians((k - (3 if r % 2 == 0 else 2.5)) * 21); S.add(tuft((.5 - .07 * r + .02 * cos(a), .105 * sin(a), .045 - .055 * r), (-.55, sin(a) * .55, -.8), .15, .042, (-.05, 0, .03), 'plume', 'plume2', 5), {'neck': .5 - .2 * r, 'body': .5 + .2 * r})
     # a silk scarf that flies behind
     ring = lathe('sc', spline([(.108, -.04), (.14, -.022), (.142, .024), (.108, .045)], 3), FUR(), 22, loc=(.575, 0, .19)); ring.rotation_euler = (0, radians(50), 0); S.add(paint(bake_xform(ring), 'cobalt'), 'neck'); S.add(blob(.045, (.5, 0, .31), 'cobalt', (1, 1, .8)), 'neck')
     for s in (-1, 1):
@@ -229,7 +230,7 @@ class Clip:
 def animate_iks(c):
     C = Clip(c['arm']); K = C.k; LEG = ('FL', 'FR', 'BL', 'BR')
 
-    def lids(f, k): [K('lid' + n, f, Quaternion(Vector((.55, s * .82, .12)).normalized().cross(Vector((0, 0, 1))).normalized(), radians(-86 * k))) for n, s in (('L', 1), ('R', -1))]
+    def lids(f, k): [K('lid' + n, f, Quaternion(Vector((.55, s * .82, .12)).normalized().cross(Vector((0, 0, 1))).normalized(), radians(-152 * k))) for n, s in (('L', 1), ('R', -1))]
     def wink(p, *at): return max([max(0, 1 - abs(p - a) / .022) for a in at] + [0])
     def ears(f, l, r=None): K('earL', f, (l, 0, -l * .4)); K('earR', f, (-(l if r is None else r), 0, (l if r is None else r) * .4))
     def stand(f): [K(n + j, f) for n in LEG for j in 'ulf']

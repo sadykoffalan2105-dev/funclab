@@ -1,0 +1,35 @@
+// the content of the site is checked as a whole: links between the parts exist, both languages are present, numbers in the texts equal the data
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { readFileSync, existsSync } from 'node:fs'
+import { load } from './_load.mjs'
+const [C, TH, ER, LAB, DUT, STR, OUT, SAY, FN] = await load('/src/data/cities.ts', '/src/data/thesaurus.ts', '/src/data/errors.ts', '/src/lab/index.tsx', '/src/lab/dutor.tsx', '/src/lab/strings.ts', '/src/data/outline.ts', '/src/data/say.ts', '/src/math/fn.ts').catch(e => { console.error(e); process.exit(1) })
+const src = f => readFileSync('src/' + f, 'utf8')
+
+test('counts named in the texts', () => {
+  assert.equal(C.CITIES.length, 9); assert.equal(C.STEPS.length, 5); assert.equal(ER.ERR.length, 14); assert.equal(LAB.TOOLS.length, 13); assert.equal(TH.CONCEPTS?.length ?? Object.keys(TH.byId).length, 49)
+  assert.match(src('pages/lab.tsx'), /Тринадцать симуляторов/); assert.match(src('pages/home.tsx'), /Тринадцать симуляторов/)
+})
+test('cities, concepts, errors and simulators point at things that exist', () => {
+  for (const c of C.CITIES) { for (const k of c.cards) assert.ok(TH.byId[k], `${c.id}: concept ${k}`); assert.ok(existsSync(`public/models/city_${c.id}.glb`), c.id); assert.ok(existsSync(`public/img/city_${c.id}.webp`), c.id) }
+  for (const l of TH.LINKS) { assert.ok(TH.byId[l.a], l.a); assert.ok(TH.byId[l.b], l.b) }
+  for (const e of ER.ERR) for (const k of e.link) assert.ok(TH.byId[k], `${e.id}: ${k}`)
+  for (const q of LAB.TOOLS) { for (const k of q.link) assert.ok(TH.byId[k], `${q.id}: ${k}`); assert.match(src('pages/lab.tsx'), new RegExp(`['\\s]${q.id}'?:`), `cover of ${q.id}`) }
+  assert.equal(OUT.SPOTS.length, 9)
+})
+test('every text is written in both languages', () => {
+  const seen = new Set(); let n = 0
+  const walk = (x, p) => { if (!x || typeof x !== 'object' || seen.has(x)) return; seen.add(x); if ('uz' in x || 'ru' in x) { n++; assert.ok(typeof x.uz === 'string' && x.uz.trim() && typeof x.ru === 'string' && x.ru.trim(), 'empty text at ' + p); assert.ok(!/[а-яё]/i.test(x.uz), 'Cyrillic letters in the Uzbek text at ' + p + ': ' + x.uz.slice(0, 80)); assert.ok(!/[oOgG][`'’ʻ]/.test(x.uz.replace(/\$[^$]*\$/g, '')), 'wrong apostrophe at ' + p + ': ' + x.uz.slice(0, 80)); return } for (const k of Object.keys(x)) walk(x[k], p + '.' + k) }
+  walk(C.CITIES, 'cities'); walk(TH.byId, 'thesaurus'); walk(TH.LINKS, 'links'); walk(ER.ERR, 'errors'); walk(LAB.TOOLS.map(({ C, ...o }) => o), 'tools'); walk(DUT.RDS, 'dutor'); walk(SAY, 'say'); assert.ok(n > 300, String(n))
+})
+test('the dutar is in tune', () => {
+  const sr = 48000, ac = { sampleRate: sr, createBuffer: (_c, n) => { const d = new Float32Array(n); return { getChannelData: () => d } } }
+  for (const k of [-5, 0, 5, 12, 17]) {
+    const d = STR.tone(ac, k).getChannelData(0), want = 146.83 * 2 ** (k / 12), at = 6000, W = 9000; let best = -1, lag = 0
+    assert.ok(d.every(v => isFinite(v) && Math.abs(v) <= .81))
+    for (let L = Math.floor(sr / want * .8); L <= sr / want * 1.25; L++) { let s = 0; for (let i = 0; i < W; i += 2) s += d[at + i] * d[at + i + L]; if (s > best) { best = s; lag = L } }
+    const s = q => { let v = 0; for (let i = 0; i < W; i++) v += d[at + i] * d[at + i + q]; return v }, a = s(lag - 1), b = s(lag), c = s(lag + 1), f = sr / (lag + (a - c) / (2 * (a - 2 * b + c)))
+    assert.ok(Math.abs(1200 * Math.log2(f / want)) < 12, `fret ${k}: ${f.toFixed(2)} Hz instead of ${want.toFixed(2)}`)
+  }
+})
+test('melodies of one round differ by ear', () => { for (const r of DUT.RDS) { const m = r.o.map(o => STR.notesOf(o[0], r.x, r.y).map(n => n.k)); for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) assert.ok(m[i].filter((v, q) => (v === null) !== (m[j][q] === null) || Math.abs(v - m[j][q]) >= 2).length >= 5, `${r.h.ru} ${i} ${j}`) } })

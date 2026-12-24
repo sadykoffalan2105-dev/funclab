@@ -1,5 +1,6 @@
 import { createStore } from './store'
 import { lang, setLang, type Lang } from './i18n'
+import { move } from './moves'
 
 interface Route { path: string[]; q: URLSearchParams }
 const parse = (): Route => {
@@ -9,15 +10,21 @@ const parse = (): Route => {
   return { path: parts, q: new URLSearchParams(q) }
 }
 export const route = createStore<Route>({ path: [], q: new URLSearchParams() })
-export function startRouter() {
-  const on = () => { route.set(parse()); window.scrollTo(0, 0) }
-  route.set(parse()); addEventListener('hashchange', on)
+/** `ready` loads the code of a page: the old page stays until the next one can be shown */
+export function startRouter(ready: (page: string) => Promise<unknown> | undefined) {
+  let run = 0, cur = 0, last = 0; const at: number[] = []; history.scrollRestoration = 'manual'
+  const mark = (n: number) => history.replaceState({ fl: cur = n }, ''); route.set(parse()); mark(last = (history.state as { fl?: number } | null)?.fl ?? 0)
+  addEventListener('hashchange', async () => {
+    const id = ++run, back = (history.state as { fl?: number } | null)?.fl; at[cur] = scrollY; if (back === undefined) mark(++last); else cur = back
+    const r = parse(), top = back === undefined ? 0 : at[back] ?? 0, w = ready(r.path[0] ?? ''); if (w) await Promise.race([w.catch(() => { /* the page itself will tell */ }), new Promise(ok => setTimeout(ok, 700))]); if (id !== run) return
+    await move(route.get().path, r.path, () => { route.set(r); scrollTo(0, 0) }); if (top && id === run) scrollTo(0, top)
+  })
 }
 export const href = (p = '') => `#/${lang()}/${p}`
 export const go = (p: string) => { location.hash = `/${lang()}/${p}` }
 /** changes the address without a new step in the history */
-export const swap = (p: string) => { history.replaceState(null, '', href(p)); route.set(parse()) }
+export const swap = (p: string) => { history.replaceState(history.state, '', href(p)); route.set(parse()) }
 export function switchLang(l: Lang) {
   const r = route.get(); setLang(l)
-  const q = r.q.toString(); history.replaceState(null, '', `#/${l}/${r.path.join('/')}${q ? '?' + q : ''}`)
+  const q = r.q.toString(); history.replaceState(history.state, '', `#/${l}/${r.path.join('/')}${q ? '?' + q : ''}`)
 }

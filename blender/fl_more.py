@@ -238,7 +238,7 @@ def stones(parent, pts, rng, c='rock', c2='stone2', s=.05):
 def pool(w, d, y, root):
     """a stone pool: steps outside, a tiled wall inside, water"""
     for i, (e, h) in enumerate(((.36, .05), (.22, .1), (.08, .15))):
-        for s in (-1, 1): box('Rim', (w + 2 * e, .15, h), mat('stone', .55), (0, y + s * (d / 2 + e - .06), G + h / 2), .012, root, seg=1); box('Rim', (.15, d + 2 * e, h), mat('stone', .55), (s * (w / 2 + e - .06), y, G + h / 2), .012, root, seg=1)
+        for s in (-1, 1): box('Rim', (w + 2 * e, .15, h), mat('stone', .55), (0, y + s * (d / 2 + e - .06), G + h / 2), .012, root, seg=1); box('Rim', (.15, d + 2 * e - .27, h), mat('stone', .55), (s * (w / 2 + e - .06), y, G + h / 2), .012, root, seg=1)
     for s in (-1, 1): box('In', (w, .02, .12), mat('turq', .22, 'tiles'), (0, y + s * (d / 2 - .0), G + .08), 0, root, uvscale=3); box('In', (.02, d, .12), mat('turq', .22, 'tiles'), (s * w / 2, y, G + .08), 0, root, uvscale=3)
     water(root, [(-w / 2, y - d / 2), (w / 2, y - d / 2), (w / 2, y + d / 2), (-w / 2, y + d / 2)], G + .085)
 
@@ -328,7 +328,9 @@ def orient(top, keep=(), cut=True):
                 if vol < 0: flip += isl
             else:
                 a = b_ = 0
-                for f in sorted(isl, key=lambda q: -q.calc_area())[:14]: p = mw @ f.calc_center_median(); n = (R @ f.normal).normalized(); a += free(p, n, 1.6); b_ += free(p, -n, 1.6)
+                for f in sorted(isl, key=lambda q: -q.calc_area())[:14]:
+                    n = (R @ f.normal).normalized(); c = f.calc_center_median()
+                    for p in [mw @ c] + ([mw @ c.lerp(v.co, .82) for v in f.verts] if f.calc_area() > .02 else []): a += free(p, n, 2.6); b_ += free(p, -n, 2.6)
                 if b_ > a: flip += isl
         if flip: bmesh.ops.reverse_faces(bm, faces=flip); turned += len(flip); bm.normal_update()
         if cut and o not in dyn:
@@ -346,7 +348,7 @@ def bake_shade(top, keep=(), size=1024, samples=96, dist=1.1):
     """ambient occlusion of the whole model in one atlas (second UV set)"""
     import numpy as np
     sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = False
-    w = sc.world or bpy.data.worlds.new('W'); sc.world = w; w.light_settings.distance = dist; bpy.context.view_layer.update(); M_ = [o for o in descend(top) if o.type == 'MESH' and not o.data.materials[0].name.startswith(('water', 'plate', 'glow', 'side'))]
+    w = sc.world or bpy.data.worlds.new('W'); sc.world = w; w.light_settings.distance = dist; bpy.context.view_layer.update(); M_ = [o for o in descend(top) if o.type == 'MESH' and not o.data.materials[0].name.startswith(('water', 'plate', 'glow', 'side', 'world', 'carpet'))]
     im = bpy.data.images.new('shade', size, size, float_buffer=False); im.colorspace_settings.name = 'Non-Color'; im.generated_color = (1, 1, 1, 1); bpy.ops.object.select_all(action='DESELECT')
     for o in M_:
         o.select_set(True); L = o.data.uv_layers

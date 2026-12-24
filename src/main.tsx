@@ -49,6 +49,9 @@ function View() {
   if (bad) return <Empty title={t(T_('Sahifa yuklanmadi', 'Страница не загрузилась'))}><p>{t(T_('Internetni tekshiring va qayta urinib ko‘ring.', 'Проверьте интернет и попробуйте ещё раз.'))}</p><button class="btn" onClick={() => location.reload()}>{t(T_('Qayta yuklash', 'Загрузить ещё раз'))}</button></Empty>
   return P ? <P path={r.path.slice(1)} q={r.q} /> : <div class="load" role="status" aria-label="…"><span /></div>
 }
-setLang(lang()); startRouter()
+setLang(lang()); startRouter(k => !PAGES[k] || got.has(k) ? undefined : PAGES[k].load().then(m => { got.set(k, m.default) }))
 render(<Shell><View /></Shell>, document.getElementById('app')!)
+/* the code of the other pages comes in quiet moments, so that the next click is instant */
+const calmly = (f: () => void) => 'requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 600)
+if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) setTimeout(() => { const L = Object.keys(PAGES).filter(k => !got.has(k)), one = () => { const k = L.shift(); if (k) PAGES[k].load().then(m => { got.set(k, m.default); calmly(one) }).catch(() => { /* later */ }) }; calmly(one) }, 2500)
 if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => { /* works without it */ }) })

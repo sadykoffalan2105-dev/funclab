@@ -4,6 +4,7 @@ import { AUTHOR } from '../config'
 import { lang, t, tt, T_, type T, langStore } from '../i18n'
 import { href, route, switchLang } from '../router'
 import { Icon, Seg, Toasts } from './kit'
+import { Prizes } from './prize'
 
 export const NAV: [string, T][] = [
   ['yol', T_('Yo‘l', 'Маршрут')], ['tezaurus', T_('Tezaurus', 'Тезаурус')], ['lab', T_('Laboratoriya', 'Лаборатория')], ['masalalar', T_('Masalalar', 'Задачи')],
@@ -53,4 +54,4 @@ function Footer() {
 /** the number line: divider of large parts of a page */
 export const Axis = () => <svg class="axis" viewBox="0 0 1200 26" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M0 13H1190" stroke="currentColor" stroke-width="2" /><path d="M1200 13l-15-6.500v13z" fill="currentColor" />{Array.from({ length: 29 }, (_, i) => <path key={i} d={`M${20 + i * 40} ${i % 5 === 2 ? 4 : 8}V${i % 5 === 2 ? 22 : 18}`} stroke="currentColor" stroke-width="2" />)}</svg>
 
-export const Shell = ({ children }: { children: ComponentChildren }) => <><Header /><main id="main" tabIndex={-1}>{children}</main><Footer /><Toasts /></>
+export const Shell = ({ children }: { children: ComponentChildren }) => <><Header /><main id="main" tabIndex={-1}>{children}</main><Footer /><Prizes /><Toasts /></>
