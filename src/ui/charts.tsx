@@ -9,8 +9,8 @@ import { mean, sd, tCrit } from '../math/stats'
 import { href } from '../router'
 import { levelName } from './result'
 
-/* Colours were checked with the palette validator: groups #1f49b6 / #c57d00, counts and levels one hue from light to dark. */
-export const EG = '#1f49b6', CG = '#c57d00', ORD = ['#c3d1f3', '#6f8fdf', '#1a3a9c']
+/* Colours were checked with the palette validator: groups #2353f0 / #cc8300, counts and levels one hue from light to dark. */
+export const EG = '#2353f0', CG = '#cc8300', ORD = ['#c3d1f3', '#6f8fdf', '#2353f0']
 
 /** one tooltip for the page: any element with data-tip, by pointer or keyboard */
 export function Tips() {
@@ -38,7 +38,7 @@ export const MatrixLegend = () => <div class="lg emx-l"><span><i class="k0" />{t
 /** distribution by levels, 100% bars */
 export function LevelBars({ rows }: { rows: { n: string; v: Three }[] }) {
   return <div class="lvb"><div class="lg">{(['low', 'mid', 'high'] as const).map((l, i) => <span key={l}><i class="sq" style={`--c:${ORD[i]}`} />{levelName(l)}</span>)}</div>
-    {rows.map((r, j) => { const n = r.v[0] + r.v[1] + r.v[2]; return <div class="lvb-r" key={j}><span>{r.n}</span><div role="img" aria-label={(['low', 'mid', 'high'] as const).map((l, i) => `${levelName(l)}: ${r.v[i]}`).join(', ')}>{r.v.map((v, i) => v ? <i key={i} style={`flex:${v};background:${ORD[i]};color:${i === 0 ? '#10205c' : '#fff'}`} data-tip={`${levelName((['low', 'mid', 'high'] as const)[i])}: ${v} / ${n}, ${Math.round(100 * v / n)}%`}>{v / n >= .07 ? v : ''}</i> : null)}</div></div> })}</div>
+    {rows.map((r, j) => { const n = r.v[0] + r.v[1] + r.v[2]; return <div class="lvb-r" key={j}><span>{r.n}</span><div role="img" aria-label={(['low', 'mid', 'high'] as const).map((l, i) => `${levelName(l)}: ${r.v[i]}`).join(', ')}>{r.v.map((v, i) => v ? <i key={i} style={`flex:${v};background:${ORD[i]};color:${i === 0 ? '#0f1b46' : '#fff'}`} data-tip={`${levelName((['low', 'mid', 'high'] as const)[i])}: ${v} / ${n}, ${Math.round(100 * v / n)}%`}>{v / n >= .07 ? v : ''}</i> : null)}</div></div> })}</div>
 }
 
 /** every pupil is a dot; the line is the mean with its 95% interval */
@@ -49,7 +49,7 @@ export function DotRows({ rows, steps = 16 }: { rows: { n: string; v: number[]; 
       <path d={`M${L} ${H - 15}H${W - L}`} stroke="#8f9cc0" stroke-width="1.5" />{[0, 25, 50, 75, 100].map(p => <path key={p} d={`M${X(p)} ${H - 15}v5`} stroke="#8f9cc0" stroke-width="1.5" />)}
       <rect x={X(Math.max(0, m - h))} y={2} width={X(Math.min(100, m + h)) - X(Math.max(0, m - h))} height={H - 17} fill={r.c} opacity=".13" data-tip={tt(`O‘rtacha ${m.toFixed(1).replace('.', ',')}%, 95% oraliq ±${h.toFixed(1).replace('.', ',')}`, `Среднее ${m.toFixed(1).replace('.', ',')}%, 95% интервал ±${h.toFixed(1).replace('.', ',')}`)} />
       {[...bins[j]].flatMap(([k, n]) => Array.from({ length: n }, (_, i) => <circle key={k + '-' + i} cx={X(100 * k / steps)} cy={H - 22 - i * D} r="4.600" fill={r.c} data-tip={tt(`${Math.round(100 * k / steps)}%: ${n} o‘quvchi`, `${Math.round(100 * k / steps)}%: учеников ${n}`)} />))}
-      <path d={`M${X(m)} 2V${H - 15}`} stroke="#10205c" stroke-width="2.500" pointer-events="none" /></svg></div> })}
+      <path d={`M${X(m)} 2V${H - 15}`} stroke="#0f1b46" stroke-width="2.500" pointer-events="none" /></svg></div> })}
     <div class="dtr-r ax" aria-hidden="true"><span /><p>{[0, 25, 50, 75, 100].map(p => <small key={p}>{p}%</small>)}</p></div></div>
 }
 

@@ -259,7 +259,7 @@ def base(key, rough=.8, bumps=0, seed=1):
 
 
 # ------------------------------------------------------------------ growth out of the plate, baked shade
-def tag_pop(root, keep, seed=3):
+def tag_pop(root, keep, seed=3, dry=None):
     """every vertex remembers the foot of its own thing and the moment when it grows (seconds)"""
     bpy.context.view_layer.update(); rng = random.Random(seed); inv = root.matrix_world.inverted()
     for top in [q for t in root.children for q in (t.children if t.name.split('.')[0] == 'Dry' else [t])]:
@@ -267,7 +267,7 @@ def tag_pop(root, keep, seed=3):
         if not obs: continue
         P = [inv @ o.matrix_world @ Vector(c) for o in obs for c in o.bound_box]; lo = Vector(min(p[i] for p in P) for i in range(3)); hi = Vector(max(p[i] for p in P) for i in range(3)); c = (lo + hi) / 2; nm = top.name.split('.')[0]
         if nm == 'Ground': v = (0, 0, 0, 0)
-        elif top.parent.name.split('.')[0] == 'Dry': v = (c.x, c.y, lo.z, dry_at(c.x, c.y))
+        elif top.parent.name.split('.')[0] == 'Dry': v = (c.x, c.y, lo.z, (dry or dry_at)(c.x, c.y))
         elif nm in keep: v = (0, 0, 0, .25 + .16 * math.hypot(*(inv @ top.matrix_world.translation)[:2]))
         else: v = (c.x, c.y, lo.z, .22 + .15 * math.hypot(c.x, c.y) + .3 * max(0, lo.z - G) + rng.uniform(0, .16))
         for o in obs:
@@ -344,19 +344,19 @@ def orient(top, keep=(), cut=True):
     print('ORIENT turned', turned, 'removed', gone, 'of', len(F), flush=True)
 
 
-def bake_shade(top, keep=(), size=1024, samples=96, dist=1.1):
+def bake_shade(top, keep=(), size=1024, samples=96, dist=1.1, apart=(), quick=False):
     """ambient occlusion of the whole model in one atlas (second UV set)"""
-    import numpy as np
-    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = False
-    w = sc.world or bpy.data.worlds.new('W'); sc.world = w; w.light_settings.distance = dist; bpy.context.view_layer.update(); M_ = [o for o in descend(top) if o.type == 'MESH' and not o.data.materials[0].name.startswith(('water', 'plate', 'glow', 'side', 'world', 'carpet'))]
+    import numpy as np, time as _t
+    sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.device = 'CPU'; sc.cycles.samples = samples; sc.cycles.use_denoising = False; _0 = _t.time(); tell = lambda m: print('  shade:', m, round(_t.time() - _0, 1), 's', flush=True)
+    w = sc.world or bpy.data.worlds.new('W'); sc.world = w; w.light_settings.distance = dist; bpy.context.view_layer.update(); M_ = [o for o in descend(top) if o.type == 'MESH' and not o.data.materials[0].name.startswith(('water', 'plate', 'glow', 'side', 'world', 'carpet') + tuple(apart))]
     im = bpy.data.images.new('shade', size, size, float_buffer=False); im.colorspace_settings.name = 'Non-Color'; im.generated_color = (1, 1, 1, 1); bpy.ops.object.select_all(action='DESELECT')
     for o in M_:
         o.select_set(True); L = o.data.uv_layers
         if not L: L.new(name='UV')
         while len(L) > 1: L.remove(L[-1])
         L[0].name = 'UV'; q = L.new(name='AO'); L.active = q; q.active_render = False
-    bpy.context.view_layer.objects.active = M_[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=radians(62), island_margin=0, area_weight=0); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale()
-    bpy.ops.uv.pack_islands(rotate=True, margin_method='FRACTION', margin=.0012, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.context.view_layer.objects.active = M_[0]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=radians(62), island_margin=0, area_weight=0); bpy.ops.uv.select_all(action='SELECT'); tell('unwrapped'); bpy.ops.uv.average_islands_scale()
+    bpy.ops.uv.pack_islands(rotate=not quick, margin_method='SCALED' if quick else 'FRACTION', margin=.0012, shape_method='AABB'); bpy.ops.object.mode_set(mode='OBJECT'); tell('packed')
     for m in {o.data.materials[0] for o in M_}:
         nt = m.node_tree; t = nt.nodes.new('ShaderNodeTexImage'); t.image = im; t.name = 'AO'; u = nt.nodes.new('ShaderNodeUVMap'); u.uv_map = 'AO'; nt.links.new(u.outputs[0], t.inputs[0]); [setattr(n, 'select', False) for n in nt.nodes]; t.select = True; nt.nodes.active = t
     dyn = set()
@@ -365,7 +365,7 @@ def bake_shade(top, keep=(), size=1024, samples=96, dist=1.1):
     for grp, hide in (([o for o in M_ if o not in dyn], dyn), ([o for o in M_ if o in dyn], set(M_) - dyn)):
         if not grp: continue
         for o in M_: o.hide_render = o in hide
-        bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in grp]; bpy.context.view_layer.objects.active = grp[0]; bpy.ops.object.bake(type='AO', margin=4, use_clear=False)
+        bpy.ops.object.select_all(action='DESELECT'); [o.select_set(True) for o in grp]; bpy.context.view_layer.objects.active = grp[0]; bpy.ops.object.bake(type='AO', margin=4, use_clear=False); tell('baked')
     for o in M_: o.hide_render = False
     a = np.empty(size * size * 4, 'float32'); im.pixels.foreach_get(a); a = a.reshape(size, size, 4); v = a[..., 0]; v = (v * 2 + np.roll(v, 1, 0) + np.roll(v, -1, 0) + np.roll(v, 1, 1) + np.roll(v, -1, 1)) / 6; v = np.clip((v - .04) / .94, 0, 1); a[..., :3] = v[..., None]; im.pixels.foreach_set(a.ravel()); im.update()
     p = os.path.join(tempfile.gettempdir(), 'fl_shade_%d.png' % os.getpid()); im.filepath_raw = p; im.file_format = 'PNG'; im.save()

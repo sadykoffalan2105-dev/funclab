@@ -352,8 +352,11 @@ def merge_static(root, keep=()):
         if not E: break
         for o in E: bpy.data.objects.remove(o)
     for k in [x for x in skip if x.name.split('.')[0] in keep]:      # a moving node keeps one mesh per material
-        g = {}
+        g = {}; inner = set()
+        for q in descend(k):
+            if q is not k and q.name.split('.')[0] in keep: inner.update(descend(q))            # a moving part of a moving thing
         for o in descend(k):
+            if o in inner: continue
             if o.type == 'MESH' and len(o.data.materials) == 1: g.setdefault(o.data.materials[0].name, []).append(o)
         kn = k.name; inv = k.matrix_world.inverted()
         for name, obs in g.items():
@@ -367,13 +370,13 @@ def merge_static(root, keep=()):
             bpy.context.view_layer.objects.active = obs[0]; bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
             if len(obs) > 1: bpy.ops.object.join()
             j = bpy.context.view_layer.objects.active; j.name = kn + '_' + name.replace('.', '_'); j.parent = k; j.matrix_parent_inverse.identity(); j.matrix_basis.identity()
-        for o in [x for x in descend(k) if x.type == 'EMPTY' and x is not k and not x.children]: bpy.data.objects.remove(o)
+        for o in [x for x in descend(k) if x.type == 'EMPTY' and x is not k and x not in inner and not x.children]: bpy.data.objects.remove(o)
 
 
-def export(root, path, anim=False):
+def export(root, path, anim=False, colours='MATERIAL'):
     bpy.ops.object.select_all(action='DESELECT')
     for o in descend(root): o.select_set(True)
-    kw = dict(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_animations=anim, export_attributes=True, export_vertex_color='MATERIAL', export_all_vertex_colors=False, export_active_vertex_color_when_no_material=False)
+    kw = dict(filepath=path, export_format='GLB', use_selection=True, export_yup=True, export_apply=True, export_animations=anim, export_attributes=True, export_vertex_color=colours, export_all_vertex_colors=False, export_active_vertex_color_when_no_material=False)
     if anim: kw.update(export_animation_mode='NLA_TRACKS', export_force_sampling=True, export_optimize_animation_size=True)
     bpy.ops.export_scene.gltf(**kw)
     print('GLB', os.path.basename(path), round(os.path.getsize(path) / 1024), 'KB', flush=True)

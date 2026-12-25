@@ -3,10 +3,13 @@ import { lang, setLang, type Lang } from './i18n'
 import { move } from './moves'
 
 interface Route { path: string[]; q: URLSearchParams }
+/** addresses of the first version: printed QR codes and saved links keep working */
+const WAS: Record<string, string> = { 'shahar/margilon': 'andijon', 'shahar/raboti': 'navoiy', 'shahar/urganch': 'beruniy', 'shahar/shahrisabz': 'yangitosh', 'masalalar/atlas': 'samokat', 'masalalar/karvon': 'robot', 'masalalar/poliz': 'skeyt' }
 const parse = (): Route => {
   const h = decodeURI(location.hash.replace(/^#\/?/, '')); const [p, q = ''] = h.split('?')
   const parts = p.split('/').filter(Boolean)
   if (['uz', 'uzl', 'ru'].includes(parts[0])) { if (parts[0] !== lang()) setLang(parts[0] as Lang); parts.shift() }
+  const now = WAS[parts.slice(0, 2).join('/')]; if (now) parts[1] = now
   return { path: parts, q: new URLSearchParams(q) }
 }
 export const route = createStore<Route>({ path: [], q: new URLSearchParams() })

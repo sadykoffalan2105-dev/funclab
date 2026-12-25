@@ -9,13 +9,12 @@ import { Tour } from './tour'
 
 export const NAV: [string, T][] = [
   ['yol', T_('Yo‘l', 'Маршрут')], ['tezaurus', T_('Tezaurus', 'Тезаурус')], ['lab', T_('Laboratoriya', 'Лаборатория')], ['masalalar', T_('Masalalar', 'Задачи')],
-  ['diagnostika', T_('Diagnostika', 'Диагностика')], ['ustoz', T_('Ustoz', 'Учителю')], ['metodika', T_('Metodika', 'Методика')]
+  ['kviz', T_('Viktorina', 'Квиз')],   ['diagnostika', T_('Diagnostika', 'Диагностика')], ['ustoz', T_('Ustoz', 'Учителю')], ['metodika', T_('Metodika', 'Методика')]
 ]
 const OWNER: Record<string, string> = { shahar: 'yol', daftar: 'masalalar', xatolar: 'diagnostika', xato: 'diagnostika' }
 
 export const Logo = ({ s = 40 }: { s?: number }) => <svg width={s} height={s} viewBox="0 0 48 48" aria-hidden="true">
-  <circle cx="24" cy="24" r="23" fill="#fff" /><circle cx="24" cy="24" r="21.2" fill="none" stroke="#1a3a9c" stroke-width="1.6" /><circle cx="24" cy="24" r="18.6" fill="none" stroke="#12a0a6" stroke-width="2.6" stroke-dasharray="1.6 4.243" stroke-linecap="round" /><circle cx="24" cy="24" r="15.4" fill="#1a3a9c" />
-  <path d="M12 24h24M24 12v24" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity=".6" /><path d="M14 33.500C17.500 12.500 21 14 24 24S30.500 35.500 34 14.500" fill="none" stroke="#f2ac2a" stroke-width="3.1" stroke-linecap="round" /><circle cx="24" cy="24" r="2.9" fill="#fff" stroke="#cb2840" stroke-width="2" /></svg>
+  <rect width="48" height="48" rx="14" fill="#2353f0" /><path d="M9 24h30M24 9v30" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".38" /><path d="M12.500 37.500C16.500 22 20.500 24 24 24S31.500 26 35.500 10.500" fill="none" stroke="#c5f04a" stroke-width="4.800" stroke-linecap="round" /><circle cx="24" cy="24" r="4" fill="#ff5a47" stroke="#fff" stroke-width="2.200" /></svg>
 
 /** Russian or Uzbek; for Uzbek there is a second switch: the new alphabet or the one now in use */
 export function LangSwitch() {
@@ -45,10 +44,10 @@ function Footer() {
   const a = [AUTHOR.name, AUTHOR.institution, AUTHOR.specialty].map(x => t(x)).filter(Boolean)
   return <footer class="foot"><Axis /><div class="wrap">
     <div><a class="logo" href={href()}><Logo s={46} /><span>FuncLab <b>7–9</b></span></a><p>{tt('Funksional tafakkur va tezaurusli tahlil', 'Функциональное мышление и тезаурусный анализ')}</p>{a.length ? <p>{a.join(', ')}</p> : null}</div>
-    <ul>{NAV.slice(0, 4).map(([p, n]) => <li key={p}><a href={href(p)}>{t(n)}</a></li>)}</ul>
-    <ul>{NAV.slice(4).map(([p, n]) => <li key={p}><a href={href(p)}>{t(n)}</a></li>)}<li><a href={href('xatolar')}>{tt('Xatolar xaritasi', 'Карта ошибок')}</a></li></ul>
+    <ul>{NAV.slice(0, 5).map(([p, n]) => <li key={p}><a href={href(p)}>{t(n)}</a></li>)}</ul>
+    <ul>{NAV.slice(5).map(([p, n]) => <li key={p}><a href={href(p)}>{t(n)}</a></li>)}<li><a href={href('xatolar')}>{tt('Xatolar xaritasi', 'Карта ошибок')}</a></li></ul>
     <ul><li><a href={href('metodika/manbalar')}>{tt('Manbalar', 'Источники')}</a></li><li><a href={href('daftar')}>{tt('Raqamli daftar', 'Цифровая тетрадь')}</a></li></ul>
-    <p class="priv">{tt('Platforma ism so‘ramaydi va hech narsa yubormaydi: natijalar shu qurilmada saqlanadi, ustozga ularni o‘quvchining o‘zi kod bilan beradi.', 'Платформа не спрашивает имён и ничего никуда не отправляет: результаты хранятся на этом устройстве, учителю их передаёт сам ученик в виде кода.')}</p>
+    <p class="priv">{tt('Platforma ism so‘ramaydi. Natijalar shu qurilmada saqlanadi, ustozga ularni o‘quvchining o‘zi kod bilan beradi. Faqat jonli viktorinada taxallus va javoblar tarmoqdan o‘tadi: shifrlangan holda, ochiq xabarlar serveri orqali.', 'Платформа не спрашивает имён. Результаты хранятся на этом устройстве, учителю их передаёт сам ученик в виде кода. Только в живом квизе ник и ответы идут по сети: в зашифрованном виде, через открытый сервер сообщений.')}</p>
   </div></footer>
 }
 /** the number line: divider of large parts of a page */

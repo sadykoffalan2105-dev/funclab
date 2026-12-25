@@ -1,6 +1,6 @@
 {
   "name": "FuncLab 7–9", "short_name": "FuncLab", "start_url": "./", "scope": "./", "display": "standalone",
-  "background_color": "#0436a7", "theme_color": "#0436a7", "lang": "uz",
+  "background_color": "#1d43e2", "theme_color": "#1d43e2", "lang": "uz",
   "description": "Funksional tafakkur va tezaurusli tahlil",
   "icons": [
     { "src": "icon-192.png", "sizes": "192x192", "type": "image/png" },

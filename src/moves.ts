@@ -9,12 +9,17 @@ const STEPS = ['hikoya', 'tezaurus', 'lab', 'masala', 'darvoza']
 
 /** graphs of the nine cities: x from -1 to 1, value from 0 to 1 */
 const G: Record<string, (x: number) => number> = {
-  toshkent: x => .5 + .5 * Math.sin(x * 3.6 + .7), margilon: x => (x + 1) / 2, raboti: x => .85 - .3 * (x + 1), urganch: x => Math.min(1, .15 / ((x + 1) / 2 + .13) - .1), buxoro: x => Math.abs(x),
-  xiva: x => Math.sqrt((x + 1) / 2), samarqand: x => x * x, shahrisabz: x => (x ** 3 + 1) / 2,
+  toshkent: x => .5 + .5 * Math.sin(x * 3.6 + .7), andijon: x => (x + 1) / 2, navoiy: x => .85 - .3 * (x + 1), beruniy: x => Math.min(1, .15 / ((x + 1) / 2 + .13) - .1), buxoro: x => Math.abs(x),
+  xiva: x => Math.sqrt((x + 1) / 2), samarqand: x => x * x, yangitosh: x => (x ** 3 + 1) / 2,
   moynoq: x => { const q = 1960 + 27 * (x + 1); let i = 1; while (i < ARAL.length - 1 && ARAL[i][0] < q) i++; const [a, b] = [ARAL[i - 1], ARAL[i]]; return (a[1] + (b[1] - a[1]) * (q - a[0]) / (b[0] - a[0])) / 68 }
 }
 const A = 30, N = 44
 
+/** the lower part of a screen cut by the graph of a city; e: 1 nothing is seen yet, 0 everything is seen. The line lies on the cut when its layer is moved by top % */
+export function edge(city: string, e: number) {
+  const g = G[city], top = e * (100 + A + 2) - A - 1, P = Array.from({ length: N + 1 }, (_, i) => [i / N * 100, A * (1 - g(i / N * 2 - 1))])
+  return { top, clip: `polygon(0% 200%, ${P.map(([x, y]) => `${x.toFixed(2)}% ${(top + y).toFixed(2)}%`).join(', ')}, 100% 200%)`, line: 'M' + P.map(p => p.map(v => v.toFixed(2)).join(' ')).join('L') }
+}
 /** the edge of the curtain is a graph; the same line in gold runs along it */
 function curtain(city: string, ln?: HTMLElement) {
   const g = G[city], P = Array.from({ length: N + 1 }, (_, i) => [i / N * 100, A * (1 - g(i / N * 2 - 1))]), o = { duration: 820, easing: 'cubic-bezier(.5, .05, .2, 1)', fill: 'both' as const }

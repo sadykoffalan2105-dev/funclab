@@ -12,21 +12,21 @@ import { Fx } from '../ui/formula'
 import { Icon, seen } from '../ui/kit'
 import { stop } from '../ui/tour'
 import { Thread } from '../ui/thread'
-import { Plate } from '../ui/plate'
+import { Reel } from '../ui/reel'
 
 interface HF { id: string; city: string; tex: string; f: (x: number) => number; sub: (x: string) => string; tb: number[] }
 /** functions of the main scene: all of them stay above the ground on [-6; 6]; every function has its own city */
 const FS: HF[] = [
   { id: 'abs', city: 'buxoro', tex: 'y = \\abs{x}', f: Math.abs, sub: x => `\\abs{${x}}`, tb: [-4, -2, 0, 2, 4] },
-  { id: 'lin', city: 'raboti', tex: 'y = \\frac{1}{2}x + 3', f: x => x / 2 + 3, sub: x => `\\frac{1}{2} \\cdot ${/^[-−]/.test(x) ? `(${x})` : x} + 3`, tb: [-4, -2, 0, 2, 4] },
+  { id: 'lin', city: 'navoiy', tex: 'y = \\frac{1}{2}x + 3', f: x => x / 2 + 3, sub: x => `\\frac{1}{2} \\cdot ${/^[-−]/.test(x) ? `(${x})` : x} + 3`, tb: [-4, -2, 0, 2, 4] },
   { id: 'quad', city: 'samarqand', tex: 'y = \\frac{1}{6}x^2', f: x => x * x / 6, sub: x => `\\frac{1}{6} \\cdot ${/^[-−]/.test(x) ? `(${x})` : x}^2`, tb: [-6, -3, 0, 3, 6] },
   { id: 'sqrt', city: 'xiva', tex: 'y = 2\\sqrt{x}', f: x => x < 0 ? NaN : 2 * Math.sqrt(x), sub: x => `2\\sqrt{${x}}`, tb: [-1, 0, 1, 4, 6] },
-  { id: 'cube', city: 'shahrisabz', tex: 'y = \\frac{1}{72}x^3 + 3', f: x => x ** 3 / 72 + 3, sub: x => `\\frac{1}{72} \\cdot ${/^[-−]/.test(x) ? `(${x})` : x}^3 + 3`, tb: [-6, -3, 0, 3, 6] }
+  { id: 'cube', city: 'yangitosh', tex: 'y = \\frac{1}{72}x^3 + 3', f: x => x ** 3 / 72 + 3, sub: x => `\\frac{1}{72} \\cdot ${/^[-−]/.test(x) ? `(${x})` : x}^3 + 3`, tb: [-6, -3, 0, 3, 6] }
 ]
 
 function Hero({ pos }: { pos: (x: number, y: number, i: number) => void }) {
-  const box = useRef<HTMLDivElement>(null), top = useRef<HTMLDivElement>(null), low = useRef<HTMLDivElement>(null), api = useRef<{ setF(n: HF): void; tag(a: string, b: string): void; dispose(): void } | null>(null)
-  const [fi, setF] = useState(0), [mode, setMode] = useState<'' | 'on' | 'flat'>(''), cur = useRef(0); cur.current = fi
+  const box = useRef<HTMLDivElement>(null), top = useRef<HTMLDivElement>(null), low = useRef<HTMLDivElement>(null), api = useRef<{ setF(n: HF): void; tag(a: string, b: string): void; night(k: boolean): void; dispose(): void } | null>(null)
+  const [fi, setF] = useState(0), [mode, setMode] = useState<'' | 'on' | 'flat'>(''), [dark, setDark] = useState(false), cur = useRef(0); cur.current = fi
   useEffect(() => {
     let dead = false, last = 0, lx = 9
     import('../three/hero').then(async m => {
@@ -39,25 +39,25 @@ function Hero({ pos }: { pos: (x: number, y: number, i: number) => void }) {
   }, [])
   const choose = (i: number) => { setF(i); api.current?.setF(FS[i]) }
   const st = me.use(), next = CITIES.find(c => doneCount(c.id, st) < STEPS.length) ?? CITIES[0], went = CITIES.some(c => doneCount(c.id, st) > 0), city = CITIES.find(c => c.id === FS[fi].city)!
-  return <section class={'hero on-blue ' + mode}>
-    <div class="hero-c" ref={box} role="img" aria-label={tt('Tuyacha Iks o‘q bo‘ylab yuradi, laylak Igrek uning ustida uchadi, orqasidan ipak grafik chiziladi', 'Верблюжонок Икс идёт по оси, аист Игрек летит над ним, за ними разворачивается шёлковый график')} />
-    <div class="wrap hero-t" ref={top}><h1><span>{tt('Iks yuradi,', 'Икс идёт,')}</span> <span>{tt('Igrek uchadi,', 'Игрек летит,')}</span> <span>{tt('grafik chiziladi', 'рисуется график')}</span></h1>
-      <div class="hero-r"><p class="lead">{tt('7–9-sinf funksiyalari to‘qqiz shahar bo‘ylab: har bir joyga bitta balandlik, har bir xatoga aniq yo‘l.', 'Функции 7–9 классов на пути через девять городов: каждому месту — одна высота, каждой ошибке — точный маршрут.')}</p>
+  return <section class={'hero on-blue ' + mode + (dark ? ' night' : '')}>
+    <div class="hero-c" ref={box} role="img" aria-label={tt('Tuyacha Iks o‘q bo‘ylab yuradi, laylak Igrek uning ustida uchadi. Orqasidagi har bir bino funksiyaning shu joydagi qiymatiga teng balandlikda', 'Верблюжонок Икс идёт по оси, аист Игрек летит над ним. Каждая башня за ними высотой в значение функции в этой точке')} />
+    <div class="wrap hero-t" ref={top}><h1><span>{tt('Iks yuradi,', 'Икс идёт,')}</span> <span>{tt('Igrek uchadi,', 'Игрек летит,')}</span> <span>{tt('grafik yasaladi', 'строится график')}</span></h1>
+      <div class="hero-r"><p class="lead"><R x={T_('Bu shaharda uy raqami $x$, uning balandligi esa $f(x)$. Boshqa funksiyani tanlang, butun shahar qaytadan quriladi.', 'В этом городе номер дома — это $x$, а его высота — $f(x)$. Выберите другую функцию, и весь город перестроится.')} /></p>
         <div class="row"><a class="btn saf big" href={href(went ? `shahar/${next.id}` : 'yol')}>{went ? tt('Yo‘lni davom ettirish', 'Продолжить путь') : tt('Yo‘lga chiqish', 'Отправиться в путь')}</a><a class="btn line big" href={href('ustoz')}>{tt('Ustoz uchun', 'Учителю')}</a></div></div></div>
-    {mode === 'flat' ? <img class="hero-p" src="./img/hero.webp" alt="" /> : null}
-    <div class="wrap hero-f" ref={low}><p>{tt('Funksiyani tanlang, Iksni sudrang', 'Выберите функцию, потяните Икса')}</p><div class="chips" role="group" aria-label={tt('Funksiya', 'Функция')}>{FS.map((f, i) => <button type="button" key={f.id} class={'chip' + (i === fi ? ' on' : '')} ref={i === fi ? seen : undefined} aria-pressed={i === fi} onClick={() => choose(i)}><Fx f={f.tex} /></button>)}</div>
-      <a class="hero-l" key={city.id} href={href(`shahar/${city.id}`)}>{t(city.n)}<Icon n="right" /></a></div>
+    {mode === 'flat' ? <img class="hero-p" src="./img/hero.webp" alt="" /> : <button type="button" class="wm-d" aria-pressed={dark} onClick={() => { setDark(!dark); api.current?.night(!dark) }}><Icon n={dark ? 'sun' : 'moon'} />{dark ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')}</button>}
+    <div class="wrap hero-f"><div class="hero-d" ref={low}><p>{tt('Funksiyani tanlang, Iksni sudrang', 'Выберите функцию, потяните Икса')}</p><div class="chips" role="group" aria-label={tt('Funksiya', 'Функция')}>{FS.map((f, i) => <button type="button" key={f.id} class={'chip' + (i === fi ? ' on' : '')} ref={i === fi ? seen : undefined} aria-pressed={i === fi} onClick={() => choose(i)}><Fx f={f.tex} /></button>)}</div>
+      <a class="hero-l" key={city.id} href={href(`shahar/${city.id}`)}>{t(city.n)}<Icon n="right" /></a></div></div>
   </section>
 }
 
 /** the same moment in four languages: words, table, formula, graph */
 function Four({ x, y, i }: { x: number; y: number; i: number }) {
   const f = FS[i], ok = isFinite(y), X = nf(x, 1), Y = nf(y, 1), near = f.tb.reduce((a, b) => Math.abs(b - x) < Math.abs(a - x) ? b : a)
-  return <section class="four"><div class="wrap"><h2>{tt('Bir lahza, to‘rt til', 'Один момент на четырёх языках')}</h2><div class="four-g">
-    <div><h3>{tt('So‘z', 'Слова')}</h3><p class="four-w">{ok ? <><b class="cx">{tt('Iks', 'Икс')}</b> {tt('turgan joy', 'стоит в точке')} <b class="cx tn">{X}</b>.<br /><b class="cy">{tt('Igrek', 'Игрек')}</b> {tt('uchgan balandlik', 'летит на высоте')} <b class="cy tn">{Y}</b>.</> : <>{tt('Manfiy sonning kvadrat ildizi yo‘q: bu joyda Igrek uchmaydi.', 'Корня из отрицательного числа нет: здесь Игрек не летает.')}</>}</p></div>
-    <div><h3>{tt('Jadval', 'Таблица')}</h3><div class="scrx"><table class="tbl"><tbody><tr><th><Fx f="x" /></th>{f.tb.map(q => <td key={q} class={q === near ? 'hl' : ''}>{nf(q)}</td>)}</tr><tr><th><Fx f="y" /></th>{f.tb.map(q => <td key={q} class={q === near ? 'hl' : ''}>{isFinite(f.f(q)) ? nf(f.f(q), 1) : '–'}</td>)}</tr></tbody></table></div></div>
-    <div><h3>{tt('Formula', 'Формула')}</h3><p class="four-f"><Fx f={f.tex} /></p><p class="four-s">{ok ? <Fx f={`f(${X}) = ${f.sub(X)} ${Math.abs(y * 10 - Math.round(y * 10)) < 1e-6 ? '=' : '\\approx'} ${Y}`} /> : <Fx f={`f(${X}) = \\emptyset`} />}</p></div>
-    <div><h3>{tt('Grafik', 'График')}</h3><Plot x={[-6.4, 6.4]} y={[-.9, 6.6]} mini maxH={170} step={[2, 2]} curves={[{ f: f.f, c: COL.anor }]} segs={ok ? [{ a: [x, 0], b: [x, y], c: COL.saf, dash: '4 4' }] : []} pts={ok ? [{ x, y, c: COL.main }] : []} label={tt('Grafik va Iks hozir turgan nuqta', 'График и точка, где сейчас Икс')} /></div>
+  return <section class="fl4 blue"><div class="wrap"><h2>{tt('Bir lahza, to‘rt til', 'Один момент на четырёх языках')}</h2><div class="fl4-g">
+    <div class="f4 f4-w"><h3>{tt('So‘z', 'Слова')}</h3><p>{ok ? <>{tt('Iks turgan joy', 'Икс стоит в точке')} <b class="cx tn">{X}</b> {tt('Igrek uchgan balandlik', 'Игрек летит на высоте')} <b class="cy tn">{Y}</b></> : <span class="f4-no">{tt('Manfiy sonning kvadrat ildizi yo‘q: bu joyda uy qurilmaydi.', 'Корня из отрицательного числа нет: в этой точке дом не построить.')}</span>}</p></div>
+    <div class="f4 f4-t"><h3>{tt('Jadval', 'Таблица')}</h3><table><tbody>{f.tb.map(q => <tr key={q} class={q === near ? 'hl' : ''}><th>{nf(q)}</th><td>{isFinite(f.f(q)) ? nf(f.f(q), 1) : '–'}</td></tr>)}</tbody></table></div>
+    <div class="f4 f4-f"><h3>{tt('Formula', 'Формула')}</h3><p class="f4-a"><Fx f={f.tex} /></p><p class="f4-b">{ok ? <Fx f={`f(${X}) = ${f.sub(X)} ${Math.abs(y * 10 - Math.round(y * 10)) < 1e-6 ? '=' : '\\approx'} ${Y}`} /> : <><Fx f={`f(${X})`} />: {tt('qiymat yo‘q', 'значения нет')}</>}</p></div>
+    <div class="f4 f4-g"><h3>{tt('Grafik', 'График')}</h3><div><Plot x={[-6.4, 6.4]} y={[-.9, 6.6]} mini maxH={210} step={[2, 2]} curves={[{ f: f.f, c: COL.main, w: 3.4 }]} segs={ok ? [{ a: [x, 0], b: [x, y], c: COL.saf, dash: '4 4' }] : []} pts={ok ? [{ x, y, c: COL.anor }] : []} label={tt('Grafik va Iks hozir turgan nuqta', 'График и точка, где сейчас Икс')} /></div></div>
   </div></div></section>
 }
 
@@ -72,25 +72,20 @@ function MiniPar() {
   const [a, set] = useState(1)
   return <div class="minipar"><Plot x={[-4, 4]} y={[-3, 3.6]} mini maxH={188} step={[1, 1]} numX={() => ''} numY={() => ''} curves={[{ f: x => x * x, c: COL.ghost, dash: '5 5', w: 1.8 }, { f: x => a * x * x, c: COL.anor }]} label="y = ax²" /><label><Fx f={FAM.quad.tex({ a: a || .0001, b: 0, c: 0 })} /><input type="range" min={-2} max={2} step={.1} value={a} style={`--at:${(a + 2) * 25}%;--pc:var(--pk)`} aria-label="a" onInput={e => set(+(e.target as HTMLInputElement).value)} /></label></div>
 }
-const MiniBars = () => <div class="minibars" aria-hidden="true">{([[tt('Tushuncha', 'Понятия'), 84, '#1f49b6'], [tt('Grafik', 'График'), 46, '#cb2840'], [tt('Model', 'Модель'), 70, '#00949c'], [tt('Tahlil', 'Анализ'), 58, '#c57d00']] as [string, number, string][]).map(([n, v, c]) => <div key={n}><span>{n}</span><i><b style={`width:${v}%;background:${c}`} /></i></div>)}<small>{tt('Namuna', 'Пример')}</small></div>
+const MiniBars = () => <div class="minibars" aria-hidden="true">{([[tt('Tushuncha', 'Понятия'), 84, '#2353f0'], [tt('Grafik', 'График'), 46, '#e4304f'], [tt('Model', 'Модель'), 70, '#00a3ab'], [tt('Tahlil', 'Анализ'), 58, '#cc8300']] as [string, number, string][]).map(([n, v, c]) => <div key={n}><span>{n}</span><i><b style={`width:${v}%;background:${c}`} /></i></div>)}<small>{tt('Namuna', 'Пример')}</small></div>
+
+/** what the class sees on the board and on the phones */
+const MiniQuiz = () => <div class="mq" aria-hidden="true"><div class="mq-b"><p><Fx f="y = 3x - 2" /><span>f(4) = ?</span></p><i class="q0"><b>▲</b>10</i><i class="q1"><b>◆</b>14</i><i class="q2"><b>●</b>12</i><i class="q3"><b>■</b>5</i></div><div class="mq-p"><i class="q0">▲</i><i class="q1">◆</i><i class="q2">●</i><i class="q3">■</i></div>{[tt('Tezkor Lola', 'Быстрая Лола'), tt('Kub Bek', 'Куб Бек'), tt('Parabola 9', 'Парабола 9')].map((n, i) => <span key={i} class={'mq-n n' + i}>{n}</span>)}</div>
 
 function Modules() {
   const M: [string, string, string, preact.JSX.Element, string][] = [
+    ['kviz', tt('Butun sinf uchun jonli viktorina', 'Живой квиз для всего класса'), tt('Ekranda QR-kod, telefonda taxallus va to‘rt rangli javob. Har savoldan keyin sinfda qaysi bog‘lanish uzilgani ko‘rinadi.', 'На экране QR-код, на телефоне ник и четыре цветных ответа. После каждого вопроса видно, какая связь порвалась в классе.'), <MiniQuiz />, 'm-q'],
     ['tezaurus', tt('Interaktiv tezaurus', 'Интерактивный тезаурус'), tt(`${C.length} tushuncha va ular orasidagi ${LINKS.length} bog‘lanish. Ta’rif, formula va grafikning bir xil qismi birga yonadi.`, `${C.length} понятий и ${LINKS.length} связей между ними. Одинаковые части определения, формулы и графика загораются вместе.`), <MiniMap />, 'm-t'],
     ['lab', tt('Dinamik vizualizator', 'Динамический визуализатор'), tt('O‘n to‘rtta simulyator: slayderni suring, grafik, jadval va formula bir vaqtda o‘zgaradi.', 'Четырнадцать симуляторов: двигаете ползунок, и график, таблица и формула меняются одновременно.'), <MiniPar />, 'm-v'],
-    ['masalalar', tt('Hayotiy masalalar', 'Жизненные задачи'), tt('Orol dengizi, taksi narxi, telefon zaryadi: PISA uslubidagi topshiriqlar va raqamli daftarlar.', 'Аральское море, цена такси, заряд телефона: задания в стиле PISA и цифровые тетради.'), <img src="./img/city_moynoq.webp" alt="" loading="lazy" width="300" height="300" />, 'm-p'],
+    ['masalalar', tt('Hayotiy masalalar', 'Жизненные задачи'), tt('Orol dengizi, taksi narxi, telefon zaryadi: PISA uslubidagi topshiriqlar va raqamli daftarlar.', 'Аральское море, цена такси, заряд телефона: задания в стиле PISA и цифровые тетради.'), <img src="./img/city_moynoq_s.webp" alt="" loading="lazy" width="720" height="405" />, 'm-p'],
     ['diagnostika', tt('Diagnostika', 'Диагностика'), tt('To‘rt mezon bo‘yicha test. Natija ballni ham, uzilgan bog‘lanishlarni ham ko‘rsatadi.', 'Тест по четырём критериям. Результат показывает и балл, и разорванные связи.'), <MiniBars />, 'm-d']
   ]
   return <section class="sec"><div class="wrap"><div class="mods">{M.map(([p, n, d, v, c]) => <article key={p} class={'mod ' + c}><div class="mod-v">{v}</div><div class="mod-t"><h2><a href={href(p)}>{n}</a></h2><p>{d}</p></div></article>)}</div></div></section>
-}
-
-/** cards are 254 px wide, every second one stands 86 px lower: the line goes through the centres of the plates */
-const ROAD = (() => { const X = (i: number) => 36 + 127 + 254 * i, Y = (i: number) => 133 + (i % 2 ? 86 : 0); let d = `M-90 ${Y(1)}C37 ${Y(1)} 37 ${Y(0)} ${X(0)} ${Y(0)}`; for (let i = 1; i < 9; i++) d += `C${X(i) - 127} ${Y(i - 1)} ${X(i) - 127} ${Y(i)} ${X(i)} ${Y(i)}`; return d })()
-function Road() {
-  const st = me.use()
-  return <section class="sec tint road"><div class="wrap"><h2>{tt('Funksiyalar Ipak yo‘li', 'Шёлковый путь функций')}</h2><p class="lead mt16">{tt('Har bir shahar bitta funksiyaga bag‘ishlangan. Besh qadamni bosib o‘tsangiz, lagan naqshi to‘liq ranglanadi.', 'Каждый город посвящён одной функции. Пройдите пять шагов, и узор на блюде раскрасится полностью.')}</p></div>
-    <div class="road-s" tabIndex={0} aria-label={tt('To‘qqiz shahar', 'Девять городов')}><svg class="road-l" viewBox="0 0 2360 340" aria-hidden="true"><path d={ROAD} /></svg>
-      {CITIES.map((c, i) => <a key={c.id} class={'road-c' + (i % 2 ? ' lo' : '')} href={href(`shahar/${c.id}`)}><Plate city={c} done={doneCount(c.id, st)} /><b>{t(c.n)}</b><Fx f={c.f} /><small>{tt(`${c.gr}-sinf`, `${c.gr} класс`)}</small></a>)}</div></section>
 }
 
 /* ---- an error is a torn link: the visitor can try it ---- */
@@ -103,12 +98,9 @@ function Torn() {
       <div class="torn-r" aria-live="polite">{s === null ? <Thread a={byId[link[0]].n} b={byId[link[1]].n} st="none" /> : <><Thread key={s} a={byId[link[0]].n} b={byId[link[1]].n} st={e ? 'bad' : 'ok'} />{e ? <><p><b><R x={e.n} />.</b> <R x={e.rule} /></p><a class="lnk" href={href(`xato/${e.id}`)}>{tt('Bog‘lanishni tiklash', 'Связать нить')}<Icon n="right" /></a></> : <p>{tt('Bog‘lanish mustahkam: vaqt o‘tyapti, masofa esa o‘zgarmayapti.', 'Связь прочная: время идёт, а расстояние не меняется.')}</p>}</>}</div></div></div></section>
 }
 
-function Film() {
-  const [on, set] = useState(false); const v = useRef<HTMLVideoElement>(null)
-  useEffect(() => { if (on) v.current?.play().catch(() => { /* the visitor will press play */ }) }, [on])
-  return <section class="sec blue film"><div class="wrap"><div class="row sp"><h2>{tt('Butun yo‘l 20 soniyada', 'Весь путь за 20 секунд')}</h2><p class="lead">{tt('To‘qqizta shahar, bitta uzluksiz grafik. Barcha modellar Blenderda yaratilgan.', 'Девять городов и один непрерывный график. Все модели созданы в Blender.')}</p></div>
-    <div class="film-b">{on ? <video ref={v} src="./video/yol.mp4" poster="./img/film.webp" controls playsInline loop muted /> : <button type="button" onClick={() => set(true)} aria-label={tt('Filmni ko‘rish', 'Смотреть фильм')}><img src="./img/film.webp" alt="" loading="lazy" width="1600" height="900" /><span class="film-p"><Icon n="play" s={42} /></span></button>}</div>
-    <div class="row g20 mt24"><button type="button" class="btn saf" onClick={() => stop(0)}>{tt('Platforma uch daqiqada', 'Платформа за три минуты')}<Icon n="right" /></button><p>{tt('O‘n bitta bekat, har birida qisqa izoh: dars, seminar va himoya uchun.', 'Одиннадцать остановок с короткими подписями: для урока, семинара и защиты.')}</p></div></div></section>
+/** the guided tour: for a lesson, a seminar and the defence */
+function TourBand() {
+  return <section class="tourb on-blue"><img src="./img/night_samarqand.webp" alt="" loading="lazy" width="1440" height="810" /><div class="wrap"><h2>{tt('Platforma uch daqiqada', 'Платформа за три минуты')}</h2><p class="lead">{tt('O‘n bitta bekat, har birida qisqa izoh: dars, seminar va himoya uchun.', 'Одиннадцать остановок с короткими подписями: для урока, семинара и защиты.')}</p><button type="button" class="btn lime big" onClick={() => stop(0)}><Icon n="play" />{tt('Ko‘rsatishni boshlash', 'Начать показ')}</button></div></section>
 }
 
 function ForTeacher() {
@@ -121,5 +113,5 @@ function ForTeacher() {
 
 export default function Home(_: { path: string[]; q: URLSearchParams }) {
   const [p, set] = useState({ x: -5, y: 5, i: 0 })
-  return <><Hero pos={(x, y, i) => set({ x, y, i })} /><Four {...p} /><Modules /><Road /><Torn /><Film /><ForTeacher /></>
+  return <><Hero pos={(x, y, i) => set({ x, y, i })} /><Four {...p} /><Modules /><Reel /><Torn /><TourBand /><ForTeacher /></>
 }

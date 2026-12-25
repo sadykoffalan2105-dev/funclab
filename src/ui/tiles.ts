@@ -1,5 +1,5 @@
 /** A handful of tiles flies up and falls down: stars, rhombs and petals from the patterns of the site. `host` is a dialog when one is open. */
-const COLS: [string, string][] = [['#1a3a9c', '#0b2270'], ['#12a0a6', '#0c7d85'], ['#f2ac2a', '#c57d00'], ['#cb2840', '#961a2c'], ['#ffffff', '#d5dcec'], ['#57dcd9', '#12a0a6']]
+const COLS: [string, string][] = [['#2353f0', '#0b2270'], ['#14b8c4', '#007f8a'], ['#ffc02e', '#cc8300'], ['#e4304f', '#a51a35'], ['#ffffff', '#d7dff1'], ['#57dcd9', '#14b8c4']]
 const star = (n: number, r: number) => { const p = new Path2D(); for (let i = 0; i < n * 2; i++) { const a = i / n * Math.PI, q = i % 2 ? r : 1; p[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q) } p.closePath(); return p }
 let shapes: Path2D[] | null = null
 const make = () => shapes ??= [star(8, .74), star(4, .44), new Path2D('M0-1L.6 0 0 1-.6 0Z'), new Path2D('M-1 0C-.4-.8.4-.8 1 0 .4.8-.4.8-1 0Z'), new Path2D('M-.8-.8H.8V.8H-.8Z')]

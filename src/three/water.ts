@@ -30,7 +30,7 @@ export async function mountWater(box: HTMLElement): Promise<WaterApi> {
 
   // the vessel in work, the water in it and the marks of every poured glass
   const pot = new Group(), stage = new Group(); stage.position.set(0, V0, VZ); stage.add(pot); st.scene.add(stage); let R = (_: number) => .5, H = (v: number) => v, cur = 0, goal = 0, shown = 0, grow = 1, bits: { dispose(): void }[] = [], marks: Mesh[] = []
-  const gold = keep(new MeshStandardMaterial({ color: '#f2ac2a', roughness: .3, emissive: '#f2ac2a', emissiveIntensity: .25 }))
+  const gold = keep(new MeshStandardMaterial({ color: '#ffc02e', roughness: .3, emissive: '#ffc02e', emissiveIntensity: .25 }))
   const uP = { value: 0 }, uR = { value: 1 }, skin = keep(new ShaderMaterial({ uniforms: { uT: st.U.uT, uP, uR }, transparent: true, vertexShader: 'varying vec2 vU; void main() { vU = uv * 2. - 1.; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `uniform float uT, uP, uR; varying vec2 vU;
 void main() { float d = length(vU), w = uP * sin(d * 30. * uR - uT * 13.) * exp(-2.6 * d) + .28 * sin(vU.x * 7. * uR + uT * 2.1) * sin(vU.y * 6. * uR - uT * 1.7); vec3 c = mix(vec3(.26, .77, .83), vec3(.80, .97, .98), clamp(.4 + .6 * w, 0., 1.)); c = mix(c, vec3(1.), smoothstep(.88, 1., d) * .45); gl_FragColor = vec4(c, .95); }` }))
   const top = order(new Mesh(keep(new CircleGeometry(1, 56)), skin), 3); top.rotation.x = -Math.PI / 2; const body = order(new Mesh(undefined, wet), 2)

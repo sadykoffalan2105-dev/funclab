@@ -1,5 +1,5 @@
-"""Relief map of Uzbekistan: height field and painted surface for build_world.py.
-usage: python make_world.py OUTLINE.json TEXDIR   (outline: Natural Earth 1:10m, public domain; the relief is schematic)"""
+"""Relief map of Uzbekistan: height field and painted surface for nx_world.py.
+usage: python make_world.py OUTLINE.json TEXDIR   (outline: Natural Earth 1:10m, public domain, or the ready ring in tex/world.json; the relief is schematic)"""
 import json, math, sys, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -10,8 +10,9 @@ X0, X1, Y0, Y1 = -10.0, 10.4, -6.8, 6.8; W = int(os.environ.get('W', 2560)); H =
 rng = np.random.default_rng(7)
 
 # true places and the places on the picture (moved a little, so that the models do not stand on each other)
-CITY = dict(toshkent=((69.24, 41.30), (69.2, 41.02)), margilon=((71.72, 40.47), (71.62, 40.62)), raboti=((65.15, 40.12), (65.05, 41.1)), urganch=((60.63, 41.55), (61.75, 42.1)), buxoro=((64.42, 39.77), (63.55, 40.0)),
-            xiva=((60.36, 41.38), (60.28, 41.15)), samarqand=((66.97, 39.65), (67.0, 40.0)), shahrisabz=((66.83, 39.06), (66.55, 38.72)), moynoq=((59.02, 43.77), (59.5, 43.55)))
+CITY = dict(toshkent=((69.24, 41.30), (68.929, 40.850)), andijon=((72.34, 40.78), (71.434, 40.717)), navoiy=((65.38, 40.10), (65.066, 41.070)), beruniy=((60.75, 41.69), (62.357, 42.517)), buxoro=((64.42, 39.77), (63.556, 39.983)),
+            xiva=((60.36, 41.38), (60.777, 41.630)), samarqand=((66.97, 39.65), (66.975, 39.950)), yangitosh=((69.56, 41.25), (70.048, 41.250)), moynoq=((59.02, 43.77), (59.516, 43.517)))
+BLOCK = dict(toshkent=.62, andijon=.66, navoiy=.58, beruniy=.62, buxoro=.66, xiva=.62, samarqand=.7, yangitosh=.56, moynoq=.62)          # half a side of the tile under a city
 RIVER = dict(
     amu=(.15, [(67.75, 37.12), (67.2, 37.2), (66.6, 37.33), (66.0, 37.38), (65.6, 37.6), (64.9, 38.2), (63.6, 39.1), (62.6, 40.0), (62.15, 40.5), (61.95, 41.0), (61.3, 41.42), (60.85, 41.75), (60.35, 42.15), (59.85, 42.45), (59.6, 42.85), (59.1, 43.2), (58.95, 43.6), (58.6, 43.95)]),
     syr=(.12, [(73.0, 40.85), (72.2, 40.93), (71.55, 40.88), (70.9, 40.72), (70.4, 40.45), (69.7, 40.28), (69.2, 40.25), (68.95, 40.5), (68.72, 40.85), (68.3, 41.15), (68.0, 41.4)]),
@@ -78,7 +79,7 @@ def smooth_ring(pts, step=.075, k=5):
 
 
 def main(src, tex):
-    ring = smooth_ring([P(*q) for q in json.load(open(src))[0]][:-1]); inside = fill(ring); rim = dist([ring], True, 2, .4)
+    D = json.load(open(src)); ring = [tuple(q) for q in D['ring']] if isinstance(D, dict) else smooth_ring([P(*q) for q in D[0]][:-1]); inside = fill(ring); rim = dist([ring], True, 2, .4)
     riv = {k: (w, [P(*q) for q in spline(L)]) for k, (w, L) in RIVER.items()}; lake = {k: [P(*q) for q in spline(L + L[:1], 6)] for k, L in LAKE.items()}; spot = {k: P(*b) for k, (a, b) in CITY.items()}
     n1, n2, n3 = noise(2.2, 4, 1), noise(.7, 4, 2), noise(.22, 3, 3); dr = dist([L for _, L in riv.values()]); dl = dist(list(lake.values()), True)
     # --- height
@@ -93,10 +94,10 @@ def main(src, tex):
     for x, y in spot.values(): d = np.hypot(XX - x, YY - y); k = 1 - sm(.72, 1.15, d); h = h * (1 - k) + .012 * k
     h = np.where(rim < .3, h * (.35 + .65 * sm(0, .3, rim)), h).astype('float32')
     # --- colour
-    col = hexc('EBC48A') + (n1[..., None] - .5) * hexc('2E2A20') * 1.4 + (n2[..., None] - .5) * 26; mix = lambda c, k, a: c + (a - c) * np.clip(k, 0, 1)[..., None]
+    col = hexc('F2DDB2') + (n1[..., None] - .5) * hexc('2E2A20') * 1.4 + (n2[..., None] - .5) * 26; mix = lambda c, k, a: c + (a - c) * np.clip(k, 0, 1)[..., None]
     col += (sm(.35, 1, dune) * 15 - sm(.4, 1, -dune) * 15)[..., None] * desert[..., None]
-    col = mix(col, ust * .95, hexc('E9D2AE') + (n2[..., None] - .5) * 30); edge = np.clip(np.gradient(ust, axis=1) ** 2 + np.gradient(ust, axis=0) ** 2, 0, None) ** .5; col = mix(col, np.minimum(1, edge * 26), hexc('C08A5C') + np.sin(h * 140)[..., None] * 18)
-    col = mix(col, sea * (1 - ust) * .92, hexc('F1E7D3') + (n2[..., None] - .5) * hexc('283430')[None, None] * 1.3)
+    col = mix(col, ust * .95, hexc('EAD9B6') + (n2[..., None] - .5) * 30); edge = np.clip(np.gradient(ust, axis=1) ** 2 + np.gradient(ust, axis=0) ** 2, 0, None) ** .5; col = mix(col, np.minimum(1, edge * 26), hexc('CFA173') + np.sin(h * 140)[..., None] * 18)
+    col = mix(col, sea * (1 - ust) * .92, hexc('F8EFDB') + (n2[..., None] - .5) * hexc('283430')[None, None] * 1.3)
     # oases: rivers with fields, valleys
     oa = np.exp(-(dr / (.42 + .34 * n2)) ** 2)
     for lon, lat, r in ((69.2, 41.0, .95), (71.4, 40.6, 1.15), (72.2, 40.7, .9), (70.8, 40.5, .7), (64.3, 39.8, .75), (66.9, 39.75, .62), (65.8, 38.85, .72), (66.8, 38.95, .5), (67.5, 37.8, .62), (60.6, 41.5, .62), (59.6, 42.7, .72), (59.2, 43.3, .5), (68.3, 40.5, .85), (67.9, 40.15, .5)): x, y = P(lon, lat); oa = np.maximum(oa, np.exp(-(np.hypot(XX - x, YY - y) / r / (.82 + .5 * n2)) ** 2 * 1.2))
@@ -105,32 +106,30 @@ def main(src, tex):
     for a in (-1, 0, 1):
         for b in (-1, 0, 1):
             u, v = (ix + a) & 255, (iy + b) & 255; d = np.maximum(np.abs(gx / c - (ix + a) - .5 - (J[u, v, 0] - .5) * .55), np.abs(gy / c - (iy + b) - .5 - (J[u, v, 1] - .5) * .55)); nr = d < best; sec = np.where(nr, best, np.minimum(sec, d)); idc = np.where(nr, J[u, v, 2], idc); best = np.where(nr, d, best)
-    up = lambda a, m=Image.BICUBIC: np.asarray(Image.fromarray(a.astype('float32'), 'F').resize((W, H), m)); fid = up(idc, Image.NEAREST); gap = up(sec - best); pal = np.stack([hexc(k) for k in ('7FBF63', '98CB6C', '5FA85A', 'B9D67A', '74B768', 'F4EFD8', '8CC56B', 'E9CC62', '6BB060', 'A6D17B')]); fld = pal[(fid * 9.99).astype(int)]
-    row = np.sin((XX * np.where(fid > .5, 1, .25) + YY * np.where(fid > .5, .25, 1)) * 150); fld = fld + row[..., None] * 6 + (n3[..., None] - .5) * 14; fld = mix(fld, 1 - sm(.03, .12, gap), hexc('4F9450')); col = mix(col, oa, fld); col = mix(col, (1 - np.abs(oa * 2 - 1)) * .55, hexc('A9A85A'))
+    up = lambda a, m=Image.BICUBIC: np.asarray(Image.fromarray(a.astype('float32'), 'F').resize((W, H), m)); fid = up(idc, Image.NEAREST); gap = up(sec - best); pal = np.stack([hexc(k) for k in ('7CCB6B', '9BDC78', '5BBB66', 'C5E78C', '6CC572', 'F6F3DE', '8BD377', 'F4D95F', '62BF6A', 'AEDF85')]); fld = pal[(fid * 9.99).astype(int)]
+    row = np.sin((XX * np.where(fid > .5, 1, .25) + YY * np.where(fid > .5, .25, 1)) * 150); fld = fld + row[..., None] * 6 + (n3[..., None] - .5) * 14; fld = mix(fld, 1 - sm(.03, .12, gap), hexc('4FAE62')); col = mix(col, oa, fld); col = mix(col, (1 - np.abs(oa * 2 - 1)) * .55, hexc('B5C26C'))
     # mountains: olive foot, rock, light ridges
-    g = np.gradient(h); lit = np.clip((g[1] * .7 + g[0] * .7) * PX * .55, -.5, .5); col = mix(col, sm(.12, .5, kind), hexc('A9A872') + (n3[..., None] - .5) * 30); col = mix(col, sm(.4, .85, kind), hexc('A6917A') + (n3[..., None] - .5) * 34); col = mix(col, sm(.33, .5, h) * sm(.4, .7, kind), hexc('EDEFF4')); col = col * (1 - lit[..., None] * .55)
+    g = np.gradient(h); lit = np.clip((g[1] * .7 + g[0] * .7) * PX * .55, -.5, .5); col = mix(col, sm(.12, .5, kind), hexc('A8BE7C') + (n3[..., None] - .5) * 30); col = mix(col, sm(.4, .85, kind), hexc('9DA6BE') + (n3[..., None] - .5) * 34); col = mix(col, sm(.33, .5, h) * sm(.4, .7, kind), hexc('FBFDFF')); col = col * (1 - lit[..., None] * .55)
     # water: a dark bank, a bright bed
     im = Image.new('L', (W * 2, H * 2)); d = ImageDraw.Draw(im)
     for w, L in riv.values():
         for i, (a, b) in enumerate(zip(L, L[1:])): r = w * PX * (.55 + .45 * min(1, (i + 6) / 40)); A, B = [tuple(2 * v for v in pix(q_)) for q_ in (a, b)]; d.line([A, B], 255, round(2 * r)); d.ellipse([B[0] - r, B[1] - r, B[0] + r, B[1] + r], 255)
     for L in lake.values(): d.polygon([tuple(2 * v for v in pix(q_)) for q_ in L], 255)
-    wet = np.asarray(im.resize((W, H), Image.LANCZOS), 'float32') / 255; bank = np.asarray(im.resize((W, H)).filter(ImageFilter.GaussianBlur(7)), 'float32') / 255; col = mix(col, np.clip(bank * 1.7, 0, 1) * .6, hexc('3E8C58')); col = mix(col, wet, hexc('23A9C6') + (n3[..., None] - .5) * 36)
+    wet = np.asarray(im.resize((W, H), Image.LANCZOS), 'float32') / 255; bank = np.asarray(im.resize((W, H)).filter(ImageFilter.GaussianBlur(7)), 'float32') / 255; col = mix(col, np.clip(bank * 1.7, 0, 1) * .6, hexc('58B87A')); col = mix(col, wet, hexc('1FB6E0') + (n3[..., None] - .5) * 36)
     # the shore of 1960, dashed
     im = Image.new('L', (W, H)); d = ImageDraw.Draw(im); L = [pix(P(*q_)) for q_ in spline(SHORE60, 14)]; acc = 0
     for a, b in zip(L, L[1:]):
         s = math.dist(a, b); on = (acc // 13) % 2 == 0; acc += s
         if on: d.line([a, b], 255, 4)
-    col = mix(col, np.asarray(im.filter(ImageFilter.GaussianBlur(.8)), 'float32') / 255 * (1 - ust) * .85, hexc('1D8FA8'))
-    # painted rim like on a plate: white glaze, a cobalt line with dots
-    col = mix(col, 1 - sm(.085, .1, rim), hexc('F8F4EA')); col = mix(col, sm(.028, .036, rim) * (1 - sm(.058, .066, rim)), hexc('1F49B6'))
-    cx, cy = pix(P(56.95, 43.75)); R = 1.02 * PX; k = 3; im = Image.new('RGBA', (int(R * 2 * k) + 8,) * 2); d = ImageDraw.Draw(im); c = im.size[0] / 2; pt = lambda r, t: (c + r * R * k * math.sin(t), c - r * R * k * math.cos(t)); blue, red, gold = (31, 73, 182, 235), (203, 40, 64, 240), (226, 160, 40, 240)
-    for r, w in ((.98, 5), (.9, 2), (.5, 3)): d.ellipse([c - r * R * k, c - r * R * k, c + r * R * k, c + r * R * k], outline=blue, width=w * k)
-    for i in range(72): t = i * math.pi / 36; d.line([pt(.9, t), pt(.98 if i % 6 else .84, t)], blue, k * (1 if i % 6 else 3))
-    for i in range(16): t = (i + .5) * math.pi / 8; q = pt(.7, t); d.ellipse([q[0] - 4 * k, q[1] - 4 * k, q[0] + 4 * k, q[1] + 4 * k], fill=gold)
-    for i in list(range(1, 8, 2)) + list(range(0, 8, 2)): t = i * math.pi / 4; L_ = .84 if i % 2 == 0 else .56; w = .15 if i % 2 == 0 else .11; [d.polygon([pt(L_, t), pt(w, t + s * math.pi / 4), (c, c)], fill=(red if i == 0 else blue) if s > 0 else (248, 244, 234, 245), outline=blue if i else red) for s in (1, -1)]
-    d.ellipse([c - .07 * R * k, c - .07 * R * k, c + .07 * R * k, c + .07 * R * k], fill=gold); im = im.resize((im.size[0] // k,) * 2, Image.LANCZOS); lay = Image.new('RGBA', (W, H)); lay.paste(im, (int(cx - im.size[0] / 2), int(cy - im.size[1] / 2))); la = np.asarray(lay, 'float32'); col = mix(col, la[..., 3] / 255 * .9, la[..., :3])
+    col = mix(col, np.asarray(im.filter(ImageFilter.GaussianBlur(.8)), 'float32') / 255 * (1 - ust) * .85, hexc('2353F0'))
+    # level lines, as on a modern map
+    q = h + .07 * (n1 - .5) + .02 * (n2 - .5); g = np.hypot(*np.gradient(q)) + 1e-6; u = q / .026; ln = np.clip(1.15 - np.abs(u - np.round(u)) * .026 / g / 1.25, 0, 1); col = mix(col, ln * .34 * (1 - wet) * (1 - oa * .8) * (1 - np.clip(kind * 1.4, 0, 1)), hexc('FFFFFF'))
+    # soft light ground around the tiles of the cities
+    for k, a in BLOCK.items(): x, y = spot[k]; d = np.hypot(np.maximum(np.abs(XX - x) - a + .3, 0), np.maximum(np.abs(YY - y) - a + .3, 0)) - .3; col = mix(col, (1 - sm(.02, .16, d)) * .8, hexc('E9F2D0' if k not in ('navoiy', 'moynoq') else 'F6E9CB'))
+    # a clean white rim
+    col = mix(col, 1 - sm(.045, .055, rim), hexc('FFFFFF'))
     out = Image.fromarray(np.clip(col, 0, 255).astype('uint8')); out.save(os.path.join(tex, 'world.png')); np.save(os.path.join(tex, 'world_h.npy'), h[::4, ::4])
-    json.dump(dict(box=[X0, X1, Y0, Y1], ring=[[round(v, 4) for v in q_] for q_ in ring], city={k: dict(at=[round(v, 3) for v in spot[k]], pin=[round(v, 3) for v in P(*a)], geo=list(a)) for k, (a, b) in CITY.items()}, river={k: dict(w=w, line=[[round(v, 4) for v in q_] for q_ in L]) for k, (w, L) in riv.items()}, lake={k: [[round(v, 4) for v in q_] for q_ in L] for k, L in lake.items()}, range=[dict(line=[[round(v, 4) for v in P(*q_)] for q_ in L], z=z, w=w, kind=t) for L, z, w, t in RANGE]), open(os.path.join(tex, 'world.json'), 'w'))
+    json.dump(dict(box=[X0, X1, Y0, Y1], ring=[[round(v, 4) for v in q_] for q_ in ring], city={k: dict(at=[round(v, 3) for v in spot[k]], pin=[round(v, 3) for v in P(*a)], geo=list(a), half=BLOCK[k]) for k, (a, b) in CITY.items()}, river={k: dict(w=w, line=[[round(v, 4) for v in q_] for q_ in L]) for k, (w, L) in riv.items()}, lake={k: [[round(v, 4) for v in q_] for q_ in L] for k, L in lake.items()}, range=[dict(line=[[round(v, 4) for v in P(*q_)] for q_ in L], z=z, w=w, kind=t) for L, z, w, t in RANGE]), open(os.path.join(tex, 'world.json'), 'w'))
     print('WORLD', out.size, 'ring', len(ring), 'height', round(float((h * inside).min()), 3), round(float((h * inside).max()), 3)); return out, inside, ring, spot
 
 

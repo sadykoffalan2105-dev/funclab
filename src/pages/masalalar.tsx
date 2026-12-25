@@ -11,11 +11,11 @@ import { unitPts, UnitView } from '../ui/unit'
 
 /** the graph of the situation is its picture; units without a ready plot get theirs here */
 const PIC: Record<string, { x: [number, number]; y: [number, number]; curves: Curve[]; pts?: { x: number; y: number; c?: string }[] }> = {
-  atlas: { x: [0, 5.6], y: [0, 220], curves: [{ f: x => 40 * x }], pts: [1, 2, 3, 5].map(x => ({ x, y: 40 * x })) },
-  karvon: { x: [0, 5], y: [0, 1400], curves: [{ f: x => 1200 - 300 * x, to: 4 }], pts: [0, 1, 2, 3, 4].map(x => ({ x, y: 1200 - 300 * x })) },
+  samokat: { x: [0, 34], y: [0, 28], curves: [{ f: x => .8 * x }, { f: x => .6 * x + 5, c: COL.anor }], pts: [{ x: 25, y: 20, c: '#ffc02e' }] },
+  robot: { x: [0, 5], y: [0, 1400], curves: [{ f: x => 1200 - 300 * x, to: 4 }], pts: [0, 1, 2, 3, 4].map(x => ({ x, y: 1200 - 300 * x })) },
   afrosiyob: { x: [0, 330], y: [0, 6], curves: [{ f: x => 344 / x, from: 60 }], pts: [{ x: 161, y: 344 / 161 }] },
   bekat: { x: [0, 14], y: [0, 26], curves: [{ f: x => Math.abs(x - 2) + Math.abs(x - 5) + Math.abs(x - 12), c: COL.main }], pts: [{ x: 5, y: 10 }] },
-  poliz: { x: [0, 20.4], y: [0, 235], curves: [{ f: x => x * (40 - 2 * x), to: 20 }], pts: [{ x: 10, y: 200 }] },
+  skeyt: { x: [0, 20.4], y: [0, 235], curves: [{ f: x => x * (40 - 2 * x), to: 20 }], pts: [{ x: 10, y: 200 }] },
   orol: { x: [1956, 2018], y: [0, 74], curves: [{ f: pl([[1960, 67.5], [1971, 60.2], [1976, 55.7], [1989, 39.7], [2009, 7.1], [2014, 7]]) }], pts: ([[1960, 67.5], [1971, 60.2], [1976, 55.7], [1989, 39.7], [2009, 7.1], [2014, 7]] as const).map(([x, y]) => ({ x, y })) }
 }
 function Thumb({ u }: { u: Unit }) {

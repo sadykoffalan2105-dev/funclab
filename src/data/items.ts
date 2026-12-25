@@ -6,7 +6,7 @@ import type { ErrId } from './errors'
 /** Bank of tasks. Every wrong option is tied to one error of the error map.
  *  Number sets 0-2 belong to the control variants A, B, C; sets 3-5 are used only for training. */
 export type Crit = 'c' | 'g' | 'm' | 'a'
-export type CityId = 'toshkent' | 'margilon' | 'raboti' | 'urganch' | 'buxoro' | 'xiva' | 'samarqand' | 'shahrisabz' | 'moynoq'
+export type CityId = 'toshkent' | 'andijon' | 'navoiy' | 'beruniy' | 'buxoro' | 'xiva' | 'samarqand' | 'yangitosh' | 'moynoq'
 export type Tab = [(string | number)[], (string | number)[]]
 export interface Opt { x?: T | string; table?: Tab; plot?: PlotProps; ok?: true; e?: ErrId }
 export interface Q { q: T; plot?: PlotProps; table?: Tab; opts: Opt[]; hint: T; why: T }
@@ -108,7 +108,7 @@ add<[number, number]>('T7', 'toshkent', 'g', [[3, -2], [-1, 4], [-4, 2], [2, -3]
   const r = rng(Math.abs(a * 31 + b * 7) + 3), pts = shuffle([[a, b], [b, a], [-a, -b], [a, -b]], r), nm = ['K', 'L', 'M', 'N'], w = (x: number, y: number) => nm[pts.findIndex(q => q[0] === x && q[1] === y)]
   return {
     q: L(`$(${n(a)}; ${n(b)})$ nuqta rasmda qaysi harf bilan belgilangan?`, `Какой буквой на рисунке обозначена точка $(${n(a)}; ${n(b)})$?`),
-    plot: { x: [-5, 5], y: [-5, 5], step: [1, 1], pts: pts.map((q, i) => ({ x: q[0], y: q[1], label: nm[i], c: '#1f49b6' })), maxH: 320, ratio: .8 },
+    plot: { x: [-5, 5], y: [-5, 5], step: [1, 1], pts: pts.map((q, i) => ({ x: q[0], y: q[1], label: nm[i], c: '#2353f0' })), maxH: 320, ratio: .8 },
     opts: [OK(w(a, b)), E(w(b, a), 'E7'), E(w(-a, -b), 'E14'), E(w(a, -b), 'E14')],
     hint: L('Birinchi son $Ox$ bo‘yicha, ikkinchisi $Oy$ bo‘yicha.', 'Первое число откладывают по $Ox$, второе — по $Oy$.'),
     why: L(`Avval $Ox$ bo‘yicha ${nf(a)} ga boramiz, keyin $Oy$ bo‘yicha ${nf(b)} ga. Bu ${w(a, b)} nuqta.`, `Сначала идём по $Ox$ к ${nf(a)}, затем по $Oy$ к ${nf(b)}. Это точка ${w(a, b)}.`)
@@ -130,39 +130,39 @@ add<[number, number]>('T9', 'toshkent', 'c', [[3, 7], [2, 9], [4, 1], [5, 8], [6
 }))
 
 /* ======================= MARG'ILON: y = kx ======================= */
-add<[number, number[]]>('M1', 'margilon', 'm', [[3, [2, 3, 5]], [4, [2, 3, 6]], [5, [2, 4, 7]], [6, [2, 3, 4]], [3, [4, 5, 8]], [7, [2, 3, 5]]], ([k, xs]) => ({
+add<[number, number[]]>('M1', 'andijon', 'm', [[3, [2, 3, 5]], [4, [2, 3, 6]], [5, [2, 4, 7]], [6, [2, 3, 4]], [3, [4, 5, 8]], [7, [2, 3, 5]]], ([k, xs]) => ({
   q: L('Jadval to‘g‘ri proporsionallikni beradi. Formulasi qaysi?', 'Таблица задаёт прямую пропорциональность. Какая у неё формула?'), table: [xs, xs.map(x => k * x)],
   opts: [OK(`$y = ${k}x$`), E(`$y = x + ${k}$`, 'E9'), E(`$y = \\frac{x}{${k}}$`, 'E7'), E(`$y = -${k}x$`, 'E14')],
   hint: L('Har bir ustunda $y : x$ ni hisoblang.', 'Вычислите $y : x$ в каждом столбце.'),
   why: L(`Har bir ustunda $y : x = ${k}$, demak $y = ${k}x$.`, `В каждом столбце $y : x = ${k}$, значит, $y = ${k}x$.`)
 }))
 
-add<[number[], number[], string[]]>('M2', 'margilon', 'a', [
-  [[40, 25, 10], [3, 6, 10], ['Atlas', 'Adras', 'Surp']], [[50, 20, 12], [2, 7, 9], ['Baxmal', 'Atlas', 'Chit']], [[45, 24, 9], [3, 7, 10], ['Shoyi', 'Adras', 'Bo‘z']],
-  [[60, 30, 15], [2, 5, 9], ['Baxmal', 'Shoyi', 'Surp']], [[36, 21, 8], [3, 7, 10], ['Atlas', 'Adras', 'Bo‘z']], [[55, 26, 14], [2, 6, 10], ['Shoyi', 'Atlas', 'Chit']]
+add<[number[], number[], string[]]>('M2', 'andijon', 'a', [
+  [[40, 25, 10], [3, 6, 10], ['RGB', 'Neon', 'Eko']], [[50, 20, 12], [2, 7, 9], ['Smart', 'RGB', 'Mini']], [[45, 24, 9], [3, 7, 10], ['Neon', 'Mini', 'Eko']],
+  [[60, 30, 15], [2, 5, 9], ['Smart', 'Neon', 'Eko']], [[36, 21, 8], [3, 7, 10], ['RGB', 'Mini', 'Eko']], [[55, 26, 14], [2, 6, 10], ['Neon', 'RGB', 'Mini']]
 ], ([k, m, nm]) => ({
-  q: L('Grafikda uch xil matoning narxi uzunligiga qarab ko‘rsatilgan (ming so‘m). Qaysi matoning 1 metri eng qimmat?', 'На графике показана стоимость трёх тканей в зависимости от длины (тыс. сумов). У какой ткани 1 метр самый дорогой?'),
-  plot: { x: [0, 11.5], y: [0, 190], ratio: .62, lx: 'm', ly: L('ming so‘m', 'тыс. сумов'), curves: k.map((q, i) => ({ f: x => q * x, to: m[i], c: ['#1f49b6', '#cb2840', '#00949c'][i] })), pts: k.map((q, i) => ({ x: m[i], y: q * m[i], c: ['#1f49b6', '#cb2840', '#00949c'][i], label: nm[i], dx: i === 2 ? -4 : 9, dy: i === 2 ? -12 : -8 })), maxH: 300 },
+  q: L('Grafikda uch xil LED lentaning narxi uzunligiga qarab ko‘rsatilgan (ming so‘m). Qaysi lentaning 1 metri eng qimmat?', 'На графике показана стоимость трёх светодиодных лент в зависимости от длины (тыс. сумов). У какой ленты 1 метр самый дорогой?'),
+  plot: { x: [0, 11.5], y: [0, 190], ratio: .62, lx: 'm', ly: L('ming so‘m', 'тыс. сумов'), curves: k.map((q, i) => ({ f: x => q * x, to: m[i], c: ['#2353f0', '#e4304f', '#00a3ab'][i] })), pts: k.map((q, i) => ({ x: m[i], y: q * m[i], c: ['#2353f0', '#e4304f', '#00a3ab'][i], label: nm[i], dx: i === 2 ? -4 : 9, dy: i === 2 ? -12 : -8 })), maxH: 300 },
   opts: [OK(nm[0]), E(L(`${nm[1]}: uning nuqtasi eng baland`, `${nm[1]}: её точка выше всех`), 'E6'), E(L(`${nm[2]}: uning chizig‘i eng uzun`, `${nm[2]}: её линия самая длинная`), 'E5'), E(L('Aniqlab bo‘lmaydi: formula yo‘q', 'Определить нельзя: нет формулы'), 'E1')],
   hint: L('1 metr narxini solishtiring: $x = 1$ da qaysi chiziq balandroq?', 'Сравните цену одного метра: какая линия выше при $x = 1$?'),
   why: L(`1 metr narxini chiziqning tikligi ko‘rsatadi. ${nm[0]} chizig‘i eng tik: metri ${k[0]} ming so‘m.`, `Цену метра показывает крутизна линии. У «${nm[0]}» линия самая крутая: ${k[0]} тыс. сумов за метр.`)
 }))
 
-add<number>('M3', 'margilon', 'g', [-2, -3, -4, -2, -3, -1.5], k => ({
+add<number>('M3', 'andijon', 'g', [-2, -3, -4, -2, -3, -1.5], k => ({
   q: L(`Qaysi rasmda $y = ${n(k)}x$ grafigi?`, `На каком рисунке график $y = ${n(k)}x$?`),
   opts: [{ plot: mini(x => k * x), ok: true }, { plot: mini(x => -k * x), e: 'E14' }, { plot: mini(x => x + k), e: 'E9' }, { plot: mini(x => x / k), e: 'E7' }],
   hint: L('$x = 1$ qo‘ying: grafik qaysi nuqtadan o‘tishi kerak?', 'Подставьте $x = 1$: через какую точку должен пройти график?'),
   why: L(`Grafik $(0; 0)$ va $(1; ${n(k)})$ nuqtalardan o‘tadi. $k < 0$, demak chiziq pastga tushadi.`, `График проходит через $(0; 0)$ и $(1; ${n(k)})$. Так как $k < 0$, прямая опускается.`)
 }))
 
-add<[number, number]>('M4', 'margilon', 'a', [[4, 3], [5, 2], [3, 4], [6, 3], [2, 5], [7, 2]], ([k, t]) => ({
+add<[number, number]>('M4', 'andijon', 'a', [[4, 3], [5, 2], [3, 4], [6, 3], [2, 5], [7, 2]], ([k, t]) => ({
   q: L(`$y = ${k}x$. $x$ ni ${t} marta orttirdik. $y$ qanday o‘zgaradi?`, `$y = ${k}x$. Значение $x$ увеличили в ${t} ${t > 4 ? 'раз' : 'раза'}. Как изменится $y$?`),
   opts: [OK(L(`${t} marta ortadi`, `увеличится в ${t} ${t > 4 ? 'раз' : 'раза'}`)), E(L(`${t} ga ortadi`, `увеличится на ${t}`), 'E9'), E(L('O‘zgarmaydi: $k$ o‘sha-o‘sha', 'Не изменится: $k$ то же самое'), 'E6'), E(L('Aytib bo‘lmaydi: $x$ ning qiymati berilmagan', 'Сказать нельзя: значение $x$ не дано'), 'E1')],
   hint: L(`$x = 2$ va $x = ${2 * t}$ uchun $y$ ni hisoblab solishtiring.`, `Вычислите $y$ при $x = 2$ и $x = ${2 * t}$ и сравните.`),
   why: L(`$${k} \\cdot (${t}x) = ${t} \\cdot (${k}x)$. To‘g‘ri proporsionallikda ikkala miqdor bir xil marta ortadi.`, `$${k} \\cdot (${t}x) = ${t} \\cdot (${k}x)$. При прямой пропорциональности обе величины растут в одинаковое число раз.`)
 }))
 
-add<number>('M5', 'margilon', 'c', [4, 5, 3, 6, 2, 7], a => ({
+add<number>('M5', 'andijon', 'c', [4, 5, 3, 6, 2, 7], a => ({
   q: L('Qaysi formula **to‘g‘ri proporsionallikni** beradi?', 'Какая формула задаёт **прямую пропорциональность**?'),
   opts: [OK(`$y = \\frac{x}{${a}}$`), E(`$y = x + ${a}$`, 'E9'), E(`$y = \\frac{${a}}{x}$`, 'E11'), E(`$y = ${a}x + 1$`, 'E10')],
   hint: L('$y = kx$ ko‘rinishini qidiring. $k$ kasr ham bo‘lishi mumkin.', 'Ищите вид $y = kx$. Число $k$ может быть и дробным.'),
@@ -170,37 +170,37 @@ add<number>('M5', 'margilon', 'c', [4, 5, 3, 6, 2, 7], a => ({
 }))
 
 /* ======================= RABOTI MALIK: y = kx + b ======================= */
-add<[number, number]>('R1', 'raboti', 'g', [[2, -3], [3, -2], [2, -4], [1, -3], [3, -4], [2, -1]], ([k, b]) => ({
+add<[number, number]>('R1', 'navoiy', 'g', [[2, -3], [3, -2], [2, -4], [1, -3], [3, -4], [2, -1]], ([k, b]) => ({
   q: L(`Qaysi rasmda $y = ${ln(k, b)}$ grafigi?`, `На каком рисунке график $y = ${ln(k, b)}$?`),
   opts: [{ plot: mini(x => k * x + b), ok: true }, { plot: mini(x => b * x + k), e: 'E9' }, { plot: mini(x => k * x - b), e: 'E14' }, { plot: mini(x => -k * x + b), e: 'E14' }],
   hint: L('Avval $x = 0$ da $y$ ni toping, keyin $x = 1$ da.', 'Сначала найдите $y$ при $x = 0$, затем при $x = 1$.'),
   why: L(`Grafik $(0; ${n(b)})$ va $(1; ${n(k + b)})$ nuqtalardan o‘tadi: $b = ${n(b)}$ boshlanish, $k = ${k}$ qadam.`, `График проходит через $(0; ${n(b)})$ и $(1; ${n(k + b)})$: $b = ${n(b)}$ задаёт начало, $k = ${k}$ задаёт шаг.`)
 }))
 
-add<[number, number]>('R2', 'raboti', 'm', [[20, 5], [30, 4], [15, 6], [25, 5], [12, 4], [40, 6]], ([b, k]) => ({
-  q: L(`Karvon Buxorodan ${b} km uzoqda tunadi. Ertalab u yana soatiga ${k} km tezlikda uzoqlasha boshladi. $t$ soatdan keyin Buxorogacha masofa $s$ qancha?`, `Караван ночевал в ${b} км от Бухары. Утром он продолжил удаляться со скоростью ${k} км/ч. Каким будет расстояние $s$ до Бухары через $t$ часов?`),
+add<[number, number]>('R2', 'navoiy', 'm', [[20, 5], [30, 4], [15, 6], [25, 5], [12, 4], [40, 6]], ([b, k]) => ({
+  q: L(`Tadqiqot roveri tunni bazadan ${b} km uzoqda o‘tkazdi. Ertalab u yana soatiga ${k} km tezlikda uzoqlasha boshladi. $t$ soatdan keyin bazagacha masofa $s$ qancha?`, `Исследовательский ровер ночевал в ${b} км от базы. Утром он продолжил удаляться со скоростью ${k} км/ч. Каким будет расстояние $s$ до базы через $t$ часов?`),
   opts: [OK(`$s = ${k}t + ${b}$`), E(`$s = ${b}t + ${k}$`, 'E9'), E(`$s = ${b} - ${k}t$`, 'E14'), E(`$s = ${b + k}t$`, 'E10')],
   hint: L('$t = 0$ da masofa qancha? Har soatda qancha qo‘shiladi?', 'Каково расстояние при $t = 0$? Сколько добавляется каждый час?'),
   why: L(`Boshida ${b} km, har soatda ${k} km qo‘shiladi: $s = ${k}t + ${b}$. $t = 0$ da $s = ${b}$, $t = 1$ da $s = ${b + k}$.`, `В начале ${b} км, каждый час добавляется ${k} км: $s = ${k}t + ${b}$. При $t = 0$ $s = ${b}$, при $t = 1$ $s = ${b + k}$.`)
 }))
 
-add<[number, number, number, number, number]>('R3', 'raboti', 'g', [[3, 5, 12, 8, 20], [2, 5, 10, 8, 22], [4, 6, 16, 9, 25], [2, 4, 8, 7, 20], [3, 6, 15, 8, 23], [4, 7, 14, 9, 20]], ([a, b, h, e, top]) => ({
-  q: L(`Grafikda karvon bosib o‘tgan yo‘l $s$ (km) vaqt $t$ (soat) ga qarab ko‘rsatilgan. $t = ${a}$ dan $t = ${b}$ gacha nima bo‘ldi?`, `График показывает путь каравана $s$ (км) в зависимости от времени $t$ (ч). Что происходило с $t = ${a}$ до $t = ${b}$?`),
+add<[number, number, number, number, number]>('R3', 'navoiy', 'g', [[3, 5, 12, 8, 20], [2, 5, 10, 8, 22], [4, 6, 16, 9, 25], [2, 4, 8, 7, 20], [3, 6, 15, 8, 23], [4, 7, 14, 9, 20]], ([a, b, h, e, top]) => ({
+  q: L(`Grafikda rover bosib o‘tgan yo‘l $s$ (km) vaqt $t$ (soat) ga qarab ko‘rsatilgan. $t = ${a}$ dan $t = ${b}$ gacha nima bo‘ldi?`, `График показывает путь ровера $s$ (км) в зависимости от времени $t$ (ч). Что происходило с $t = ${a}$ до $t = ${b}$?`),
   plot: { x: [0, 10], y: [0, 28], ratio: .55, curves: [{ f: pl([[0, 0], [a, h], [b, h], [e, top]]) }], lx: 't', ly: 's', step: [1, 4], maxH: 290 },
-  opts: [OK(L('Karvon to‘xtab turdi', 'Караван стоял на месте')), E(L('Karvon tekis yo‘lda yurdi', 'Караван шёл по ровной дороге'), 'E5'), E(L('Karvon o‘zgarmas tezlikda yurdi', 'Караван шёл с постоянной скоростью'), 'E6'), E(L(`Karvon bir zumda ${b - a} km yurib qo‘ydi`, `Караван мгновенно прошёл ${b - a} км`), 'E7')],
+  opts: [OK(L('Rover to‘xtab turdi', 'Ровер стоял на месте')), E(L('Rover tekis yo‘lda yurdi', 'Ровер ехал по ровной дороге'), 'E5'), E(L('Rover o‘zgarmas tezlikda yurdi', 'Ровер ехал с постоянной скоростью'), 'E6'), E(L(`Rover bir zumda ${b - a} km yurib qo‘ydi`, `Ровер мгновенно проехал ${b - a} км`), 'E7')],
   hint: L('Shu oraliqda qaysi miqdor o‘zgardi, qaysi biri o‘zgarmadi?', 'Какая величина на этом участке менялась, а какая нет?'),
-  why: L(`Vaqt ${b - a} soat o‘tdi, yo‘l esa ${h} km bo‘lib qolaverdi. Demak, karvon yurmagan.`, `Прошло ${b - a} ч, а путь остался равен ${h} км. Значит, караван не двигался.`)
+  why: L(`Vaqt ${b - a} soat o‘tdi, yo‘l esa ${h} km bo‘lib qolaverdi. Demak, rover yurmagan.`, `Прошло ${b - a} ч, а путь остался равен ${h} км. Значит, ровер не двигался.`)
 }))
 
-add<[number, number, number, number]>('R4', 'raboti', 'a', [[12, 2, 0, 5], [15, 1, 3, 4], [10, 3, 0, 6], [14, 2, 2, 5], [16, 1, 0, 5], [11, 2, 1, 6]], ([b1, k1, b2, k2]) => ({
-  q: L('Ikki karvonning yo‘li grafikda berilgan. $t = 1$ soatda qaysi karvon **tezroq** yuryapti?', 'На графике показан путь двух караванов. Какой караван в момент $t = 1$ ч идёт **быстрее**?'),
-  plot: { x: [0, 6.5], y: [0, 30], ratio: .58, lx: 't', ly: 's', step: [1, 5], maxH: 300, curves: [{ f: x => k1 * x + b1, c: '#c57d00', to: 6 }, { f: x => k2 * x + b2, to: 4.6 }], pts: [{ x: 6, y: k1 * 6 + b1, c: '#c57d00', label: 'I', dx: -4, dy: -12 }, { x: 4.6, y: k2 * 4.6 + b2, c: '#1f49b6', label: 'II', dx: 9, dy: 0 }], segs: [{ a: [1, 0], b: [1, 30], dash: '5 5' }] },
+add<[number, number, number, number]>('R4', 'navoiy', 'a', [[12, 2, 0, 5], [15, 1, 3, 4], [10, 3, 0, 6], [14, 2, 2, 5], [16, 1, 0, 5], [11, 2, 1, 6]], ([b1, k1, b2, k2]) => ({
+  q: L('Ikki roverning yo‘li grafikda berilgan. $t = 1$ soatda qaysi rover **tezroq** yuryapti?', 'На графике показан путь двух роверов. Какой ровер в момент $t = 1$ ч едет **быстрее**?'),
+  plot: { x: [0, 6.5], y: [0, 30], ratio: .58, lx: 't', ly: 's', step: [1, 5], maxH: 300, curves: [{ f: x => k1 * x + b1, c: '#cc8300', to: 6 }, { f: x => k2 * x + b2, to: 4.6 }], pts: [{ x: 6, y: k1 * 6 + b1, c: '#cc8300', label: 'I', dx: -4, dy: -12 }, { x: 4.6, y: k2 * 4.6 + b2, c: '#2353f0', label: 'II', dx: 9, dy: 0 }], segs: [{ a: [1, 0], b: [1, 30], dash: '5 5' }] },
   opts: [OK(L('II: uning chizig‘i tikroq', 'II: его линия круче')), E(L('I: uning nuqtasi balandroq', 'I: его точка выше'), 'E6'), E(L('I: uning chizig‘i uzunroq', 'I: его линия длиннее'), 'E5'), E(L('Aniqlab bo‘lmaydi: formula berilmagan', 'Определить нельзя: формулы не даны'), 'E1')],
-  hint: L('Bir soatda har bir karvon necha km yuradi?', 'Сколько километров проходит каждый караван за один час?'),
-  why: L(`Tezlik — bu tiklik: I karvon soatiga ${k1} km, II karvon ${k2} km yuradi. Balandroq nuqta faqat «uzoqroqda» degani.`, `Скорость — это крутизна: караван I проходит ${k1} км за час, караван II — ${k2} км. Более высокая точка означает только «дальше».`)
+  hint: L('Bir soatda har bir rover necha km yuradi?', 'Сколько километров проезжает каждый ровер за один час?'),
+  why: L(`Tezlik — bu tiklik: I rover soatiga ${k1} km, II rover ${k2} km yuradi. Balandroq nuqta faqat «uzoqroqda» degani.`, `Скорость — это крутизна: ровер I проезжает ${k1} км за час, ровер II — ${k2} км. Более высокая точка означает только «дальше».`)
 }))
 
-add<[number, number]>('R5', 'raboti', 'c', [[2000, 5000], [2500, 6000], [3000, 8000], [1800, 4000], [2200, 7000], [2800, 9000]], ([k, b]) => ({
+add<[number, number]>('R5', 'navoiy', 'c', [[2000, 5000], [2500, 6000], [3000, 8000], [1800, 4000], [2200, 7000], [2800, 9000]], ([k, b]) => ({
   q: L(`Taksi narxi $y = ${k}x + ${b}$ (so‘m), $x$ bosib o‘tilgan yo‘l (km). ${nf(b)} soni nimani bildiradi?`, `Стоимость такси $y = ${k}x + ${b}$ (сумов), $x$ — это путь в километрах. Что означает число ${nf(b)}?`),
   opts: [OK(L('Mashina yurmasidan oldingi to‘lovni', 'Плату до начала движения')), E(L('1 km yo‘l narxini', 'Цену одного километра'), 'E9'), E(L('Yo‘l uzunligini', 'Длину пути'), 'E7'), E(L('Chegirmani: u narxdan ayiriladi', 'Скидку: она вычитается из цены'), 'E14')],
   hint: L('$x = 0$ qo‘ying.', 'Подставьте $x = 0$.'),
@@ -208,7 +208,7 @@ add<[number, number]>('R5', 'raboti', 'c', [[2000, 5000], [2500, 6000], [3000, 8
 }))
 
 const spd = (d: number): F => x => 6 + d * Math.cos((x - 5) * Math.PI / 5) * -1
-add<[number, T]>('R6', 'raboti', 'a', [
+add<[number, T]>('R6', 'navoiy', 'a', [
   [3.4, L('Velosipedchi bir xil kuch bilan tepalikka chiqdi va narigi tomondan tushdi.', 'Велосипедист, прилагая одинаковое усилие, поднялся на холм и спустился с другой стороны.')], [3, L('Chanachi tepalikka piyoda sekinlashib chiqdi, keyin chanada tushdi.', 'Мальчик с санками поднимался на горку всё медленнее, затем съехал вниз.')], [3.8, L('Yuk mashinasi dovonga ko‘tarilib, keyin vodiyga tushdi.', 'Грузовик поднялся на перевал, затем спустился в долину.')],
   [3.2, L('Poyezd ko‘prikka ko‘tarilib, keyin pastga tushdi.', 'Поезд въехал на подъём моста и затем спустился.')], [3.6, L('Samokatchi do‘nglikdan oshib o‘tdi.', 'Самокатчик переехал через пригорок.')], [3, L('Aravakash qirga chiqib, narigi tomonga tushdi.', 'Повозка поднялась на холм и спустилась по другую сторону.')]
 ], ([d, s]) => {
@@ -221,14 +221,14 @@ add<[number, T]>('R6', 'raboti', 'a', [
   }
 })
 
-add<[number, number]>('R7', 'raboti', 'm', [[20, 4], [24, 3], [18, 2], [30, 5], [21, 3], [16, 2]], ([b, k]) => ({
+add<[number, number]>('R7', 'navoiy', 'm', [[20, 4], [24, 3], [18, 2], [30, 5], [21, 3], [16, 2]], ([b, k]) => ({
   q: L(`Balandligi ${b} sm sham har soatda ${k} sm yonib kamayadi. $t$ soatdan keyingi balandlik $h$ formulasi qaysi?`, `Свеча высотой ${b} см каждый час сгорает на ${k} см. Какая формула задаёт её высоту $h$ через $t$ часов?`),
   opts: [OK(`$h = ${b} - ${k}t$`), E(`$h = ${b} + ${k}t$`, 'E14'), E(`$h = ${k} - ${b}t$`, 'E9'), E(`$h = ${b - k}t$`, 'E10')],
   hint: L('Boshlang‘ich balandlik qancha? Bir soatdan keyin-chi?', 'Какова высота в начале? А через час?'),
   why: L(`$t = 0$ da ${b} sm, har soatda ${k} sm kamayadi: $h = ${b} - ${k}t$.`, `При $t = 0$ высота ${b} см, каждый час уменьшается на ${k} см: $h = ${b} - ${k}t$.`)
 }))
 
-add<[number, number]>('R8', 'raboti', 'a', [[-1, 3], [-2, 2], [-1, 2], [-.5, 2], [-2, 4], [-1, 4]], ([k, b]) => ({
+add<[number, number]>('R8', 'navoiy', 'a', [[-1, 3], [-2, 2], [-1, 2], [-.5, 2], [-2, 4], [-1, 4]], ([k, b]) => ({
   q: L('Rasmda $y = kx + b$ grafigi. $k$ va $b$ ning ishoralari qanday?', 'На рисунке изображён график $y = kx + b$. Какие знаки у $k$ и $b$?'),
   plot: { x: [-5, 5], y: [-4, 5], curves: [{ f: x => k * x + b }], step: [1, 1], numX: () => '', numY: () => '', maxH: 280 },
   opts: [OK('$k < 0$, $b > 0$'), E('$k > 0$, $b < 0$', 'E9'), E('$k > 0$, $b > 0$', 'E14'), E('$k < 0$, $b < 0$', 'E14')],
@@ -237,42 +237,42 @@ add<[number, number]>('R8', 'raboti', 'a', [[-1, 3], [-2, 2], [-1, 2], [-.5, 2],
 }))
 
 /* ======================= URGANCH: y = k / x ======================= */
-add<number>('U1', 'urganch', 'g', [6, 4, 8, 5, 3, 10], k => ({
+add<number>('U1', 'beruniy', 'g', [6, 4, 8, 5, 3, 10], k => ({
   q: L(`Qaysi rasmda $y = \\frac{${k}}{x}$ grafigi?`, `На каком рисунке график $y = \\frac{${k}}{x}$?`),
   opts: [{ plot: mini(x => x === 0 ? NaN : k / x, 7), ok: true }, { plot: mini(x => -x + 4, 7), e: 'E11' }, { plot: mini(x => x < -1.2 ? NaN : k * 1.1 / (x + 1.6) - .9, 7), e: 'E11' }, { plot: mini(x => x === 0 ? NaN : -k / x, 7), e: 'E14' }],
   hint: L('$x = 0$ da nima bo‘ladi? $x = -1$ da-chi?', 'Что происходит при $x = 0$? А при $x = -1$?'),
   why: L(`Nolga bo‘lish mumkin emas, shuning uchun grafik $Oy$ ni kesmaydi va ikki tarmoqqa ajraladi. $${k} > 0$, demak ular I va III choraklarda.`, `На ноль делить нельзя, поэтому график не пересекает $Oy$ и распадается на две ветви. Так как $${k} > 0$, они в I и III четвертях.`)
 }))
 
-add<[number, number]>('U2', 'urganch', 'm', [[6, 10], [4, 15], [8, 9], [5, 12], [3, 20], [9, 8]], ([m, d]) => ({
+add<[number, number]>('U2', 'beruniy', 'm', [[6, 10], [4, 15], [8, 9], [5, 12], [3, 20], [9, 8]], ([m, d]) => ({
   q: L(`Devorni ${m} usta ${d} kunda tiklaydi. Ustalar bir xil tezlikda ishlaydi. $n$ usta necha kunda ($d$) tiklaydi?`, `${m} мастеров восстанавливают стену за ${d} дней. Все работают одинаково. За сколько дней $d$ справятся $n$ мастеров?`.replace('4 мастеров восстанавливают', '4 мастера восстанавливают').replace('3 мастеров восстанавливают', '3 мастера восстанавливают')),
   opts: [OK(`$d = \\frac{${m * d}}{n}$`), E(`$d = \\frac{${d}}{${m}}n$`, 'E10'), E(`$d = ${m + d} - n$`, 'E11'), E(`$d = \\frac{n}{${m * d}}$`, 'E7')],
   hint: L(`Butun ish necha «usta-kun»? $${m} \\cdot ${d}$.`, `Сколько всего «мастеро-дней» в работе? $${m} \\cdot ${d}$.`),
   why: L(`Ish hajmi $${m} \\cdot ${d} = ${m * d}$ usta-kun o‘zgarmaydi, demak $n \\cdot d = ${m * d}$.`, `Объём работы $${m} \\cdot ${d} = ${m * d}$ человеко-дней не меняется, значит, $n \\cdot d = ${m * d}$.`)
 }))
 
-add<number>('U3', 'urganch', 'c', [6, 5, 9, 4, 12, 7], k => ({
+add<number>('U3', 'beruniy', 'c', [6, 5, 9, 4, 12, 7], k => ({
   q: L(`$y = \\frac{${k}}{x}$ funksiyaning **aniqlanish sohasi** qaysi?`, `Какова **область определения** функции $y = \\frac{${k}}{x}$?`),
   opts: [OK(L('$x \\ne 0$ bo‘lgan barcha sonlar', 'все числа, кроме $x = 0$')), E(L('$y \\ne 0$ bo‘lgan barcha sonlar', 'все числа, кроме $y = 0$'), 'E13'), E(L('barcha sonlar', 'все числа'), 'E11'), E(L('faqat $x > 0$', 'только $x > 0$'), 'E11')],
   hint: L('Qaysi $x$ ni qo‘yib bo‘lmaydi?', 'Какое значение $x$ подставить нельзя?'),
   why: L(`Aniqlanish sohasi $x$ haqida. Faqat $x = 0$ mumkin emas; manfiy $x$ lar mumkin: $y(-1) = -${k}$.`, `Область определения говорит об $x$. Нельзя только $x = 0$; отрицательные $x$ можно: $y(-1) = -${k}$.`)
 }))
 
-add<[number, number]>('U4', 'urganch', 'a', [[240, 2], [180, 3], [320, 4], [300, 2], [360, 3], [400, 4]], ([s, t]) => ({
+add<[number, number]>('U4', 'beruniy', 'a', [[240, 2], [180, 3], [320, 4], [300, 2], [360, 3], [400, 4]], ([s, t]) => ({
   q: L(`Yo‘l ${s} km. Tezlikni ${t} marta oshirsak, yo‘lga ketadigan vaqt qanday o‘zgaradi?`, `Путь ${s} км. Как изменится время в пути, если скорость увеличить в ${t} раза?`),
   opts: [OK(L(`${t} marta kamayadi`, `уменьшится в ${t} раза`)), E(L(`${t} marta ortadi`, `увеличится в ${t} раза`), 'E10'), E(L(`${t} soatga kamayadi`, `уменьшится на ${t} часа`), 'E10'), E(L('O‘zgarmaydi: yo‘l o‘sha-o‘sha', 'Не изменится: путь тот же'), 'E6')],
   hint: L('$t = \\frac{s}{v}$. $v = 40$ va undan katta tezlik uchun hisoblab ko‘ring.', '$t = \\frac{s}{v}$. Посчитайте для $v = 40$ и для большей скорости.'),
   why: L(`$t = \\frac{${s}}{v}$: maxraj ${t} marta ortsa, kasr ${t} marta kamayadi.`, `$t = \\frac{${s}}{v}$: если знаменатель увеличить в ${t} раза, дробь уменьшится в ${t} раза.`)
 }))
 
-add<[number, number]>('U5', 'urganch', 'g', [[12, 3], [18, 3], [20, 4], [10, 2], [24, 4], [30, 5]], ([k, a]) => ({
+add<[number, number]>('U5', 'beruniy', 'g', [[12, 3], [18, 3], [20, 4], [10, 2], [24, 4], [30, 5]], ([k, a]) => ({
   q: L(`Qaysi nuqta $y = \\frac{${k}}{x}$ grafigida yotadi?`, `Какая точка лежит на графике $y = \\frac{${k}}{x}$?`),
   opts: [OK(`$(-${a}; -${k / a})$`), E(`$(-${a}; ${k / a})$`, 'E14'), E(`$(${a}; ${k * a})$`, 'E10'), E(`$(0; ${k})$`, 'E11')],
   hint: L(`Giperbolada $x \\cdot y = ${k}$. Har bir nuqta uchun tekshiring.`, `На гиперболе $x \\cdot y = ${k}$. Проверьте каждую точку.`),
   why: L(`$(-${a}) \\cdot (-${k / a}) = ${k}$. Qolgan nuqtalarda ko‘paytma ${k} ga teng emas.`, `$(-${a}) \\cdot (-${k / a}) = ${k}$. У остальных точек произведение не равно ${k}.`)
 }))
 
-add<[number, number[]]>('U6', 'urganch', 'm', [[12, [1, 2, 3, 6]], [24, [2, 3, 4, 6]], [20, [1, 2, 4, 5]], [18, [1, 2, 3, 9]], [30, [1, 2, 5, 6]], [16, [1, 2, 4, 8]]], ([k, xs]) => {
+add<[number, number[]]>('U6', 'beruniy', 'm', [[12, [1, 2, 3, 6]], [24, [2, 3, 4, 6]], [20, [1, 2, 4, 5]], [18, [1, 2, 3, 9]], [30, [1, 2, 5, 6]], [16, [1, 2, 4, 8]]], ([k, xs]) => {
   const a = (k / xs[1] - k / xs[0]) / (xs[1] - xs[0]), b = k / xs[0] - a * xs[0]
   return {
     q: L('Jadvalga mos formulani toping.', 'Подберите формулу к таблице.'), table: [xs, xs.map(x => k / x)],
@@ -332,7 +332,7 @@ add<number>('X1', 'xiva', 'c', [2, 3, 5, 4, 1, 6], m => ({
 add<[number, number]>('X2', 'xiva', 'm', [[25, 4], [16, 4], [9, 9], [36, 4], [4, 9], [49, 4]], ([h, t]) => {
   const d = 3.57 * Math.sqrt(h), q = Math.sqrt(t)
   return {
-    q: L(`Balandligi $h$ metr minoradan ufqqacha masofa $d \\approx 3{,}57\\sqrt{h}$ km. ${h} m balandlikdan ${n(d)} km ko‘rinadi. Balandlik ${t} marta ortib ${h * t} m bo‘lsa-chi?`, `С минарета высотой $h$ метров горизонт виден на расстоянии $d \\approx 3{,}57\\sqrt{h}$ км. С высоты ${h} м видно на ${n(d)} км. А с высоты ${h * t} м, которая больше в ${t} ${t > 4 ? 'раз' : 'раза'}?`),
+    q: L(`$h$ metr balandlikdagi kuzatuv maydonchasidan ufqqacha masofa $d \\approx 3{,}57\\sqrt{h}$ km. ${h} m balandlikdan ${n(d)} km ko‘rinadi. Balandlik ${t} marta ortib ${h * t} m bo‘lsa-chi?`, `Со смотровой площадки на высоте $h$ метров горизонт виден на расстоянии $d \\approx 3{,}57\\sqrt{h}$ км. С высоты ${h} м видно на ${n(d)} км. А с высоты ${h * t} м, которая больше в ${t} ${t > 4 ? 'раз' : 'раза'}?`),
     opts: [OK(`$${n(d * q)}$ km`), E(`$${n(d * t)}$ km`, 'E10'), E(`$${n(d * t * t)}$ km`, 'E7'), E(`$${n(d + h * t - h)}$ km`, 'E9')].map(o => ({ ...o, x: { uz: o.x as string, ru: (o.x as string).replace('km', 'км') } })),
     hint: L(`$\\sqrt{${t}h} = \\sqrt{${t}} \\cdot \\sqrt{h}$.`, `$\\sqrt{${t}h} = \\sqrt{${t}} \\cdot \\sqrt{h}$.`),
     why: L(`$\\sqrt{${t}} = ${q}$, demak masofa ${q} marta ortadi: $${n(d)} \\cdot ${q} = ${n(d * q)}$ km.`, `$\\sqrt{${t}} = ${q}$, поэтому расстояние вырастет в ${q} раза: $${n(d)} \\cdot ${q} = ${n(d * q)}$ км.`)
@@ -385,7 +385,7 @@ add<number>('S3', 'samarqand', 'm', [4, 6, 8, 10, 12, 14], b => ({
 }))
 
 add<number>('S4', 'samarqand', 'a', [3, 4, 5, 3, 6, 4], t => ({
-  q: L(`Kvadrat gilamning tomoni ${t} marta uzaytirildi. Yuzi necha marta ortadi?`, `Сторону квадратного ковра увеличили в ${t} ${t > 4 ? 'раз' : 'раза'}. Во сколько раз увеличится площадь?`),
+  q: L(`Kvadrat mediaekranning tomoni ${t} marta uzaytirildi. Yuzi necha marta ortadi?`, `Сторону квадратного медиаэкрана увеличили в ${t} ${t > 4 ? 'раз' : 'раза'}. Во сколько раз увеличится площадь?`),
   opts: [OK(L(`${t * t} marta`, `в ${t * t} раз`.replace('4 раз', '4 раза'))), E(L(`${t} marta`, `в ${t} ${t > 4 ? 'раз' : 'раза'}`), 'E10'), E(L(`${2 * t} marta`, `в ${2 * t} раз`), 'E10'), E(L(`$\\sqrt{${t}}$ marta`, `в $\\sqrt{${t}}$ раз`), 'E7')],
   hint: L(`Tomoni 1 m va ${t} m bo‘lgan kvadratlarni chizib solishtiring.`, `Нарисуйте и сравните квадраты со стороной 1 м и ${t} м.`),
   why: L(`$S = x^2$: $(${t}x)^2 = ${t * t}x^2$. Kattasiga kichik kvadratdan ${t * t} tasi sig‘adi.`, `$S = x^2$: $(${t}x)^2 = ${t * t}x^2$. В большой квадрат помещается ${t * t} маленьких.`)
@@ -410,8 +410,8 @@ add<number>('S6', 'samarqand', 'c', [1, 3, 2, 4, 5, 6], c => ({
 }))
 
 add<number>('S7', 'samarqand', 'm', [40, 60, 80, 20, 100, 48], p => ({
-  q: L(`Dehqon ${p} m to‘r bilan to‘g‘ri to‘rtburchak polizni o‘raydi. Bir tomoni $x$ metr. Yuzi $S$ qanday ifodalanadi?`, `Фермер огораживает прямоугольную бахчу сеткой длиной ${p} м. Одна сторона $x$ метров. Как выражается площадь $S$?`),
-  opts: [OK(`$S = x(${p / 2} - x)$`), E(L(`$S = ${(p / 4) ** 2}$: to‘r uzunligi bir xil, yuzi ham bir xil`, `$S = ${(p / 4) ** 2}$: длина сетки одна, и площадь одна`), 'E10'), E(`$S = x(${p / 2} + x)$`, 'E14'), E(`$S = ${p / 2}x$`, 'E10')],
+  q: L(`To‘g‘ri to‘rtburchak maydoncha uzunligi ${p} m panjara bilan o‘raladi. Bir tomoni $x$ metr. Yuzi $S$ qanday ifodalanadi?`, `Прямоугольную площадку огораживают забором длиной ${p} м. Одна сторона $x$ метров. Как выражается площадь $S$?`),
+  opts: [OK(`$S = x(${p / 2} - x)$`), E(L(`$S = ${(p / 4) ** 2}$: panjara uzunligi bir xil, yuzi ham bir xil`, `$S = ${(p / 4) ** 2}$: длина забора одна, и площадь одна`), 'E10'), E(`$S = x(${p / 2} + x)$`, 'E14'), E(`$S = ${p / 2}x$`, 'E10')],
   hint: L(`Ikki qo‘shni tomon yig‘indisi ${p / 2} m. Ikkinchi tomon nechaga teng?`, `Сумма двух соседних сторон ${p / 2} м. Чему равна вторая сторона?`),
   why: L(`Ikkinchi tomon $${p / 2} - x$, yuzi $S = x(${p / 2} - x)$. $x$ o‘zgarsa, yuza ham o‘zgaradi, eng kattasi $x = ${p / 4}$ da.`, `Вторая сторона $${p / 2} - x$, площадь $S = x(${p / 2} - x)$. При изменении $x$ площадь меняется, наибольшая при $x = ${p / 4}$.`)
 }))
@@ -424,14 +424,14 @@ add<[number, number]>('S8', 'samarqand', 'm', [[1, 0], [2, 0], [3, 0], [4, 0], [
 }))
 
 /* ======================= SHAHRISABZ: y = x^3 ======================= */
-add<number>('H1', 'shahrisabz', 'a', [2, 3, 2, 3, 2, 4], t => ({
+add<number>('H1', 'yangitosh', 'a', [2, 3, 2, 3, 2, 4], t => ({
   q: L(`Mozaika kubining qirrasi ${t} marta kattalashtirildi. Hajmi necha marta ortadi?`, `Ребро мозаичного куба увеличили в ${t} раза. Во сколько раз увеличится объём?`),
   opts: [OK(L(`${t ** 3} marta`, `в ${t ** 3} раз`.replace('64 раз', '64 раза'))), E(L(`${t} marta`, `в ${t} раза`), 'E10'), E(L(`${3 * t} marta`, `в ${3 * t} раз`), 'E10'), E(L(`${t} ga ortadi`, `увеличится на ${t}`), 'E9')],
   hint: L('Katta kubga nechta kichik kub sig‘ishini sanang.', 'Сосчитайте, сколько маленьких кубов помещается в большой.'),
   why: L(`$V = x^3$: $(${t}x)^3 = ${t ** 3}x^3$. Uch o‘lcham ham ${t} marta ortadi.`, `$V = x^3$: $(${t}x)^3 = ${t ** 3}x^3$. В ${t} раза растёт каждое из трёх измерений.`)
 }))
 
-add<number>('H2', 'shahrisabz', 'g', [1, 2, .5, 1, 2, .5], a => {
+add<number>('H2', 'yangitosh', 'g', [1, 2, .5, 1, 2, .5], a => {
   const c = a === 1 ? '' : n(a)
   return {
     q: L(`Qaysi rasmda $y = ${c}x^3$ grafigi?`, `На каком рисунке график $y = ${c}x^3$?`),
@@ -441,14 +441,14 @@ add<number>('H2', 'shahrisabz', 'g', [1, 2, .5, 1, 2, .5], a => {
   }
 })
 
-add<number>('H3', 'shahrisabz', 'c', [2, 3, 4, 5, 10, 1], a => ({
+add<number>('H3', 'yangitosh', 'c', [2, 3, 4, 5, 10, 1], a => ({
   q: L(`$y = x^3$. Qaysi $x$ da $y = -${a ** 3}$ bo‘ladi?`, `$y = x^3$. При каком $x$ значение $y = -${a ** 3}$?`),
   opts: [OK(`$x = -${a}$`), E(`$x = ${a}$`, 'E14'), E(L('Bunday $x$ yo‘q', 'Такого $x$ нет'), 'E13'), E(`$x = -${nf(a ** 3 / 3).replace('−', '')}$`, 'E10')],
   hint: L(`$(-${a}) \\cdot (-${a}) \\cdot (-${a})$ ni hisoblang.`, `Вычислите $(-${a}) \\cdot (-${a}) \\cdot (-${a})$.`),
   why: L(`$(-${a})^3 = -${a ** 3}$. Kub funksiya barcha qiymatlarni, manfiylarini ham qabul qiladi.`, `$(-${a})^3 = -${a ** 3}$. Кубическая функция принимает все значения, в том числе отрицательные.`)
 }))
 
-add<number>('H4', 'shahrisabz', 'm', [2.5, 1.5, 3, 2, 1.2, 4], d => ({
+add<number>('H4', 'yangitosh', 'm', [2.5, 1.5, 3, 2, 1.2, 4], d => ({
   q: L(`1 sm³ mozaika koshinining massasi ${nf(d)} g. Qirrasi $x$ sm bo‘lgan yaxlit kubning massasi $m$ qaysi formula bilan topiladi?`, `Масса 1 см³ мозаичной керамики равна ${nf(d)} г. По какой формуле находят массу $m$ сплошного куба с ребром $x$ см?`),
   opts: [OK(`$m = ${n(d)}x^3$`), E(`$m = ${n(3 * d)}x$`, 'E10'), E(`$m = x^3 + ${n(d)}$`, 'E9'), E(`$x = ${n(d)}m^3$`, 'E7')],
   hint: L('Avval kub hajmini toping, keyin 1 sm³ massasiga ko‘paytiring.', 'Сначала найдите объём куба, затем умножьте на массу 1 см³.'),
@@ -489,7 +489,7 @@ add<number>('O3', 'moynoq', 'c', [0, 1, 2, 3, 4, 5], v => ({
 const ARAL: [number, number][] = [[1960, 67.5], [1971, 60.2], [1976, 55.7], [1989, 39.7], [2009, 7.1], [2014, 7]]
 add<number>('O4', 'moynoq', 'g', [0, 1, 2, 3, 4, 5], v => ({
   q: [L('Grafikda Orol dengizining maydoni (ming km²). Maydon qaysi davrda eng tez kamaygan?', 'На графике показана площадь Аральского моря (тыс. км²). В какой период она уменьшалась быстрее всего?'), L('Orol dengizi maydoni grafigi berilgan (ming km²). Dengiz qaysi yillarda eng tez qurigan?', 'Дан график площади Аральского моря (тыс. км²). В какие годы море высыхало быстрее всего?')][v % 2],
-  plot: { x: [1957, 2018], y: [0, 76], ratio: .56, lx: '', ly: '', step: [10, 20], numX: x => String(x), curves: [{ f: pl(ARAL) }], pts: ARAL.map(([x, y]) => ({ x, y, c: '#1f49b6' })), maxH: 300 },
+  plot: { x: [1957, 2018], y: [0, 76], ratio: .56, lx: '', ly: '', step: [10, 20], numX: x => String(x), curves: [{ f: pl(ARAL) }], pts: ARAL.map(([x, y]) => ({ x, y, c: '#2353f0' })), maxH: 300 },
   opts: [OK('1989–2009'), E(L('1960–1971: maydon eng katta bo‘lgan', '1960–1971: площадь была самой большой'), 'E6'), E(L('2009–2014: maydon eng kichik bo‘lgan', '2009–2014: площадь была самой маленькой'), 'E6'), E(L('Aniqlab bo‘lmaydi: formula yo‘q', 'Определить нельзя: нет формулы'), 'E1')],
   hint: L('Qaysi bo‘lakda chiziq eng tik tushadi?', 'На каком участке линия падает круче всего?'),
   why: L('1989–2009-yillarda maydon 20 yilda 32,6 ming km² ga kamaydi: yiliga 1,6 ming km². Bu eng tik bo‘lak.', 'В 1989–2009 годах площадь за 20 лет уменьшилась на 32,6 тыс. км²: по 1,6 тыс. км² в год. Это самый крутой участок.')
@@ -507,8 +507,8 @@ export const TESTS: Record<Grade, string[]> = {
 }
 /** gate of each city: one task per criterion */
 export const GATE: Record<CityId, string[]> = {
-  toshkent: ['T1', 'T4', 'T6', 'T8'], margilon: ['M5', 'M3', 'M1', 'M2'], raboti: ['R5', 'R1', 'R2', 'R4'], urganch: ['U3', 'U1', 'U2', 'U4'], buxoro: ['B1', 'B2', 'B4', 'B5'],
-  xiva: ['X1', 'X3', 'X2', 'X4'], samarqand: ['S2', 'S5', 'S7', 'S4'], shahrisabz: ['H3', 'H2', 'H4', 'H1'], moynoq: ['O3', 'O4', 'O1', 'O2']
+  toshkent: ['T1', 'T4', 'T6', 'T8'], andijon: ['M5', 'M3', 'M1', 'M2'], navoiy: ['R5', 'R1', 'R2', 'R4'], beruniy: ['U3', 'U1', 'U2', 'U4'], buxoro: ['B1', 'B2', 'B4', 'B5'],
+  xiva: ['X1', 'X3', 'X2', 'X4'], samarqand: ['S2', 'S5', 'S7', 'S4'], yangitosh: ['H3', 'H2', 'H4', 'H1'], moynoq: ['O3', 'O4', 'O1', 'O2']
 }
 /** open tasks "explain why": checked by the teacher, 0-2 points */
 export const OPEN: Record<Grade, { q: T; key: T }[]> = {

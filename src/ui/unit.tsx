@@ -6,7 +6,7 @@ import { me } from '../state'
 import { Icon, Say } from './kit'
 import { Plot } from './plot'
 import { LET, Tbl } from './quiz'
-import { Bekat, Poliz } from './widgets'
+import { Bekat, Skeyt } from './widgets'
 
 /** 2 points for a right answer at once, 1 for a partly right one or for the second attempt */
 function Task({ q, n, got, give }: { q: PQ; n: number; got: number | null; give: (p: number) => void }) {
@@ -35,7 +35,7 @@ export function UnitView({ id, onDone }: { id: string; onDone?: () => void }) {
   const u = unitById[id], st = me.use(), v = st.unit[id], p = unitPts(u, v), [k, again] = useState(0), good = p.n === u.qs.length && p.got * 2 >= p.all
   useEffect(() => { if (good) onDone?.() }, [good])
   const give = (i: number) => (pt: number) => me.set(x => { const a = (x.unit[id] ?? u.qs.map(() => null)).slice(); a[i] = u.qs[i].k === 'open' ? pt : Math.max(a[i] ?? 0, pt); return { ...x, unit: { ...x.unit, [id]: a } } })
-  return <div class="unit"><div class="unit-s"><div class="unit-st"><p class="unit-l"><R x={u.lead} /></p>{u.table ? <div class="mt16"><Tbl x={u.table} n={u.tn ? [t(u.tn[0]), t(u.tn[1])] : undefined} /></div> : null}{u.plot ? <div class="mt16"><Plot {...u.plot} /></div> : null}{u.live ? <div class="mt16">{u.live === 'bekat' ? <Bekat /> : <Poliz />}</div> : null}{u.note ? <p class="note mt16"><R x={u.note} /></p> : null}</div></div>
+  return <div class="unit"><div class="unit-s"><div class="unit-st"><p class="unit-l"><R x={u.lead} /></p>{u.table ? <div class="mt16"><Tbl x={u.table} n={u.tn ? [t(u.tn[0]), t(u.tn[1])] : undefined} /></div> : null}{u.plot ? <div class="mt16"><Plot {...u.plot} /></div> : null}{u.live ? <div class="mt16">{u.live === 'bekat' ? <Bekat /> : <Skeyt />}</div> : null}{u.note ? <p class="note mt16"><R x={u.note} /></p> : null}</div></div>
     <div><ol class="pqs" key={k}>{u.qs.map((q, i) => <Task key={i} q={q} n={i + 1} got={v?.[i] ?? null} give={give(i)} />)}</ol>
       <div class="unit-e"><b>{tt(`${p.got} / ${p.all} ball`, `${p.got} из ${p.all} баллов`)}</b>{p.n ? <button class="btn sm line" onClick={() => { me.set(x => { const c = { ...x.unit }; delete c[id]; return { ...x, unit: c } }); again(k + 1); window.scrollTo({ top: 0, behavior: 'smooth' }) }}><Icon n="redo" s={18} />{tt('Qaytadan yechish', 'Решить заново')}</button> : <span class="muted sm">{tt('To‘g‘ri javob — 2 ball, ikkinchi urinishda — 1 ball.', 'За верный ответ — 2 балла, со второй попытки — 1 балл.')}</span>}</div></div></div>
 }

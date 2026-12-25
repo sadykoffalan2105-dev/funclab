@@ -10,3 +10,5 @@ export const AUTHOR = {
 export const SITE = 'https://sadykoffalan2105-dev.github.io/funclab/'
 /** levels of mastery, percent */
 export const LEVELS = { high: 80, mid: 50 }
+/** Open message servers of the live quiz. One that answers is enough; the messages are encrypted. A school may put the address of its own server here. */
+export const LIVE = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker-cn.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt']

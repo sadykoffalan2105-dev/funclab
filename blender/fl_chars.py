@@ -7,7 +7,7 @@ from mathutils.bvhtree import BVHTree
 from fl_lib import *
 from fl_more import paint, V_, lin
 
-PAL.update(fur='F4E3BF', fur2='FCF4E1', honey='DDA35C', honey2='F2CB8B', cocoa='8B5A35', cocoa2='B98252', blush='F2A88F', plume='FFFFFF', plume2='D5E0F3', coal='1D2233', coal2='3A4260', beakA='E8512F', beakB='F58A4B')
+PAL.update(fur='F4E3BF', fur2='FCF4E1', honey='DDA35C', honey2='F2CB8B', cocoa='8B5A35', cocoa2='B98252', blush='F2A88F', plume='FFFFFF', plume2='D5E0F3', coal='1D2233', coal2='3A4260', beakA='E8512F', beakB='F58A4B', sport='2353F0', lime='C5F04A', coral='FF5A47', sunny='FFC42E', ink='14224F', lens='7FE3FF')
 
 
 # ------------------------------------------------------------------ rig helpers
@@ -88,6 +88,11 @@ def blob(r, loc, c, scale=(1, 1, 1), sub=2, rot=None, c2=None, m=None): return p
 
 
 # ------------------------------------------------------------------ Iks
+def puck(p, ax, r, h, m, c, seg=20):
+    """a flat round thing on the axis ax"""
+    o = lathe('pk', [(0, 0), (r * .9, 0), (r, h * .3), (r, h * .7), (r * .88, h), (0, h)], m, seg, smooth=50); o.data.transform(Matrix.Translation(p) @ Vector(ax).normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4()); return paint(o, c)
+
+
 def iks(parent=None, name='Iks'):
     root = empty(name, (0, 0, 0), parent); m = FUR(); S = Skin(); B = {}
     B['root'] = ((0, 0, 0), (0, 0, .25), None, False); B['body'] = ((0, 0, .86), (0, 0, 1.16), 'root', False); B['hips'] = ((-.02, 0, 1.0), (-.42, 0, 1.0), 'body', True); B['chest'] = ((.0, 0, 1.0), (.4, 0, 1.03), 'body', True)
@@ -137,18 +142,22 @@ def iks(parent=None, name='Iks'):
     S.add(paint(tube('smile', [(1.05 + .186 * cos(a), .172 * sin(a), 1.566 + .1 * abs(sin(a)) ** 2.1) for a in [radians(-74 + 148 * i / 16) for i in range(17)]], [.004] + [.0105] * 15 + [.004], GLOSS(), 6), 'cocoa'), 'head')
     # tail
     S.add(tint(tube('tail', [(-.6, 0, 1.12), (-.68, 0, 1.0), (-.73, 0, .86), (-.76, 0, .74)], [.05, .037, .03, .03], FUR(), 8), lambda v: fur), lambda v: {'tail2': sm(1.0, .84, v.z), 'tail1': 1 - sm(1.0, .84, v.z)}); [S.add(tuft((-.755, 0, .77), (cos(a) * .45, sin(a) * .45, -1), .2, .045, (0, 0, .0), 'honey', 'honey2'), 'tail2') for a in [2 * pi * k / 5 for k in range(5)]]
-    # rug between the humps with a border, saddle bags
-    ik = mat('anor', .72, 'ikat'); sf = 'saffron'; mid = {'chest': .5, 'hips': .5}
+    # a sports pad between the humps and two hard travel bags
+    mid = {'chest': .5, 'hips': .5}
 
-    def wrap(x0, x1, a0, k, up, mt, uv): V, F, UV = [], [], []; n = 22; [(V.append((x0 + (x1 - x0) * j / k, .378 * up * sin(radians(-a0 + 2 * a0 * i / n)), .985 + .345 * up * cos(radians(a0 - 2 * a0 * i / n)) + .02)), UV.append((j / k * uv[0], i / n * uv[1]))) for j in range(k + 1) for i in range(n + 1)]; [F.append((j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i)) for j in range(k) for i in range(n)]; o = mesh_obj('wrap', V, F, mt, UV, 60); o.modifiers.new('s', 'SOLIDIFY').thickness = .024; return o
-    S.add(wrap(-.165, .125, 112, 5, 1.085, ik, (.9, 1.6)), mid); [S.add(paint(bake_xform(wrap(x, x + .026, 114, 1, 1.098, FUR(), (1, 1))), sf), mid) for x in (-.182, .118)]
+    def wrap(x0, x1, a0, k, up): V, F = [], []; n = 22; [V.append((x0 + (x1 - x0) * j / k, .378 * up * sin(radians(-a0 + 2 * a0 * i / n)), .985 + .345 * up * cos(radians(a0 - 2 * a0 * i / n)) + .02)) for j in range(k + 1) for i in range(n + 1)]; [F.append((j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i)) for j in range(k) for i in range(n)]; o = mesh_obj('wrap', V, F, FUR(), None, 60); o.modifiers.new('s', 'SOLIDIFY').thickness = .024; return bake_xform(o)
+    S.add(paint(wrap(-.16, .12, 106, 5, 1.08), 'sport'), mid); [S.add(paint(wrap(x, x + .034, 107, 1, 1.095), 'lime'), mid) for x in (-.188, .116)]
     for s in (-1, 1):
-        for q in range(6): x = -.155 + .054 * q; a = radians(112); y, z = s * .378 * 1.085 * sin(a), 1.0 + .345 * 1.085 * cos(a); S.add(paint(capsule('ts', (x, y, z), (x, y * 1.01, z - .085), .011, .021, FUR(), None, 7), sf if q % 2 else 'turq'), mid)
-        bg = box('bag', (.26, .085, .2), ik, (-.02, s * .435, .985), .035, None, (radians(s * 6), 0, 0), 2.4, 2); S.add(bg, mid); S.add(paint(box('flap', (.272, .1, .05), FUR(), (-.02, s * .432, 1.075), .02, None, (radians(s * 6), 0, 0)), 'cobalt'), mid); S.add(blob(.02, (-.02, s * .487, 1.055), 'gold', m=GLOSS()), mid)
-    # collar with beads and a bell that swings
-    co = lathe('col', spline([(.205, -.05), (.24, -.03), (.246, .03), (.21, .055)], 3), GLOSS(), 26, loc=(.6, 0, 1.175)); co.rotation_euler = (0, radians(40), 0); S.add(paint(bake_xform(co), 'turq'), 'neck1')
-    for q in range(10): a = 2 * pi * q / 10; v = Matrix.Rotation(radians(40), 3, 'Y') @ Vector((.248 * cos(a), .248 * sin(a), 0)); S.add(blob(.029, Vector((.6, 0, 1.175)) + v, sf if q % 2 else 'anor', sub=1, m=GLOSS()), 'neck1')
-    S.add(paint(lathe('bell', [(.0, .06), (.02, .06), (.034, .04), (.045, .0), (.062, -.03), (.056, -.034), (0, -.02)], GLOSS(), 14, loc=(.83, 0, 1.0)), 'gold'), 'bell'); S.add(blob(.018, (.83, 0, .962), 'cocoa', sub=1, m=GLOSS()), 'bell')
+        R_ = (radians(s * 6), 0, 0); S.add(paint(box('bag', (.31, .125, .24), GLOSS(), (-.02, s * .452, .95), .05, None, R_), 'white'), mid); S.add(paint(box('lid', (.322, .137, .075), GLOSS(), (-.02, s * .448, 1.06), .03, None, R_), 'sport'), mid)
+        S.add(paint(box('ln', (.27, .012, .02), FUR(), (-.02, s * .517, .925), .004, None, R_), 'lime'), mid); S.add(paint(box('ln', (.2, .012, .02), FUR(), (-.055, s * .52, .885), .004, None, R_), 'coral'), mid); S.add(paint(box('cl', (.055, .03, .05), GLOSS(), (-.02, s * .518, 1.02), .01, None, R_), 'coral'), mid)
+    # headphones around the neck and a tag with the letter x that swings
+    T_n = Matrix.Translation((.6, 0, 1.175)) @ Matrix.Rotation(radians(40), 4, 'Y')
+    hp = tube('hp', [tuple(T_n @ Vector((.247 * cos(radians(q)), .247 * sin(radians(q)), 0))) for q in range(52, 309, 16)], .024, GLOSS(), 9); S.add(paint(hp, 'ink'), 'neck1')
+    for s in (-1, 1):
+        q = radians(s * 38); p = Vector((.255 * cos(q), .255 * sin(q), 0)); ax = Vector((.25 * cos(q), .25 * sin(q), 1)).normalized()
+        for r, h0, h1, col, mt in ((.088, -.012, .03, 'ink', FUR()), (.094, .03, .062, 'coral', GLOSS()), (.05, .062, .07, 'lime', GLOSS())): S.add(puck(T_n @ (p + ax * h0), T_n.to_3x3() @ ax, r, h1 - h0, mt, col), 'neck1')
+    S.add(paint(tube('ch', [(.79, 0, 1.13), (.825, 0, 1.07), (.84, 0, 1.03)], .012, FUR(), 6), 'ink'), 'bell'); S.add(paint(box('tg', (.03, .135, .135), GLOSS(), (.846, 0, .965), .028), 'sunny'), 'bell')
+    for s in (-1, 1): S.add(paint(capsule('xx', (.864, -s * .032, .93), (.864, s * .032, 1.0), .011, .011, FUR(), None, 6), 'ink'), 'bell')
     # do'ppi
     cap = empty('cap', (.735, 0, 1.955)); cap.rotation_euler = (0, radians(-10), 0); sq = lambda a: 1 / (abs(cos(a)) ** 7 + abs(sin(a)) ** 7) ** (1 / 7); V, F = [], []; prof = [(.182, 0), (.192, .05), (.194, .115), (.182, .145), (.1, .182), (.0, .205)]; sg = 32
     for r, z in prof:
@@ -157,7 +166,7 @@ def iks(parent=None, name='Iks'):
     S_ = [paint(mesh_obj('cp', V, F, V_('fur', .62), None, 60, cap), '15203F')]
     for q in range(4):
         w = pi / 4 + q * pi / 2; pts, rs = [], []
-        for i in range(9): t = i / 8; an = w + .62 * (t - .3) ** 2 * 2.2 - .12; rr = .186 - .13 * t; pts.append((rr * cos(an), rr * sin(an), .138 + .062 * t)); rs.append(.027 * (sin(pi * min(1, t * .92 + .1)) ** .7) + .002)
+        for i in range(9): t = i / 8; an = w; rr = .186 - .13 * t; pts.append((rr * cos(an), rr * sin(an), .138 + .062 * t)); rs.append(.027 * (sin(pi * min(1, t * .92 + .1)) ** .7) + .002)
         S_.append(paint(tube('pp', pts, rs, FUR(), 6, cap), 'white'))
     S_ += [paint(ball('dt', .0088, FUR(), (.196 * (1 + (sq(a) - 1) * .82) * cos(a), .196 * (1 + (sq(a) - 1) * .82) * sin(a), .02), parent=cap, sub=1), 'white') for a in [2 * pi * i / 22 for i in range(22)]]
     [S.add(o, 'head') for o in S_]; bpy.data.objects.remove(cap); S.close(body, arm, name + '_Mesh'); bpy.data.objects.remove(bpy.data.objects['lid']) if 'lid' in bpy.data.objects else None
@@ -200,12 +209,17 @@ def igrek(parent=None, name='Igrek'):
     for k in range(7): a = radians(-33 + 11 * k); S.add(blade((-.46, .012 * (k - 3), .03), (-cos(a), sin(a)), .36, .06, 'plume2', 'plume', .004 * (3 - abs(k - 3))), 'tail')
     for r in range(3):
         for k in range(7 - r % 2): a = radians((k - (3 if r % 2 == 0 else 2.5)) * 21); S.add(tuft((.5 - .07 * r + .02 * cos(a), .105 * sin(a), .045 - .055 * r), (-.55, sin(a) * .55, -.8), .15, .042, (-.05, 0, .03), 'plume', 'plume2', 5), {'neck': .5 - .2 * r, 'body': .5 + .2 * r})
+    # flying goggles on the forehead
+    el = lambda d, k=1.0: Vector((.81, 0, .355)) + Vector((d.normalized().x * .175, d.normalized().y * .15, d.normalized().z * .147)) * k
+    S.add(paint(tube('sp', [tuple(el(Vector((cos(q), sin(q), .42 + .42 * cos(q))), 1.035)) for q in [2 * pi * i / 24 for i in range(25)]], .017, FUR(), 6), 'ink'), 'head')
+    for s in (-1, 1):
+        d = Vector((.66, s * .37, .92)); c = el(d, 1.05); n_ = Vector((.62, s * .2, .76)).normalized(); S.add(puck(c - n_ * .022, n_, .054, .05, GLOSS(), 'coral'), 'head'); S.add(puck(c + n_ * .02, n_, .042, .018, GLOSS(), 'lens'), 'head')
     # a silk scarf that flies behind
-    ring = lathe('sc', spline([(.108, -.04), (.14, -.022), (.142, .024), (.108, .045)], 3), FUR(), 22, loc=(.575, 0, .19)); ring.rotation_euler = (0, radians(50), 0); S.add(paint(bake_xform(ring), 'cobalt'), 'neck'); S.add(blob(.045, (.5, 0, .31), 'cobalt', (1, 1, .8)), 'neck')
+    ring = lathe('sc', spline([(.108, -.04), (.14, -.022), (.142, .024), (.108, .045)], 3), FUR(), 22, loc=(.575, 0, .19)); ring.rotation_euler = (0, radians(50), 0); S.add(paint(bake_xform(ring), 'sport'), 'neck'); S.add(blob(.045, (.5, 0, .31), 'sport', (1, 1, .8)), 'neck')
     for s in (-1, 1):
         V, F, UV = [], [], []; n = 9
         for i in range(n): t = i / (n - 1); x, z = .5 - .52 * t, .31 + .13 * sin(t * 1.9) - .05 * t * (1 if s > 0 else 0); w = .03 + .035 * t; V += [(x, s * .035 * t + s * .02 - w * .5, z), (x, s * .035 * t + s * .02 + w * .5, z + .015)]; UV += [(0, t * 1.4), (.35, t * 1.4)]
-        o = mesh_obj('rb', V, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n - 1)], FUR(), UV, 80); tint(o, lambda v: mix(lin('anor')[:3], lin('saffron')[:3], sm(.22, -.02, v.x) if s > 0 else sm(.3, .1, v.x) * .0)); S.add(o, lambda v: {'neck': sm(.42, .52, v.x), 'sc1': (1 - sm(.42, .52, v.x)) * sm(.14, .3, v.x), 'sc2': 1 - sm(.14, .3, v.x)})
+        o = mesh_obj('rb', V, [(2 * i, 2 * i + 1, 2 * i + 3, 2 * i + 2) for i in range(n - 1)], FUR(), UV, 80); tint(o, lambda v: mix(lin('sport')[:3], lin('lime')[:3], sm(.2, .02, v.x) if s > 0 else sm(.12, -.02, v.x))); S.add(o, lambda v: {'neck': sm(.42, .52, v.x), 'sc1': (1 - sm(.42, .52, v.x)) * sm(.14, .3, v.x), 'sc2': 1 - sm(.14, .3, v.x)})
     S.close(body, arm, name + '_Mesh'); return dict(root=root, arm=arm)
 
 

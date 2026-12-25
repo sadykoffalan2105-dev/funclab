@@ -10,7 +10,7 @@ import { notesOf, play, xOf } from './strings'
 
 type Hl = 'D' | 'E' | 'zeros' | 'y0' | 'inc' | 'dec' | 'ext' | 'par' | null
 interface Pin { fam: FamId; p: Par }
-const PINC = ['#c57d00', '#6a4bb0', '#3d7a4c']
+const PINC = ['#cc8300', '#6a4bb0', '#1c8a55']
 
 /** what the last movement of a slider did to the graph, in words */
 function story(fam: FamId, k: string, a: number, b: number): string {
@@ -49,7 +49,7 @@ export default function Konstruktor({ q, done, par }: ToolP) {
   if (hl === 'D') M('x', P.D, COL.turq); if (hl === 'E') M('y', P.E, COL.saf); if (hl === 'inc') { M('x', P.inc, COL.turq); P.inc.forEach(v => curves.push({ f, from: v.a, to: v.b, c: COL.turq, w: 7 })) } if (hl === 'dec') { M('x', P.dec, COL.anor); P.dec.forEach(v => curves.push({ f, from: v.a, to: v.b, c: COL.anor, w: 7 })) }
   if (hl === 'zeros') P.zeros.forEach(z => pts.push({ x: z, y: 0, c: COL.anor, label: nf(z), r: 7 })); if (hl === 'y0' && P.y0 !== null) pts.push({ x: 0, y: P.y0, c: COL.saf, label: nf(P.y0), r: 7 }); if (hl === 'ext' && P.ext) { pts.push({ x: P.ext.x, y: P.ext.y, c: COL.anor, label: `(${nf(P.ext.x)}; ${nf(P.ext.y)})`, r: 7 }) }
   if (hl === 'par') { const g = x0 === 0 ? 2 : Math.abs(x0); for (const s of [g, -g]) if (isFinite(f(s))) { pts.push({ x: s, y: f(s), c: COL.saf, label: `${nf(f(s))}` }); segs.push({ a: [s, 0], b: [s, f(s)], c: COL.saf, dash: '5 4' }) } }
-  if (P.asy) segs.push({ a: [P.asy.x, -60], b: [P.asy.x, 60], c: '#8a97bd', dash: '3 6' }, { a: [-60, P.asy.y], b: [60, P.asy.y], c: '#8a97bd', dash: '3 6' }); if (q === 'quadv') pts.push({ x: -2, y: 1, c: COL.anor, hollow: true, r: 8 }, { x: p.m, y: p.n, c: COL.saf, r: 6 }); if (q === 'lin') pts.push({ x: 0, y: p.b, c: '#b36b00', r: 6 })
+  if (P.asy) segs.push({ a: [P.asy.x, -60], b: [P.asy.x, 60], c: '#8a97bd', dash: '3 6' }, { a: [-60, P.asy.y], b: [60, P.asy.y], c: '#8a97bd', dash: '3 6' }); if (q === 'quadv') pts.push({ x: -2, y: 1, c: COL.anor, hollow: true, r: 8 }, { x: p.m, y: p.n, c: COL.saf, r: 6 }); if (q === 'lin') pts.push({ x: 0, y: p.b, c: '#a86200', r: 6 })
   if (isFinite(y0) && hl !== 'par') { segs.push({ a: [x0, 0], b: [x0, y0], c: COL.main, dash: '4 5' }, { a: [0, y0], b: [x0, y0], c: COL.main, dash: '4 5' }); pts.push({ x: x0, y: y0, c: COL.main, r: 7, drag: x => { const s = Math.round(x * 2) / 2; if (isFinite(f(s))) setX(s) }, label: `(${nf(x0)}; ${nf(y0)})` }) }
   const props: [Hl, preact.ComponentChildren, preact.ComponentChildren][] = [
     ['D', <Fx key="D" f="D(f)" />, ivs(P.D)], ['E', <Fx key="E" f="E(f)" />, ivs(P.E)], ['zeros', tt('Nollari', 'Нули'), P.zeros.length ? P.zeros.map(z => nf(z)).join('; ') : tt('yo‘q', 'нет')], ['y0', <Fx key="y" f="f(0)" />, P.y0 === null ? tt('aniqlanmagan', 'не определено') : nf(P.y0)],

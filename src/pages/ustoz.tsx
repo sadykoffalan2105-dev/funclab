@@ -14,8 +14,9 @@ import { Experiment } from './ustoz/tajriba'
 import { Print } from './ustoz/chop'
 import { Data } from './ustoz/malumot'
 import { Pupil } from './ustoz/oquvchi'
+import { Quizzes } from './ustoz/viktorina'
 
-const TABS: [string, T][] = [['', T_('Sinflar', 'Классы')], ['kiritish', T_('Natija kiritish', 'Ввод результатов')], ['tahlil', T_('Sinf tahlili', 'Анализ класса')], ['tajriba', T_('Tajriba', 'Эксперимент')], ['chop', T_('Chop etish', 'Печать')], ['malumot', T_('Ma’lumotlar', 'Данные')]]
+const TABS: [string, T][] = [['', T_('Sinflar', 'Классы')], ['kiritish', T_('Natija kiritish', 'Ввод результатов')], ['tahlil', T_('Sinf tahlili', 'Анализ класса')], ['viktorina', T_('Jonli viktorina', 'Живой квиз')], ['tajriba', T_('Tajriba', 'Эксперимент')], ['chop', T_('Chop etish', 'Печать')], ['malumot', T_('Ma’lumotlar', 'Данные')]]
 export const GRP: [Grp, T][] = [['e', T_('Tajriba guruhi', 'Экспериментальная')], ['c', T_('Nazorat guruhi', 'Контрольная')], ['', T_('Tajribada emas', 'Не в эксперименте')]]
 export const who = (r: Pick<Res, 'cls' | 'no'>) => `${r.cls}, № ${r.no}`
 
@@ -62,5 +63,5 @@ export default function Page({ path, q }: { path: string[]; q: URLSearchParams }
   return <div class="cab"><header class="cab-h"><div class="wrap"><h1>{tt('O‘qituvchi kabineti', 'Кабинет учителя')}</h1><nav ref={nav} class="cab-n" aria-label={tt('Kabinet bo‘limlari', 'Разделы кабинета')}>{TABS.map(([k, n]) => <a key={k} href={href('ustoz' + (k ? '/' + k : ''))} aria-current={k === tab || (k === 'tahlil' && tab === 'oquvchi') ? 'page' : undefined}>{t(n)}</a>)}</nav></div></header>
     {d.demo ? <div class="demo-b"><div class="wrap"><p><b>{tt('Demo rejim.', 'Демо-режим.')}</b> {tt('Bu ikki sinfni dastur o‘ylab topgan. Bu tajriba natijasi emas.', 'Эти два класса придумала программа. Это не результаты эксперимента.')}</p><button class="btn sm line" onClick={() => demoOn.set({ on: false })}>{tt('Demodan chiqish', 'Выйти из демо')}</button></div></div> : null}
     <div class="wrap cab-w">{got ? <Report a={got.a} bad={got.bad} /> : null}
-      {tab === 'kiritish' ? <Input /> : tab === 'tahlil' ? <Analysis path={path.slice(1)} /> : tab === 'tajriba' ? <Experiment /> : tab === 'chop' ? <Print q={q} /> : tab === 'malumot' ? <Data /> : tab === 'oquvchi' ? <Pupil cls={path[1]} no={+path[2]} /> : <Classes />}</div><Tips /></div>
+      {tab === 'kiritish' ? <Input /> : tab === 'tahlil' ? <Analysis path={path.slice(1)} /> : tab === 'viktorina' ? <Quizzes /> : tab === 'tajriba' ? <Experiment /> : tab === 'chop' ? <Print q={q} /> : tab === 'malumot' ? <Data /> : tab === 'oquvchi' ? <Pupil cls={path[1]} no={+path[2]} /> : <Classes />}</div><Tips /></div>
 }

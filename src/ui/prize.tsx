@@ -7,12 +7,12 @@ import { go, href, route } from '../router'
 import { doneCount, isDone, won, type Win } from '../state'
 import { Fx } from './formula'
 import { Icon } from './kit'
-import { Plate } from './plate'
+import { Badge } from './badge'
 import { tiles } from './tiles'
 
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
-/** The feast after the fifth step: Iks dances and Igrek claps on the painted plate, behind them shines the graph of the city. */
+/** The feast after the fifth step: Iks dances and Igrek claps on a stage of light, behind them shines the graph of the city. */
 function Feast({ w, close }: { w: Win; close: () => void }) {
   const d = useRef<HTMLDialogElement>(null), h = useRef<HTMLHeadingElement>(null), box = useRef<HTMLDivElement>(null), [on, set] = useState(false), c = cityById[w.c], k = CITIES.indexOf(c), nx = CITIES.slice(k + 1).concat(CITIES).find(q => doneCount(q.id) < 5), full = CITIES.filter(q => doneCount(q.id) === 5).length, all = full === CITIES.length
   useEffect(() => {
@@ -24,7 +24,7 @@ function Feast({ w, close }: { w: Win; close: () => void }) {
   return <dialog ref={d} class={'modal wide feast' + (on ? ' on' : '')} onClose={close} onClick={e => { if (e.target === d.current) close() }} aria-labelledby="fe-h"><div class="fe">
     <div class="fe-v"><img class="fe-a" src="./img/iks_dance.webp" alt="" width="300" height="300" /><img class="fe-b" src="./img/igrek_clap.webp" alt="" width="260" height="260" /><div class="fe-c" ref={box} aria-hidden="true" /></div>
     <div class="fe-t"><button type="button" class="ibtn" aria-label={tt('Yopish', 'Закрыть')} onClick={close}><Icon n="x" /></button>
-      <h2 id="fe-h" tabIndex={-1} ref={h}>{all ? tt('Butun Ipak yo‘li bosib o‘tildi', 'Весь Шёлковый путь пройден') : tt(`${c.n.uz}: lagan bo‘yaldi`, `${c.n.ru}: блюдо расписано`)}</h2><p class="fe-f"><Fx f={c.f} /></p>
+      <h2 id="fe-h" tabIndex={-1} ref={h}>{all ? tt('Butun yo‘l bosib o‘tildi', 'Весь путь пройден') : tt(`${c.n.uz}: nishon to‘liq yondi`, `${c.n.ru}: значок горит целиком`)}</h2><p class="fe-f"><Fx f={c.f} /></p>
       <p>{all ? tt('To‘qqiz shahar, qirq besh qadam. Yorliqni chop etib, daftarga qo‘ying.', 'Девять городов, сорок пять шагов. Грамоту можно распечатать и вложить в тетрадь.') : tt('Bu shaharda siz bog‘lagan tushunchalar:', 'Понятия, которые вы связали в этом городе:')}</p>
       {all ? null : <ul class="fe-l">{c.cards.slice(0, 7).map((q, i) => <li key={q} style={`animation-delay:${.5 + i * .09}s`}><a href={href('tezaurus/' + q)} onClick={close}>{t(byId[q].n).split(' (')[0]}</a></li>)}</ul>}
       <ol class="fe-r" aria-label={tt(`${full} / 9 shahar`, `Пройдено городов: ${full} из 9`)}>{CITIES.map(q => <li key={q.id} class={doneCount(q.id) === 5 ? 'on' : ''} title={t(q.n)}>{q.no}</li>)}</ol>
@@ -32,15 +32,15 @@ function Feast({ w, close }: { w: Win; close: () => void }) {
   </div></dialog>
 }
 
-/** Every finished step paints one more piece of the plate: a card comes up, tiles fly. */
+/** Every finished step lights one more part of the badge: a card comes up, tiles fly. The first step says it in its own card. */
 export function Prizes() {
   const w = won.use().last, r = route.use(), [x, set] = useState<Win | null>(null), [f, feast] = useState<Win | null>(null), card = useRef<HTMLDivElement>(null), wait = useRef(0)
-  useEffect(() => { if (!w) return; if (w.n >= 5) { set(null); wait.current = window.setTimeout(() => feast(w), calm() ? 0 : w.s === 'darvoza' && document.querySelector('.gt-v.on') ? 6800 : 1900)      /* first the doors open */; return () => clearTimeout(wait.current) } if (w.s === 'darvoza') { set(null); return } /* the doors open there, and the steps that are left stand next to them */ set(w); const a = setTimeout(() => set(null), 11000); return () => clearTimeout(a) }, [w])
+  useEffect(() => { if (!w) return; if (w.n >= 5) { set(null); wait.current = window.setTimeout(() => feast(w), calm() ? 0 : w.s === 'darvoza' && document.querySelector('.gt-v.on') ? 6800 : 1900)      /* first the doors open */; return () => clearTimeout(wait.current) } if (w.s === 'darvoza' || w.s === 'hikoya') { set(null); return } /* the doors open there, and the steps that are left stand next to them */ set(w); const a = setTimeout(() => set(null), 11000); return () => clearTimeout(a) }, [w])
   // whoever goes on to another page is not held up by a card or by the feast
   useEffect(() => { clearTimeout(wait.current); set(null); feast(null) }, [r])
   useEffect(() => { if (!x || !card.current) return; const b = card.current.getBoundingClientRect(); const a = setTimeout(() => tiles(b.left + 70, Math.min(innerHeight - 90, b.top + 60), 46), 180); return () => clearTimeout(a) }, [x])
   if (f) return <Feast key={f.c} w={f} close={() => feast(null)} />
   if (!x) return null; const c = cityById[x.c], nx = STEPS.find(s => !isDone(x.c, s))
-  return <div class="prz" role="status" ref={card} key={x.c + x.s}><img class="prz-i" src="./img/iks_dance.webp" alt="" width="120" height="120" /><div class="prz-t"><b>{tt(`${STEPS.indexOf(x.s) + 1}-qadam bajarildi`, `Шаг ${STEPS.indexOf(x.s) + 1} пройден`)}</b><p>{tt(`Lagandagi naqsh: ${x.n} / 5`, `Узор на блюде: ${x.n} из 5`)}</p>{nx ? <a class="btn sm saf" href={href(`shahar/${x.c}/${nx}`)}>{t(STEP_N[nx])}<Icon n="right" s={18} /></a> : null}</div>
-    <span class="prz-p"><Plate city={c} done={x.n} fresh={STEPS.indexOf(x.s) >= 0 ? x.n - 1 : undefined} /></span><button type="button" class="ibtn prz-x" aria-label={tt('Yopish', 'Закрыть')} onClick={() => set(null)}><Icon n="x" s={18} /></button></div>
+  return <div class="prz" role="status" ref={card} key={x.c + x.s}><img class="prz-i" src="./img/iks_dance.webp" alt="" width="120" height="120" /><div class="prz-t"><b>{tt(`${STEPS.indexOf(x.s) + 1}-qadam bajarildi`, `Шаг ${STEPS.indexOf(x.s) + 1} пройден`)}</b><p>{tt(`Shahar nishoni: ${x.n} / 5`, `Значок города: ${x.n} из 5`)}</p>{nx ? <a class="btn sm saf" href={href(`shahar/${x.c}/${nx}`)}>{t(STEP_N[nx])}<Icon n="right" s={18} /></a> : null}</div>
+    <span class="prz-p"><Badge city={c} done={x.n} fresh={x.n - 1} /></span><button type="button" class="ibtn prz-x" aria-label={tt('Yopish', 'Закрыть')} onClick={() => set(null)}><Icon n="x" s={18} /></button></div>
 }

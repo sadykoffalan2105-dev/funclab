@@ -16,8 +16,8 @@ export const MOTIF: Record<MF, { f: (x: number, k: number) => number; tex: (k: n
   cube: { f: (x, k) => k / 64 * x ** 3, tex: k => `y = \\frac{x^3}{${c(64 / k)}}` }
 }
 export const MFS = Object.keys(MOTIF) as MF[]
-export const PAL = ['#1a3a9c', '#12a0a6', '#f2ac2a', '#cb2840', '#ffffff', '#10205c', '#8fd3d1']
-export const BGS = ['#ffffff', '#fff3dc', '#1a3a9c', '#0c7d85']
+export const PAL = ['#2353f0', '#14b8c4', '#ffc02e', '#e4304f', '#ffffff', '#0f1b46', '#8fd3d1']
+export const BGS = ['#ffffff', '#fff4d6', '#2353f0', '#007f8a']
 const P = (r: number, y: number) => `${r.toFixed(2)} ${y.toFixed(2)}`
 /** petal along the radius: the scale is the same on both axes, so the shape is the true graph */
 export function petal(l: Layer, s = 1, inset = 0) { const u = (l.r1 - l.r0) / 4, N = 28, f = MOTIF[l.fam].f, a: string[] = [], b: string[] = []; for (let i = 0; i <= N; i++) { const x = inset + (4 - 2 * inset) * i / N, y = f(x, l.k) * u * s; a.push(P(l.r0 + x * u, -y)); b.push(P(l.r0 + x * u, y)) } return `M${a.join('L')}L${b.reverse().join('L')}Z` }
@@ -27,7 +27,7 @@ function border(l: Layer, s = 1) { const f = MOTIF[l.fam].f, N = 16, top = Math.
 const light = (i: number) => [6, 4, 4, 2, 0, 6, 0][i], isDark = (bg: number) => bg >= 2
 
 export function Ornament({ o, size, sel, id }: { o: Orn; size?: number; sel?: number; id?: string }) {
-  const line = isDark(o.bg) ? '#ffffff' : '#10205c', bg = BGS[o.bg]
+  const line = isDark(o.bg) ? '#ffffff' : '#0f1b46', bg = BGS[o.bg]
   return <svg id={id} class="orn" xmlns="http://www.w3.org/2000/svg" viewBox="-104 -104 208 208" width={size} height={size} role="img" aria-label="naqsh">
     <circle r="102" fill={bg} /><circle r="100.500" fill="none" stroke={isDark(o.bg) ? PAL[2] : PAL[0]} stroke-width="2.600" /><circle r="96.500" fill="none" stroke={line} stroke-opacity=".35" stroke-width=".7" />
     {o.ly.map((l, i) => { const w = sel === undefined || sel === i ? 1 : .95; if (l.t === 'hos') return <g key={i} opacity={w}><path d={border(l)} fill={PAL[l.c]} stroke={bg} stroke-width=".7" stroke-linejoin="round" />{l.in ? <path d={border(l, .56)} fill={PAL[light(l.c)]} /> : null}<circle r={l.r0} fill="none" stroke={PAL[l.c]} stroke-width="1" /></g>

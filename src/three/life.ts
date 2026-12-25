@@ -7,10 +7,10 @@ import { gltf, still, weak, type Stage, type Tag } from './stage'
 
 /** models are built in Blender: x to the right, y away from the viewer, z up */
 const P = (x: number, y: number, z: number) => new Vector3(x, z, -y)
-const G = .3
+const G = 0
 type Row = [string, number, number, number, number, number?, [number, number][]?]
 interface Who { o: Group; b: Object3D; k: string; s: number; a: number; y: number; way: Vector3[]; seg: number; d: number; wait: number; ph: number; hop: number; born: number; kid: boolean; wet: number }
-const PACE: Record<string, number> = { bobo: .13, ordak: .16, eshak: .13, bola: .46, qiz: .43, qiz2: .42, opa: .19 }
+const PACE: Record<string, number> = { bobo: .13, ordak: .16, bola: .46, qiz: .43, qiz2: .42, opa: .24, skuter: .85, kurer: 1 }, WHEEL = /skuter|kurer/
 
 /** the people of a city: they walk, look around, jump for joy and give hints when somebody taps them */
 export async function crowd(id: CityId, add: Group, st: Stage, dry?: { value: number }) {
@@ -18,7 +18,7 @@ export async function crowd(id: CityId, add: Group, st: Stage, dry?: { value: nu
   for (const [i, [k, x, y, a, s, z = 0, way]] of (DATA as unknown as Record<CityId, Row[]>)[id].entries()) {
     const src = g.scene.getObjectByName(k); if (!src) continue; const b = new Group(), o = new Group(); b.add(src.clone(true)); o.add(b); o.position.copy(P(x, y, G + z)); o.rotation.y = a * Math.PI / 180; o.scale.setScalar(.0001)
     b.traverse(m => { if ((m as Mesh).isMesh) { m.castShadow = true; m.receiveShadow = true } }); add.add(o)
-    L.push({ o, b, k, s, a: o.rotation.y, y: G + z, way: way ? way.map(q => P(q[0], q[1], G + z)) : [], seg: 0, d: 0, wait: 0, ph: i * 1.7, hop: -1, born: 1.5 + i * .13, kid: /bola|qiz|kite/.test(k), wet: dry ? wetAt(x, y) : 0 })
+    L.push({ o, b, k, s, a: o.rotation.y, y: G + z, way: way ? way.map(q => P(q[0], q[1], G + z)) : [], seg: 0, d: 0, wait: 0, ph: i * 1.7, hop: -1, born: 1.5 + i * .13, kid: /bola|qiz|kite|atlas/.test(k), wet: dry ? wetAt(x, y) : 0 })
   }
   const calm = still(), v = new Vector3(), kites = calm ? [] : L.filter(w => w.k === 'kiteboy').map(w => kite(w, add))
   const step = (dt: number, T: number) => {
@@ -27,10 +27,10 @@ export async function crowd(id: CityId, add: Group, st: Stage, dry?: { value: nu
       let up = 0, tilt = 0, sq = 1; const n = w.way.length
       if (n && w.wait <= 0) {
         const A = w.way[w.seg], B = w.way[(w.seg + 1) % n], l = A.distanceTo(B), pace = PACE[w.k] ?? .18; w.d += pace * dt; const u = Math.min(1, w.d / l); w.o.position.lerpVectors(A, B, u); v.subVectors(B, A); const want = Math.atan2(v.x, v.z); let da = want - w.o.rotation.y; da = Math.atan2(Math.sin(da), Math.cos(da)); w.o.rotation.y += da * Math.min(1, dt * 6)
-        if (w.k !== 'ordak') { const f = T * (w.kid ? 12 : 7.5) + w.ph; up = Math.abs(Math.sin(f)) * (w.kid ? .11 : .035); tilt = Math.sin(f) * (w.kid ? .07 : .045) } else { up = Math.sin(T * 2 + w.ph) * .02; tilt = Math.sin(T * 1.7 + w.ph) * .05 }
+        if (WHEEL.test(w.k)) { up = 0; tilt = .025 * Math.sin(T * 2.3 + w.ph) } else if (w.k !== 'ordak') { const f = T * (w.kid ? 12 : 7.5) + w.ph; up = Math.abs(Math.sin(f)) * (w.kid ? .11 : .035); tilt = Math.sin(f) * (w.kid ? .07 : .045) } else { up = Math.sin(T * 2 + w.ph) * .02; tilt = Math.sin(T * 1.7 + w.ph) * .05 }
         if (u >= 1) { w.seg = (w.seg + 1) % n; w.d = 0; if (!w.kid && w.k !== 'ordak') w.wait = 1 + (w.ph * 37 % 1) * 2.4 }
       } else {
-        w.wait -= dt; const f = T * 1.7 + w.ph; sq = 1 + .012 * Math.sin(f); if (!n) w.o.rotation.y = w.a + .22 * Math.sin(T * .31 + w.ph * 3) * Math.sin(T * .73 + w.ph); if (w.k === 'doirachi') { tilt = .06 * Math.sin(T * 5.2); up = .03 * Math.abs(Math.sin(T * 5.2)) } if (w.k === 'karnaychi') tilt = .05 * Math.sin(T * 1.9 + w.ph)
+        w.wait -= dt; const f = T * 1.7 + w.ph; sq = 1 + .012 * Math.sin(f); if (!n) w.o.rotation.y = w.a + .22 * Math.sin(T * .31 + w.ph * 3) * Math.sin(T * .73 + w.ph); if (w.k === 'gitarachi') { tilt = .06 * Math.sin(T * 5.2); up = .03 * Math.abs(Math.sin(T * 5.2)) }
         if (w.kid && w.hop < 0 && Math.sin(T * .9 + w.ph * 5) > .9985) w.hop = 0
       }
       if (w.hop >= 0) { w.hop += dt; const h = w.hop % .52 / .52; up = Math.max(up, .42 * 4 * h * (1 - h)); sq = h < .12 || h > .88 ? .9 : 1.05; if (w.hop > (w.kid ? 1.04 : .52)) w.hop = -1 }
@@ -50,14 +50,14 @@ export async function crowd(id: CityId, add: Group, st: Stage, dry?: { value: nu
 }
 
 /** how far (0..10) the sea of Moynoq has left when a place becomes dry: the same formula moves the water */
-export function wetAt(x: number, y: number) { for (let i = 0; i < 1000; i++) { const a = 67.5 - .06 * i, k = Math.min(1, (67.5 - a) / 55); if (Math.hypot(x + k, y - .75 * k) > 2.75 * Math.sqrt(Math.max(0, a) / 67.5) + .2) return i ? Math.min(9.2, k * 10) : 0 } return 99 }
+export function wetAt(x: number, y: number) { for (let i = 0; i < 1000; i++) { const a = 67.5 - .06 * i, k = Math.min(1, (67.5 - a) / 58); if (Math.hypot(x + .2 + 3 * k, y + 2.4 - 1.7 * k) > 5.4 * Math.sqrt(Math.max(0, a) / 67.5) + .2) return i ? Math.min(9.4, k * 10) : 0 } return 99 }
 
 /** a kite above a child: it draws eights in the wind */
 function kite(w: Who, add: Group) {
-  const g = new BufferGeometry(), c = [new Color('#cb2840'), new Color('#f2ac2a')], p = [0, .3, 0, -.19, .06, .03, 0, .06, 0, 0, .3, 0, 0, .06, 0, .19, .06, .03, 0, .06, 0, -.19, .06, .03, 0, -.28, 0, 0, .06, 0, 0, -.28, 0, .19, .06, .03], col: number[] = []
+  const g = new BufferGeometry(), c = [new Color('#e4304f'), new Color('#ffc02e')], p = [0, .3, 0, -.19, .06, .03, 0, .06, 0, 0, .3, 0, 0, .06, 0, .19, .06, .03, 0, .06, 0, -.19, .06, .03, 0, -.28, 0, 0, .06, 0, 0, -.28, 0, .19, .06, .03], col: number[] = []
   for (let i = 0; i < 12; i++) col.push(...c[[0, 1, 1, 0][Math.floor(i / 3)]].toArray()); g.setAttribute('position', new BufferAttribute(new Float32Array(p), 3)); g.setAttribute('color', new BufferAttribute(new Float32Array(col), 3)); g.computeVertexNormals()
   const k = new Mesh(g, new MeshStandardMaterial({ vertexColors: true, side: DoubleSide, roughness: .7 })); k.castShadow = true; k.userData.own = true; const N = 14, R = new BufferAttribute(new Float32Array((N + 1) * 3), 3), rg = new BufferGeometry().setAttribute('position', R), rope = new Line(rg, new LineBasicMaterial({ color: '#8b93b8', transparent: true, opacity: .8 })), T1 = 10, tb = new BufferAttribute(new Float32Array(T1 * 6), 3), tg = new BufferGeometry().setAttribute('position', tb), ix: number[] = []
-  for (let i = 0; i < T1 - 1; i++) ix.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); tg.setIndex(ix); const tail = new Mesh(tg, new MeshBasicMaterial({ color: '#12a0a6', side: DoubleSide })); rope.frustumCulled = tail.frustumCulled = false; add.add(k, rope, tail); const h = new Vector3(), e = new Vector3()
+  for (let i = 0; i < T1 - 1; i++) ix.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2); tg.setIndex(ix); const tail = new Mesh(tg, new MeshBasicMaterial({ color: '#14b8c4', side: DoubleSide })); rope.frustumCulled = tail.frustumCulled = false; add.add(k, rope, tail); const h = new Vector3(), e = new Vector3()
   return (T: number) => {
     const on = w.o.scale.x > w.s * .9; k.visible = rope.visible = tail.visible = on; if (!on) return; h.set(.16, .82, .12).applyMatrix4(w.o.matrix); e.set(w.o.position.x + 1.1 + .4 * Math.sin(T * .8), 3.0 + .28 * Math.sin(T * 1.6), w.o.position.z - 1.5 + .15 * Math.cos(T * .8)); k.position.copy(e); k.rotation.set(-.35, -.3, -.35 * Math.cos(T * .8) - .1)
     for (let i = 0; i <= N; i++) { const q = i / N; R.setXYZ(i, h.x + (e.x - h.x) * q, h.y + (e.y - h.y) * q - .5 * q * (1 - q), h.z + (e.z - h.z) * q) } R.needsUpdate = true
@@ -94,7 +94,7 @@ export function smoke(add: Group, st: Stage, src: [number, number, number, 0 | 1
 export interface Show { pts: [number, number][]; axes: [number, number, number, number]; z?: number }
 /** a firework whose sparks stop on the points of the graph of the city */
 export function salute(add: Group, st: Stage, s: Show) {
-  const C = ['#e02745', '#f2ac2a', '#12a0a6', '#ff7a45'].map(c => new Color(c)), W = new Color('#ffe9b0'), n = weak() ? 240 : 330, z = s.z ?? 1.1, T: number[] = [], B: number[] = [], K: number[] = [], R: number[] = [], [ax0, ax1, ay0, ay1] = s.axes, ox = s.pts.length ? Math.min(...s.pts.map(p => p[0])) : 0, oX = Math.max(...s.pts.map(p => p[0])), M = 5
+  const C = ['#ff3f5e', '#ffc02e', '#14b8c4', '#ff7a45'].map(c => new Color(c)), W = new Color('#ffe9b0'), n = weak() ? 240 : 330, z = s.z ?? 1.1, T: number[] = [], B: number[] = [], K: number[] = [], R: number[] = [], [ax0, ax1, ay0, ay1] = s.axes, ox = s.pts.length ? Math.min(...s.pts.map(p => p[0])) : 0, oX = Math.max(...s.pts.map(p => p[0])), M = 5
   const one = (x: number, y: number, k: number, c: Color, size: number, i: number) => { const bx = ax0 + (ax1 - ax0) * (k + .5) / M; T.push(x, y, z); B.push(bx, 3.7 + .5 * ((k * 7) % 3), z); K.push(c.r, c.g, c.b); R.push(k * .23, (i * .618) % 1, size, (i * .382) % 1) }
   for (let i = 0; i < n; i++) { const p = s.pts[Math.floor((i * .618 % 1) * s.pts.length)], k = Math.min(M - 1, Math.floor((p[0] - ox) / (oX - ox + 1e-6) * M)); one(p[0] + .045 * Math.sin(i * 12.9), p[1] + .045 * Math.cos(i * 7.7), k, C[(k + (i % 5 === 0 ? 1 : 0)) % 4], .085 + .1 * (i * .37 % 1), i) }
   for (let i = 0; i < 90; i++) { const u = i / 89; one(ax0 + (ax1 - ax0) * u, 0 + s.axes[2], Math.floor(u * 4.99), W, .06, i); one(0, ay0 + (ay1 - ay0) * u, i % M, W, .06, i) }

@@ -15,6 +15,9 @@ export interface St {
 }
 const init: St = { cls: '', no: '', step: {}, goal: {}, gate: {}, lamp: {}, tries: {}, link: {}, err: {}, unit: {}, reg: {}, best: {}, att: [], seen: {} }
 export const me = createStore<St>(init, 'fl.me')
+/* four stops of the route have moved to new cities: whoever began the old route keeps the steps */
+const MOVED: Record<string, string> = { margilon: 'andijon', raboti: 'navoiy', urganch: 'beruniy', shahrisabz: 'yangitosh' }, OLD = new RegExp(`^(c/)?(${Object.keys(MOVED).join('|')})(?=/|$)`)
+{ const s = me.get(), fix = <V,>(o: Record<string, V>) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k.replace(OLD, (_, a = '', b: string) => a + MOVED[b]), v])); if ([s.step, s.goal, s.gate, s.lamp, s.tries, s.seen].some(o => Object.keys(o).some(k => OLD.test(k)))) me.set({ step: fix(s.step), goal: {}, gate: fix(s.gate), lamp: fix(s.lamp), tries: fix(s.tries), seen: fix(s.seen) }) }
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 export const isDone = (c: CityId, s: StepId, st = me.get()) => !!st.step[`${c}/${s}`]

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { nf, type Iv } from '../math/fn'
 import { t, type T } from '../i18n'
 
-export const COL = { main: '#1f49b6', anor: '#cb2840', turq: '#00949c', saf: '#c57d00', ghost: '#9aa7c7', ink: '#10205c' }
+export const COL = { main: '#2353f0', anor: '#e4304f', turq: '#00a3ab', saf: '#cc8300', ghost: '#9aa7c7', ink: '#0f1b46' }
 export interface Curve { f: (x: number) => number; c?: string; w?: number; dash?: string; from?: number; to?: number; op?: number; label?: ComponentChildren; at?: number; dy?: number; dx?: number }
 export interface Pt { x: number; y: number; c?: string; hollow?: boolean; label?: string; dx?: number; dy?: number; r?: number; drag?: (x: number, y: number) => void; name?: string }
 export interface Seg { a: [number, number]; b: [number, number]; c?: string; w?: number; dash?: string; op?: number }

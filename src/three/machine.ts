@@ -34,7 +34,7 @@ export async function mountMachine(box: HTMLElement): Promise<MachineApi> {
   const lamps: MeshStandardMaterial[] = []; root.traverse(o => { const m = (o as Mesh).material as MeshStandardMaterial | undefined, i = m ? ['glow_CB2840', 'glow_F2AC2A', 'glow_12A0A6'].findIndex(n => m.name.startsWith(n)) : -1; if (i >= 0) lamps[i] = m! })
   const floor = new Mesh(new PlaneGeometry(16, 12), new ShadowMaterial({ color: '#0a2f4f', opacity: .2 })); floor.rotation.x = -Math.PI / 2; floor.position.y = -.92; floor.receiveShadow = true; floor.userData.own = true; st.scene.add(floor)
 
-  const geo = new SphereGeometry(R, 32, 20), look = { x: new MeshStandardMaterial({ map: skin('#cb2840'), roughness: .3 }), y: new MeshStandardMaterial({ map: skin('#f2ac2a'), roughness: .3 }) }
+  const geo = new SphereGeometry(R, 32, 20), look = { x: new MeshStandardMaterial({ map: skin('#e4304f'), roughness: .3 }), y: new MeshStandardMaterial({ map: skin('#ffc02e'), roughness: .3 }) }
   const ball = (k: 'x' | 'y', s: string, at: Vector3): Ball => { const o = new Mesh(geo, look[k]); o.castShadow = o.receiveShadow = true; o.position.copy(at); o.rotation.set(.5, 0, .35); st.scene.add(o); const tag = st.tag('num3'); tag.set(s); tag.at = o.position; return { o, tag } }
   const untag = (t: Ball['tag']) => { const i = st.tags.indexOf(t); if (i >= 0) st.tags.splice(i, 1); t.el.remove() }, gone = (b: Ball) => { st.scene.remove(b.o); untag(b.tag) }
 

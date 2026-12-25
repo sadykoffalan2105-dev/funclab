@@ -1,6 +1,4 @@
-import '@fontsource/dela-gothic-one/latin-400.css'
-import '@fontsource/dela-gothic-one/latin-ext-400.css'
-import '@fontsource/dela-gothic-one/cyrillic-400.css'
+import './fonts/unbounded.css'
 import '@fontsource-variable/onest/index.css'
 import '@fontsource/stix-two-text/latin-400.css'
 import '@fontsource/stix-two-text/latin-400-italic.css'
@@ -11,10 +9,12 @@ import './styles/ui.css'
 import './styles/pages.css'
 import './styles/lab.css'
 import './styles/learn.css'
+import './styles/city.css'
 import './styles/work.css'
 import './styles/diag.css'
 import './styles/met.css'
 import './styles/cab.css'
+import './styles/live.css'
 import './styles/print.css'
 import { render, type ComponentType } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
@@ -33,6 +33,7 @@ const PAGES: Record<string, { load: () => Promise<{ default: Page }>; n: T }> = 
   masalalar: { load: () => import('./pages/masalalar'), n: T_('Masalalar', 'Задачи') },
   daftar: { load: () => import('./pages/daftar'), n: T_('Raqamli daftar', 'Цифровая тетрадь') },
   diagnostika: { load: () => import('./pages/diagnostika'), n: T_('Diagnostika', 'Диагностика') },
+  kviz: { load: () => import('./pages/kviz'), n: T_('Jonli viktorina', 'Живой квиз') },
   xatolar: { load: () => import('./pages/xatolar'), n: T_('Xatolar xaritasi', 'Карта ошибок') },
   xato: { load: () => import('./pages/xatolar'), n: T_('Xatolar xaritasi', 'Карта ошибок') },
   ustoz: { load: () => import('./pages/ustoz'), n: T_('O‘qituvchi kabineti', 'Кабинет учителя') },
