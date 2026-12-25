@@ -1,8 +1,12 @@
-import { AdditiveBlending, CanvasTexture, CircleGeometry, Color, CylinderGeometry, DoubleSide, Group, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, Quaternion, SRGBColorSpace, Shape, ShapeGeometry, Vector3 } from 'three'
+import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, CylinderGeometry, DoubleSide, InstancedMesh, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, Points, PointsMaterial, Quaternion, Shape, ShapeGeometry, Vector3, type Fog, type Object3D } from 'three'
 import { ARAL } from '../data/cities'
+import { LOOK } from '../data/gates'
 import type { CityId } from '../data/items'
-import { Line3, Stage, hero, still } from './stage'
+import { Flock } from './flock'
+import { Line3, Stage, dress, gltf, hero, still } from './stage'
 import { dot } from './life'
+
+/** The feast after a finished city: a star-shaped stage under the evening sky of this city. Drones line up along its graph, Igrek draws the golden line through them, Iks dances. The stage is a part of gate.glb (blender/nx_gate.py) */
 
 /** graph of the city behind the dancers: x from -1 to 1, value from 0 to 1; pieces are separate branches */
 const G: Record<CityId, [(x: number) => number, number, number][]> = {
@@ -10,40 +14,34 @@ const G: Record<CityId, [(x: number) => number, number, number][]> = {
   xiva: [[x => Math.sqrt(x + .6) / 1.265, -.6, 1]], samarqand: [[x => 1 - x * x, -1, 1]], yangitosh: [[x => (x ** 3 + 1) / 2, -1, 1]], moynoq: [[x => { const q = 1960 + 27 * (x + 1); let i = 1; while (i < ARAL.length - 1 && ARAL[i][0] < q) i++; const [a, b] = [ARAL[i - 1], ARAL[i]]; return (a[1] + (b[1] - a[1]) * (q - a[0]) / (b[0] - a[0])) / 68 }, -1, 1]]
 }
 
-/** the evening behind the stage; it is part of the picture, so that the soft lights stay warm */
-function evening() { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d')!, g = x.createRadialGradient(128, 118, 8, 128, 118, 190); g.addColorStop(0, '#3f78f0'); g.addColorStop(.5, '#0c40b8'); g.addColorStop(1, '#021a66'); x.fillStyle = g; x.fillRect(0, 0, 256, 256); const m = new CanvasTexture(c); m.colorSpace = SRGBColorSpace; return m }
-/** the painted plate is a stage: petals, dots and a gold rim, all pieces are glazed */
-function paint() {
-  const c = document.createElement('canvas'), R = 512; c.width = c.height = R * 2; const x = c.getContext('2d')!; x.translate(R, R); const disc = (r: number, f: string) => { x.beginPath(); x.arc(0, 0, r, 0, 7); x.fillStyle = f; x.fill() }
-  disc(R, '#2353f0'); disc(R * .93, '#ffffff'); disc(R * .915, '#14b8c4'); disc(R * .9, '#fbfaf4')
-  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2; x.beginPath(); x.arc(Math.cos(a) * R * .965, Math.sin(a) * R * .965, 7, 0, 7); x.fillStyle = '#fff'; x.fill() }
-  const petal = (r0: number, r1: number, w: number, f: string, l?: string) => { for (let i = 0; i < 16; i++) { x.save(); x.rotate(i / 16 * Math.PI * 2); x.beginPath(); x.moveTo(0, -r0); x.bezierCurveTo(w, -r0 - (r1 - r0) * .35, w, -r0 - (r1 - r0) * .75, 0, -r1); x.bezierCurveTo(-w, -r0 - (r1 - r0) * .75, -w, -r0 - (r1 - r0) * .35, 0, -r0); x.fillStyle = f; x.fill(); if (l) { x.lineWidth = 9; x.strokeStyle = l; x.stroke() } x.restore() } }
-  petal(R * .55, R * .88, 62, '#ffffff', '#2353f0'); petal(R * .6, R * .82, 36, '#ffc02e'); petal(R * .64, R * .77, 17, '#e4304f'); disc(R * .555, '#14b8c4'); disc(R * .54, '#ffffff'); disc(R * .52, '#2353f0')
-  for (const [s, f] of [[.5, '#007f8a'], [.4, '#ffffff'], [.375, '#2353f0'], [.26, '#ffc02e'], [.23, '#2353f0']] as [number, string][]) { x.fillStyle = f; x.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 8 * Math.PI, r = R * s * (i % 2 ? .77 : 1); x.lineTo(Math.cos(a) * r, Math.sin(a) * r) } x.fill() }
-  const m = new CanvasTexture(c); m.colorSpace = SRGBColorSpace; m.anisotropy = 8; return m
-}
-
 export async function mountParty(box: HTMLElement, id: CityId): Promise<() => void> {
-  const calm = still(), st = new Stage(box, { pos: [0, 3.5, 10.6], look: [0, 1.62, 0], fov: 32, fitW: 6.1, shadow: 4.6 }); st.scene.background = evening(); st.sway = .09; st.sun.position.set(-4, 10, 6); let dead = false
-  const own = <T extends Mesh>(m: T) => { m.userData.own = true; return m }, plate = new Group(); st.scene.add(plate)
-  const top = own(new Mesh(new CircleGeometry(2.9, 72), new MeshStandardMaterial({ map: paint(), roughness: .2 }))); top.rotation.x = -Math.PI / 2; top.position.y = .002; top.receiveShadow = true; const rim = own(new Mesh(new CylinderGeometry(2.9, 2.35, .3, 72, 1, true), new MeshStandardMaterial({ color: '#2353f0', roughness: .25 }))); rim.position.y = -.15; plate.add(top, rim)
-  /* the graph with soft light behind it */
-  const glow = own(new Mesh(new PlaneGeometry(9, 7), new MeshBasicMaterial({ map: dot(), color: '#ffd98a', transparent: true, opacity: .5, depthWrite: false, blending: AdditiveBlending }))); glow.position.set(0, 2.1, -2.2); st.scene.add(glow)
-  const L = G[id].map(([f, a, b]) => ({ f, a, b, l: new Line3(120, .062, '#ffc83d', 10, .55) })), put = (k: number) => L.forEach(({ f, a, b, l }) => l.set(t => { const x = a + (b - a) * t * k; return [x * 2.5, .55 + f(x) * 2.75, -1.35] })); L.forEach(q => { q.l.mesh.castShadow = false; st.scene.add(q.l.mesh) }); put(calm ? 1 : .001)
-  const bar = new MeshStandardMaterial({ color: '#7d94d8', roughness: .5 }), ox = own(new Mesh(new CylinderGeometry(.022, .022, 5.5, 8), bar)), oy = own(new Mesh(new CylinderGeometry(.022, .022, 3.5, 8), bar)); ox.rotation.z = Math.PI / 2; ox.position.set(0, .55, -1.45); oy.position.set(id === 'andijon' || id === 'navoiy' || id === 'moynoq' ? -2.5 : id === 'beruniy' ? 0 : id === 'xiva' ? -1.5 : 0, 2.05, -1.45); if (id === 'beruniy' || id === 'yangitosh') ox.position.y = 1.925; st.scene.add(ox, oy)
+  const calm = still(), [gate, live, town] = await Promise.all([gltf('gate'), gltf('live'), gltf('city_' + id)]), st = new Stage(box, { pos: [0, 2.9, 12.2], look: [0, 1.86, 0], fov: 32, fitW: 6.7, shadow: 4.8, air: 'night' }), [ca, cb] = LOOK[id]; let dead = false
+  st.sway = .07; st.setNight(1, true); const fog = st.scene.fog as Fog; fog.near = 13; fog.far = 44; const own = <T extends Mesh | Points>(m: T) => { m.userData.own = true; return m }
+  /* the city stands behind in the haze */
+  const back = town.scene.clone(true), dry = back.getObjectByName('Dry'); if (dry && id !== 'moynoq') dry.visible = false; dress(back, st.U, { cast: false }); back.position.set(0, -.62, -15); st.scene.add(back)
+  const set = gate.scene.getObjectByName('Stage')!.clone(true); set.position.set(0, 0, 0); dress(set, st.U); set.traverse(o => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m && /^skin/.test(m.name)) { m.color.set(ca); m.emissive.set(ca); m.emissiveIntensity = 1.2 } }); st.scene.add(set)
+  const warm = new PointLight('#ffdca6', 30, 14, 1.4), cool = new PointLight(ca, 10, 12, 1.4); warm.position.set(1.2, 5.4, 4); cool.position.set(-3.2, 3.2, -1.4); st.scene.add(warm, cool)
+  /* the graph with its axes and soft light behind it */
+  const X = (x: number) => x * 2.55, YY = (v: number) => 1.05 + v * 2.55, Z = -1.5, glow = own(new Mesh(new PlaneGeometry(9, 6.4), new MeshBasicMaterial({ map: dot(), color: ca, transparent: true, opacity: .3, depthWrite: false, blending: AdditiveBlending, fog: false }))); glow.position.set(0, 2.4, Z - .7); st.scene.add(glow)
+  const L = G[id].map(([f, a, b]) => ({ f, a, b, l: new Line3(120, .05, '#ffd05a', 10, 1.1) })), put = (k: number) => L.forEach(({ f, a, b, l }) => l.set(t => { const x = a + (b - a) * t * k; return [X(x), YY(f(x)), Z] })); L.forEach(q => { q.l.mesh.castShadow = false; st.scene.add(q.l.mesh) }); put(calm ? 1 : .001)
+  const bar = new MeshBasicMaterial({ color: '#6f93f5', fog: false }), ox = own(new Mesh(new CylinderGeometry(.013, .013, 5.6, 6), bar)), oy = own(new Mesh(new CylinderGeometry(.013, .013, 3.1, 6), bar)); ox.rotation.z = Math.PI / 2; ox.position.set(0, YY(id === 'beruniy' || id === 'yangitosh' ? .5 : 0), Z - .06); oy.position.set(X(id === 'andijon' || id === 'navoiy' || id === 'moynoq' ? -1 : id === 'xiva' ? -.6 : 0), 2.4, Z - .06); st.scene.add(ox, oy)
+  /* drones on the points of the graph */
+  const all = L.reduce((s, q) => s + q.b - q.a, 0), D = L.flatMap(({ f, a, b }) => { const n = Math.max(3, Math.round(22 * (b - a) / all)); return Array.from({ length: n }, (_, i) => { const x = a + (b - a) * i / (n - 1); return [X(x), YY(f(x))] }) }), N = D.length, model = live.scene.clone(true); dress(model, st.U)
+  const one1 = model.getObjectByName('LDrone') as Object3D; one1.removeFromParent(); one1.position.set(0, 0, 0); one1.updateMatrixWorld(true); const fleet = new Flock(one1, N, st.scene, { cast: false }), gp = new BufferAttribute(new Float32Array(N * 3), 3), gg = new BufferGeometry(); gg.setAttribute('position', gp); const lights = own(new Points(gg, new PointsMaterial({ map: dot(), color: cb, size: .8, transparent: true, depthWrite: false, blending: AdditiveBlending, fog: false }))); lights.frustumCulled = false; lights.renderOrder = 3; st.scene.add(lights)
+  const fleetAt = (T: number, t: number) => { D.forEach(([x, y], i) => { const k = calm ? 1 : Math.max(0, Math.min(1, (T - .15 - i * .035) / 1.25)), e = k * k * (3 - 2 * k), a = i * 2.399, r = 2.9, u = (1 - e) * r * Math.cos(a) + e * x, v = .15 * (1 - e) + e * y + (calm ? 0 : .045 * Math.sin(t * 1.8 + i * 1.7)) + .9 * Math.sin(e * Math.PI) * (i % 3) * .3, w = (1 - e) * r * Math.sin(a) * .7 + e * Z; fleet.put(i, u, v, w, i * .7 + t * .3, .3, 0, 0); gp.setXYZ(i, u, v - .03, w + .02) }); fleet.done(); gp.needsUpdate = true }; fleetAt(calm ? 9 : 0, 0)
   const m4 = new Matrix4(), Q = new Quaternion(), ax = new Vector3(), p = new Vector3(), one = new Vector3(1, 1, 1)
   const [iks, igr] = await Promise.all([hero('iks', st, 1.02), hero('igrek', st, .96)]); if (dead) throw 0
-  iks.root.position.set(-.95, 0, .35); iks.root.rotation.y = -Math.PI / 2 + .35; plate.add(iks.root); st.scene.add(igr.root); igr.root.position.set(1.5, 2.5, .3); igr.root.rotation.y = -Math.PI * .78; iks.play(calm ? 'Idle' : 'Dance'); igr.play(calm ? 'Glide' : 'Fly'); const last = G[id][G[id].length - 1], tip = (q: number) => { const x = last[1] + (last[2] - last[1]) * q; return p.set(x * 2.5, .95 + last[0](x) * 2.75, -.95) }; let sat = false; if (calm) { iks.speed(0); igr.speed(0) }
-  /* tiles in the air */
-  const N = calm ? 0 : 84, sh = new Shape(); for (let i = 0; i < 16; i++) { const a = i / 8 * Math.PI, r = i % 2 ? .073 : .1; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r) } const im = own(new InstancedMesh(new ShapeGeometry(sh), new MeshStandardMaterial({ roughness: .3, side: DoubleSide }), Math.max(1, N))), cols = ['#2353f0', '#14b8c4', '#ffc02e', '#e4304f', '#ffffff'].map(c => new Color(c)); im.count = N; im.frustumCulled = false; im.castShadow = false
-  const V = Array.from({ length: N }, (_, i) => ({ x: (Math.random() - .5) * 6.4, y: Math.random() * 6, z: (Math.random() - .7) * 4.4, v: .5 + Math.random() * .6, a: Math.random() * 6, w: 1.5 + Math.random() * 3, u: new Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(), c: im.setColorAt(i, cols[i % 5]) })); if (N) st.scene.add(im)
+  iks.root.position.set(-.85, 0, .55); iks.root.rotation.y = -Math.PI / 2 + .35; set.add(iks.root); st.scene.add(igr.root); igr.root.position.set(1.5, 2.5, .4); igr.root.rotation.y = -Math.PI * .78; iks.play(calm ? 'Idle' : 'Dance'); igr.play(calm ? 'Glide' : 'Fly'); const last = G[id][G[id].length - 1], tip = (q: number) => { const x = last[1] + (last[2] - last[1]) * q; return p.set(X(x), YY(last[0](x)) + .4, Z + .45) }; let sat = false; if (calm) { iks.speed(0); igr.speed(0) }
+  /* little stars in the air */
+  const NS = calm ? 0 : 60, sh = new Shape(); for (let i = 0; i < 16; i++) { const a = i / 8 * Math.PI, r = i % 2 ? .069 : .09; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * r, Math.sin(a) * r) } const im = own(new InstancedMesh(new ShapeGeometry(sh), new MeshBasicMaterial({ side: DoubleSide }), Math.max(1, NS))), cols = [ca, '#ffd05a', cb, '#ffffff', '#ff6a52'].map(c => new Color(c)); im.count = NS; im.frustumCulled = false
+  const V = Array.from({ length: NS }, (_, i) => ({ x: (Math.random() - .5) * 6.6, y: Math.random() * 6, z: (Math.random() - .7) * 4.4, v: .5 + Math.random() * .6, a: Math.random() * 6, w: 1.5 + Math.random() * 3, u: new Vector3(Math.random() - .5, Math.random() - .5, Math.random() - .5).normalize(), c: im.setColorAt(i, cols[i % 5]) })); if (NS) st.scene.add(im)
   let T = 0, k = calm ? 1 : 0; st.upd.push((dt, t) => {
-    T += dt; if (k < 1 && T > .5) { k = Math.min(1, k + dt / 1.5); put(Math.max(.001, k * k * (3 - 2 * k))) } if (calm) return;
+    T += dt; if (calm) return; if (k < 1 && T > 1.7) { k = Math.min(1, k + dt / 1.5); put(Math.max(.001, k * k * (3 - 2 * k))) } fleetAt(T, t)
     /* Igrek draws the graph, then flies back to Iks and clatters with joy */
-    if (T < 2.3) { tip(k * k * (3 - 2 * k)); igr.root.position.copy(p); if (T > .55 && k < 1) igr.root.rotation.y = -.35 } else { p.set(1.45 + Math.sin(t * .9) * .22, 2.35 + Math.sin(t * 1.7) * .12, .35); igr.root.position.lerp(p, Math.min(1, dt * 1.7)); const w = -Math.PI * .78 - igr.root.rotation.y; igr.root.rotation.y += w * Math.min(1, dt * 2.6); if (!sat && T > 3.6) { sat = true; igr.play('Clap', .4) } }
-    plate.rotation.y = Math.sin(t * .5) * .16; (glow.material as MeshBasicMaterial).opacity = .42 + .1 * Math.sin(t * 2.2)
-    for (let i = 0; i < N; i++) { const q = V[i]; q.y -= q.v * dt; q.a += q.w * dt; if (q.y < -.4) q.y = 5.6; im.setMatrixAt(i, m4.compose(p.set(q.x + Math.sin(t + i) * .14, q.y, q.z), Q.setFromAxisAngle(ax.copy(q.u), q.a), one)) } im.instanceMatrix.needsUpdate = true
+    if (T < 3.4) { tip(k * k * (3 - 2 * k)); igr.root.position.lerp(p, k > 0 ? 1 : Math.min(1, dt * 3)); igr.root.rotation.y += (-.35 - igr.root.rotation.y) * Math.min(1, dt * 4) } else { p.set(1.4 + Math.sin(t * .9) * .22, 1.95 + Math.sin(t * 1.7) * .12, .75); igr.root.position.lerp(p, Math.min(1, dt * 1.7)); const w = -Math.PI * .78 - igr.root.rotation.y; igr.root.rotation.y += w * Math.min(1, dt * 2.6); if (!sat && T > 4.6) { sat = true; igr.play('Clap', .4) } }
+    set.rotation.y = Math.sin(t * .5) * .16; (glow.material as MeshBasicMaterial).opacity = .26 + .08 * Math.sin(t * 2.2); cool.intensity = 10 + 5 * Math.sin(t * 5.1)
+    for (let i = 0; i < NS; i++) { const q = V[i]; q.y -= q.v * dt; q.a += q.w * dt; if (q.y < -.4) q.y = 5.6; im.setMatrixAt(i, m4.compose(p.set(q.x + Math.sin(t + i) * .14, q.y, q.z), Q.setFromAxisAngle(ax.copy(q.u), q.a), one)) } im.instanceMatrix.needsUpdate = true
   })
-  st.size(); await st.start();
+  st.size(); await st.start()
   return () => { dead = true; st.dispose() }
 }
