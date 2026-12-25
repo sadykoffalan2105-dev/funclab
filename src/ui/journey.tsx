@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { CITIES, STEPS, STEP_N, type City } from '../data/cities'
 import type { CityId } from '../data/items'
+import { BY, legTo } from '../data/trips'
 import { t, tt, T_, type T } from '../i18n'
 import { edge } from '../moves'
 import { href } from '../router'
@@ -49,7 +50,7 @@ export function Journey() {
     {CITIES.map((c, i) => { const s = STEPS.find(q => !isDone(c.id, q, st)); return <article key={c.id} class="jr-c" style={`--c:${c.col};--in:${i ? 0 : 1}`} aria-hidden={!quiet && i !== k || undefined}>
       <picture><source media="(max-width: 720px)" srcset={`./img/city_${c.id}_s.webp`} /><img src={`./img/city_${c.id}.webp`} alt="" width="1440" height="810" loading="lazy" /></picture>
       <div class="jr-t"><p class="jr-k"><i>{c.no}</i><span>{tt(`${c.gr}-sinf`, `${c.gr} класс`)}</span></p><h2>{t(c.n)}</h2><p class="jr-p">{t(c.topic)}</p><p class="jr-h">{t(HOOK[c.id])}</p>
-        <div class="row"><a class="btn saf big" tabIndex={quiet || i === k ? 0 : -1} href={href(`shahar/${c.id}` + (n[i] && s ? '/' + s : ''))}>{n[i] === 5 ? tt('Yana kirish', 'Зайти ещё раз') : n[i] && s ? t(STEP_N[s]) : tt('Shaharga kirish', 'Войти в город')}<Icon n="right" /></a><span class="jr-b"><Badge city={c} done={n[i]} /></span></div></div>
+        <div class="row"><a class="btn saf big" tabIndex={quiet || i === k ? 0 : -1} href={href(`shahar/${c.id}` + (n[i] && s ? '/' + s : ''))}>{n[i] === 5 ? tt('Yana kirish', 'Зайти ещё раз') : n[i] && s ? t(STEP_N[s]) : tt('Shaharga kirish', 'Войти в город')}<Icon n="right" /></a>{legTo(c.id) ? <a class="btn line night" tabIndex={quiet || i === k ? 0 : -1} href={href('sayohat/' + c.id)}><Icon n="play" s={17} />{t(BY[legTo(c.id)!.ride])}</a> : null}<span class="jr-b"><Badge city={c} done={n[i]} /></span></div></div>
       <figure class="jr-g"><svg viewBox="0 0 100 62" aria-hidden="true"><path class="ga" d={G[i].ax} /><path class="gl" d={G[i].d} pathLength="1" /></svg><figcaption><Fx f={c.f} /></figcaption></figure></article> })}
     <div class="jr-e" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path /><path /></svg></div>
     <nav class="jr-n" aria-label={tt('Shaharni tanlash', 'Выбор города')} style={`--k:${k / last}`}>{CITIES.map((c, i) => <button type="button" key={c.id} class={(i === k ? 'on' : '') + (n[i] === 5 ? ' full' : '')} aria-current={i === k ? 'true' : undefined} aria-label={t(c.n)} onClick={() => to(i)}><i>{c.no}</i><span>{t(c.n)}</span></button>)}</nav></div></section>

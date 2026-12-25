@@ -4,6 +4,7 @@ import { CITIES, STEPS, STEP_N, type StepId } from '../data/cities'
 import { errById } from '../data/errors'
 import { OUTLINE, SPOTS } from '../data/outline'
 import { byId, LINKS, linkKey } from '../data/thesaurus'
+import { BY, legTo } from '../data/trips'
 import { settled } from '../moves'
 import { go, href } from '../router'
 import { broken, doneCount, errState, integrity, isDone, linkState, me, resetMe } from '../state'
@@ -45,7 +46,7 @@ function World({ n, cur, all, next }: { n: number[]; cur: number; all: number; n
         <p class="wm-a"><span class="meter" aria-hidden="true"><i style={`width:${all / 45 * 100}%`} /></span>{tt(`${all} / 45 qadam`, `Пройдено шагов: ${all} из 45`)}</p>{full ? <a class="btn saf" href={href('yol/yorliq')}>{tt('Yorliqni olish', 'Получить грамоту')}<Icon n="right" /></a> : null}</div>
       <div class="wm-k" ref={card}><div class="wm-h"><button type="button" class="ibtn line" aria-label={tt('Oldingi shahar', 'Предыдущий город')} onClick={() => pick.current(i - 1)}><Icon n="left" /></button><span>{tt(`${c.no}-shahar, ${c.gr}-sinf`, `Город ${c.no}, ${c.gr} класс`)}</span><button type="button" class="ibtn line" aria-label={tt('Keyingi shahar', 'Следующий город')} onClick={() => pick.current(i + 1)}><Icon n="right" /></button></div>
         <div key={c.id} class="wm-b" aria-live="polite"><h2>{t(c.n)}</h2><p>{t(c.topic)}</p><p class="wm-f"><Fx f={c.f} /></p><ol class="wm-s" aria-label={tt(`${n[i]} / 5 qadam`, `${n[i]} из 5 шагов`)}>{STEPS.map((s, k) => <li key={s} class={k < n[i] ? 'on' : ''}>{t(STEP_N[s])}</li>)}</ol></div>
-        <a class="btn saf big" href={href(path)} onClick={enter}>{i === cur && all && !full ? tt('Davom etish', 'Продолжить') : tt('Shaharga kirish', 'Войти в город')}<Icon n="right" /></a></div>
+        <a class="btn saf big" href={href(path)} onClick={enter}>{i === cur && all && !full ? tt('Davom etish', 'Продолжить') : tt('Shaharga kirish', 'Войти в город')}<Icon n="right" /></a>{legTo(c.id) ? <a class="btn line wm-j" href={href('sayohat/' + c.id)}><Icon n="play" s={17} />{t(BY[legTo(c.id)!.ride])}</a> : null}</div>
     </div>
     <p class="wm-n">{tt('Sxematik xarita: relyef shartli, binolar kattalashtirilgan. Kontur: Natural Earth.', 'Схематичная карта: рельеф условный, здания увеличены. Контур: Natural Earth.')}</p>
   </section>

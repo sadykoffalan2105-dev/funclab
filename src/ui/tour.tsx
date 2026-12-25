@@ -5,11 +5,12 @@ import { go, href } from '../router'
 import { createStore } from '../store'
 import { Icon } from './kit'
 
-/** The platform in eleven stops, for a lesson, a seminar or the defence. A stop may switch the demo class on, scroll to its main thing, move the sliders of a live model and open the gate of a city. */
-interface Stop { p: string; wide?: string; n: T; d: T; demo?: boolean; to?: string; act?: [slider: number, values: number[]][]; gate?: boolean }
+/** The platform in twelve stops, for a lesson, a seminar or the defence. A stop may switch the demo class on, scroll to its main thing, move the sliders of a live model and open the gate of a city. */
+interface Stop { p: string; wide?: string; n: T; d: T; demo?: boolean; to?: string; act?: [slider: number, values: number[]][]; gate?: boolean; /** the right answer of a journey, chosen after a pause */ ride?: number }
 export const STOPS: Stop[] = [
   { p: '', n: T_('G‘oya', 'Идея'), d: T_('Iks gorizontal bo‘ylab yuradi, Igrek o‘z qiymatiga ko‘tariladi. Har bir joyga bitta balandlik: funksiya shu.', 'Икс идёт по горизонтали, Игрек поднимается на своё значение. Каждому месту одна высота: это и есть функция.') },
   { p: 'yol', n: T_('Yo‘l', 'Маршрут'), d: T_('7–9-sinflarda o‘tiladigan funksiyalar to‘qqiz shaharga joylashgan. Har bir shaharda besh qadam bor: kashfdan tekshiruvgacha.', 'Функции 7–9 классов разложены на девять городов. В каждом пять шагов: от открытия до проверки.') },
+  { p: 'sayohat/samarqand', ride: 1, n: T_('Shaharlar orasida', 'Между городами'), d: T_('Yo‘l abssissa o‘qi, Igrekning balandligi esa funksiya qiymati. Ko‘prik arkasi parabola chizadi, savol esa oldindan taxmin qilishni so‘raydi.', 'Дорога\u00a0— ось абсцисс, высота Игрека\u00a0— значение функции. Арка моста рисует параболу, а вопрос просит предсказать её точку.') },
   { p: 'shahar/samarqand/hikoya', n: T_('Jonli model', 'Живая модель'), d: T_('Bitta slayder favvorani, formulani va grafikni birga o‘zgartiradi. O‘quvchi har bir koeffitsiyent nimani bildirishini ko‘radi.', 'Один ползунок меняет фонтан, формулу и график сразу. Ученик видит, что означает каждый коэффициент.'), to: '.live.on', act: [[2, [-2, 2, -1]], [0, [2, 5, 4]]] },
   { p: 'tezaurus?t=osmon', wide: '&s=parabola', to: '.osm.on', n: T_('Tezaurus', 'Тезаурус'), d: T_('Yulduzlar — tushunchalar, iplar — ular orasidagi bog‘lanishlar. Testlardan keyin o‘quvchi shu yerda o‘z osmonini ko‘radi.', 'Звёзды\u00a0— понятия, нити\u00a0— связи между ними. После тестов ученик видит здесь своё собственное небо.') },
   { p: 'xato/E9', n: T_('Xato — uzilgan ip', 'Ошибка\u00a0— порванная нить'), d: T_('Har bir noto‘g‘ri javob bitta bog‘lanishga olib boradi. Uni to‘rt qadamda tiklaymiz: ziddiyat, simulyator, qoida, qayta tekshiruv.', 'Каждый неверный ответ ведёт к одной связи. Её восстанавливают в четыре шага: противоречие, симулятор, правило, повторная проверка.') },
@@ -27,7 +28,7 @@ let was: boolean | null = null, run = 0
 /** the demo class is on only at the stops that need it; afterwards everything is as it was */
 async function demo(on: boolean) { if (!on && was === null) return; const { demoOn } = await import('../data/teach'); if (on) { was ??= demoOn.get().on; demoOn.set({ on: true }) } else { demoOn.set({ on: was! }); was = null } }
 const wait = (ms: number) => new Promise(r => setTimeout(r, ms)), calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
-async function find(sel: string, id: number) { for (let k = 0; k < 60 && id === run; k++) { const e = document.querySelector<HTMLElement>(sel); if (e) return e; await wait(150) } return null }
+async function find(sel: string, id: number) { for (let k = 0; k < 160 && id === run; k++) { const e = document.querySelector<HTMLElement>(sel); if (e) return e; await wait(150) } return null }
 /** moves a slider as a hand would do it; a real hand takes over at once */
 function glide(e: HTMLInputElement, to: number, id: number) {
   const a = +e.value, t0 = performance.now(), D = 900 + Math.abs(to - a) / (+e.max - +e.min) * 1300, put = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!; let own = true; e.addEventListener('pointerdown', () => { own = false }, { once: true })
@@ -37,6 +38,7 @@ export async function stop(i: number) {
   const id = ++run, s = STOPS[i]; if (play.get().marks) play.set({ marks: null, open: false }); if (!s) { tour.set({ i: -1 }); await demo(false); return }
   tour.set({ i }); await demo(!!s.demo); if (id !== run) return; const p = s.p + (s.wide && innerWidth > 900 ? s.wide : ''); if (location.hash === href(p)) scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); else go(p); await wait(350); await settled()
   if (s.to) { const e = await find(s.to, id); if (!e || id !== run) return; await wait(200); const r = e.getBoundingClientRect(), y = scrollY + r.top - Math.max(84, (innerHeight - 150 - r.height) / 2); scrollTo({ top: y, behavior: calm() ? 'auto' : 'smooth' }); await wait(900) }
+  if (s.ride !== undefined) { const e = await find('.tv.k-ask .tv-o button', id); if (!e || id !== run) return; await wait(4200); if (id === run) document.querySelectorAll<HTMLElement>('.tv.k-ask .tv-o button')[s.ride]?.click() }
   if (s.gate) { const m: (boolean | null)[] = [null, null, null, null]; play.set({ marks: [...m] }); for (let k = 0; k < 40 && id === run && !document.querySelector('.gt-v.on'); k++) await wait(150); await wait(700); for (let k = 0; k < 4 && id === run; k++) { m[k] = true; play.set({ marks: [...m] }); await wait(k < 3 ? 1900 : 2500) } if (id === run) play.set({ open: true }) }
   if (s.act && !calm()) for (const [n, V] of s.act) for (const v of V) { const e = document.querySelectorAll<HTMLInputElement>('.disc-s input')[n]; if (!e || !await glide(e, v, id)) return }
 }

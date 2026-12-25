@@ -13,6 +13,7 @@ import { Icon, seen } from '../ui/kit'
 import { stop } from '../ui/tour'
 import { Thread } from '../ui/thread'
 import { Reel } from '../ui/reel'
+import { Ways } from '../ui/ways'
 
 interface HF { id: string; city: string; tex: string; f: (x: number) => number; sub: (x: string) => string; tb: number[] }
 /** functions of the main scene: all of them stay above the ground on [-6; 6]; every function has its own city */
@@ -100,7 +101,7 @@ function Torn() {
 
 /** the guided tour: for a lesson, a seminar and the defence */
 function TourBand() {
-  return <section class="tourb on-blue"><img src="./img/night_samarqand.webp" alt="" loading="lazy" width="1440" height="810" /><div class="wrap"><h2>{tt('Platforma uch daqiqada', 'Платформа за три минуты')}</h2><p class="lead">{tt('O‘n bitta bekat, har birida qisqa izoh: dars, seminar va himoya uchun.', 'Одиннадцать остановок с короткими подписями: для урока, семинара и защиты.')}</p><button type="button" class="btn lime big" onClick={() => stop(0)}><Icon n="play" />{tt('Ko‘rsatishni boshlash', 'Начать показ')}</button></div></section>
+  return <section class="tourb on-blue"><img src="./img/night_samarqand.webp" alt="" loading="lazy" width="1440" height="810" /><div class="wrap"><h2>{tt('Platforma to‘rt daqiqada', 'Платформа за четыре минуты')}</h2><p class="lead">{tt('O‘n ikkita bekat, har birida qisqa izoh: dars, seminar va himoya uchun.', 'Двенадцать остановок с короткими подписями: для урока, семинара и защиты.')}</p><button type="button" class="btn lime big" onClick={() => stop(0)}><Icon n="play" />{tt('Ko‘rsatishni boshlash', 'Начать показ')}</button></div></section>
 }
 
 function ForTeacher() {
@@ -113,5 +114,5 @@ function ForTeacher() {
 
 export default function Home(_: { path: string[]; q: URLSearchParams }) {
   const [p, set] = useState({ x: -5, y: 5, i: 0 })
-  return <><Hero pos={(x, y, i) => set({ x, y, i })} /><Four {...p} /><Modules /><Reel /><Torn /><TourBand /><ForTeacher /></>
+  return <><Hero pos={(x, y, i) => set({ x, y, i })} /><Four {...p} /><Modules /><Reel /><Ways /><Torn /><TourBand /><ForTeacher /></>
 }

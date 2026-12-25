@@ -7,7 +7,7 @@ const sha = (...parts: (string | Buffer)[]) => parts.reduce((h, x) => h.update(x
 /** fingerprint of every model: it is part of the address, so an update fetches only what has changed */
 const MV: Record<string, string> = Object.fromEntries(readdirSync('public/models').sort().map(f => [f.replace('.glb', ''), sha(read('public/models/' + f))]))
 /** what is not needed for the first page: 3D scenes and the QR reader */
-const LAZY = /(RoundedBoxGeometry|stage|hero|life|world|party|sky|cities|flock|live|flat|swarm|machine|water|road|four|loom|gate|jsQR)-/
+const LAZY = /(RoundedBoxGeometry|stage|hero|life|world|party|sky|cities|flock|live|flat|swarm|trip|machine|water|road|four|loom|gate|jsQR)-/
 /** files for a lesson without internet and their sizes; the film stays online, and so does the live quiz: it needs the network anyway */
 const extra = (): [string, number][] => [...Object.keys(MV).filter(m => m !== 'live').map(m => [`./models/${m}.glb?v=${MV[m]}`, read(`public/models/${m}.glb`).length] as [string, number]), ...readdirSync('public/img').filter(f => f !== 'og.jpg' && !/^night_(?!samarqand)/.test(f)).map(f => ['./img/' + f, read('public/img/' + f).length] as [string, number])]
 

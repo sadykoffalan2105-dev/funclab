@@ -34,6 +34,7 @@ const PAGES: Record<string, { load: () => Promise<{ default: Page }>; n: T }> = 
   daftar: { load: () => import('./pages/daftar'), n: T_('Raqamli daftar', 'Цифровая тетрадь') },
   diagnostika: { load: () => import('./pages/diagnostika'), n: T_('Diagnostika', 'Диагностика') },
   kviz: { load: () => import('./pages/kviz'), n: T_('Jonli viktorina', 'Живой квиз') },
+  sayohat: { load: () => import('./pages/sayohat'), n: T_('Safar', 'Поездка') },
   xatolar: { load: () => import('./pages/xatolar'), n: T_('Xatolar xaritasi', 'Карта ошибок') },
   xato: { load: () => import('./pages/xatolar'), n: T_('Xatolar xaritasi', 'Карта ошибок') },
   ustoz: { load: () => import('./pages/ustoz'), n: T_('O‘qituvchi kabineti', 'Кабинет учителя') },
