@@ -51,7 +51,7 @@ function Kashf({ c, head, steps }: { c: City; head: ComponentChildren; steps: Co
   useEffect(() => { if (told !== null || !g || !g.ok(v)) return; const tm = setTimeout(() => { me.set(x => ({ ...x, goal: { ...x.goal, [`${c.id}/${cur}`]: 1 } })); speak(9); tell(cur); if (cur === N - 1) { doneStep(c.id, 'hikoya'); cheer(w => w + 1) } }, 550); return () => clearTimeout(tm) }, [v, cur, told])
   const again = () => { me.set(x => { const goal = { ...x.goal }; for (let i = 0; i < N; i++) delete goal[`${c.id}/${i}`]; return { ...x, goal } }); tell(null); speak(0); set(Object.fromEntries(L.ps.map(p => [p.k, p.def]))) }
   const f = (x: number) => L.y({ ...v, x }), dry = sam && y < 0, dots = L.dots ? Array.from({ length: L.dots[1] - L.dots[0] + 1 }, (_, i) => L.dots![0] + i).filter(x => x !== v.x).map(x => ({ x, y: f(x), c: COL.main, r: 4.5 })) : [], thin = L.thin ? { w: 1.6, op: .4 } : {}
-  const done = told === null && !g, mood = told !== null ? 'ok' : story ? 'story' : g ? 'go' : 'end'
+  const done = told === null && !g, mood = told !== null ? 'ok' : story ? 'tells' : g ? 'go' : 'end'
   return <><section class={'cine' + (big ? ' board' : '')} ref={sec}><LiveScene id={c.id} v={v} win={win} big={big} full={full} cover={cover} />{head}
     {big ? <button type="button" ref={shut} class="ibtn line bd-x" aria-label={tt('Yopish', 'Закрыть')} title={tt('Yopish', 'Закрыть')} onClick={() => full(false)}><Icon n="x" /></button> : null}
     <div class="ci-l"><div class={'ci-m ' + mood} key={mood + cur + talk}><img src={`./img/${told !== null || done ? 'iks_joy' : story ? 'iks_hello' : 'iks_think'}.webp`} alt="" width="96" height="96" /><div>
