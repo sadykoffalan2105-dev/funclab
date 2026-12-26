@@ -4,6 +4,7 @@ import { GROUPS, groupOf, toolById, TOOLS, type Tool } from '../lab'
 import { LabHero } from '../lab/hero'
 import { href } from '../router'
 import { Film } from '../ui/film'
+import { Head } from '../ui/head'
 import { Empty, Icon } from '../ui/kit'
 
 /** the moment of the film that the picture shows, in seconds: the film goes on from there */
@@ -16,7 +17,7 @@ export default function Page({ path, q }: { path: string[]; q: URLSearchParams }
   if (!x) return <><LabHero />{GROUPS.map(g => <section key={g.k} class={'rooms g-' + g.k}><div class="wrap"><header><h2>{t(g.n)}</h2><p class="lead">{t(g.d)}</p></header><div class="room-g">{g.ids.map(id => <Room key={id} x={toolById[id]} wide={g.k === 'd'} />)}</div></div></section>)}
     <section class="wrap room-n"><p>{tt('Dastlabki uch guruh funksional tafakkurning uch tomoniga mos keladi: moslik, o‘zgarish, funksiya yaxlit holda.', 'Первые три группы соответствуют трём сторонам функционального мышления: соответствие, изменение, функция как целое.')} <a href={href('metodika/manbalar')}>{tt('H.-J. Vollrath, 1989', 'Х.-Й. Фольрат, 1989')}</a></p></section></>
   const i = TOOLS.indexOf(x), nx = TOOLS[(i + 1) % TOOLS.length], C = x.C, g = groupOf(x.id)
-  return <><header class="thead"><div class="wrap"><a class="crumb" href={href('lab')}><Icon n="left" s={18} />{tt('Barcha simulyatorlar', 'Все симуляторы')}</a><span class={'thead-g g-' + g.k}>{t(g.n)}</span><h1>{t(x.n)}</h1><p class="lead">{t(x.d)}</p></div></header>
+  return <><Head c={'g-' + g.k} back={['lab', tt('Barcha simulyatorlar', 'Все симуляторы')]} tag={t(g.n)} title={t(x.n)} sub={t(x.d)} />
     <div class="wrap tool-w"><C key={x.id} par={q} q={undefined} />
       <section class="tnote mt40"><div><h3>{tt('Sinfda', 'На уроке')}</h3><p>{t(x.aim)}</p><p class="tn-q">{t(x.ask)}</p></div><div><h3>{tt('Qaysi bog‘lanishni mustahkamlaydi', 'Какую связь укрепляет')}</h3><div class="chips mt8">{x.link.map(l => <a key={l} class="chip" href={href('tezaurus/' + l)}>{t(byId[l].n)}</a>)}</div></div><a class="lnk" href={href('lab/' + nx.id)}>{t(nx.n)}<Icon n="right" /></a></section></div></>
 }

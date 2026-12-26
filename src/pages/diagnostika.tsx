@@ -11,7 +11,8 @@ import { rng, shuffle } from '../math/fn'
 import { go, href } from '../router'
 import { me, record, today, type Att } from '../state'
 import { createStore } from '../store'
-import { copyText, Empty, Head, Icon, Modal, saveFile, Say, Seg } from '../ui/kit'
+import { Head } from '../ui/head'
+import { copyText, Empty, Icon, Modal, saveFile, Say, Seg } from '../ui/kit'
 import { Band } from '../ui/story'
 import { QR, siteUrl } from '../ui/qr'
 import { Drill, Options, Stem } from '../ui/quiz'
@@ -50,7 +51,7 @@ function Run() {
 
 function Result({ a }: { a: Att }) {
   const r = toRes(a), s = score(r), T = torn(s), tips = advise(r), code = encode(r), o = a.open ? pack(a.open) : '', link = siteUrl(`uz/ustoz?r=${code}`) + (o && o.length < 420 ? '&o=' + o : ''), full = siteUrl(`uz/ustoz?r=${code}`) + (o ? '&o=' + o : ''), can = typeof navigator !== 'undefined' && !!navigator.share
-  return <><Head tone="turq" title={tt('Natijangiz', 'Ваш результат')} sub={<>{tt(`${a.g}-sinf, ${t(STG[r.s].n).toLowerCase()} test, ${a.day.split('-').reverse().join('.')}`, `${a.g} класс, ${t(STG[r.s].n).toLowerCase()} тест, ${a.day.split('-').reverse().join('.')}`)}</>} img={`./img/${s.pct >= 50 ? 'iks_joy' : 'iks_hello'}.webp`} />
+  return <><Head title={tt('Natijangiz', 'Ваш результат')} sub={<>{tt(`${a.g}-sinf, ${t(STG[r.s].n).toLowerCase()} test, ${a.day.split('-').reverse().join('.')}`, `${a.g} класс, ${t(STG[r.s].n).toLowerCase()} тест, ${a.day.split('-').reverse().join('.')}`)}</>} img={`./img/${s.pct >= 50 ? 'iks_joy' : 'iks_hello'}.webp`} />
     <div class="wrap sec-s rs"><div class="rs-l"><div class="rs-k"><div><b>{s.n}<small> / {s.right.length}</small></b><span>{tt('to‘g‘ri javob', 'верных ответов')}</span></div><div><b>{levelName(s.level)}</b><span>{tt('daraja', 'уровень')}</span></div><div><b>{s.tez}%</b><span>{tt('tezaurus butunligi', 'целостность тезауруса')}</span></div></div>
       <p class="lead">{t(LEVEL_D.find(l => l.k === s.level)!.you)}</p><div class="mt24"><Scales v={s.crit} tot={s.pct} /></div>
       <h2 class="mt40">{T.length ? tt('Uzilgan iplar', 'Порванные нити') : tt('Uzilgan ip topilmadi', 'Порванных нитей нет')}</h2>{T.length ? <div class="rs-t mt16">{T.map(e => <a key={e} href={href('xato/' + e)}><Thread a={byId[errById[e].link[0]].n.uz.includes('(') ? { uz: byId[errById[e].link[0]].n.uz.split(' (')[0], ru: byId[errById[e].link[0]].n.ru.split(' (')[0] } : byId[errById[e].link[0]].n} b={{ uz: byId[errById[e].link[1]].n.uz.split(' (')[0], ru: byId[errById[e].link[1]].n.ru.split(' (')[0] }} st={s.errs[e]! >= 2 ? 'bad' : 'weak'} /><span><R x={errById[e].n} /></span><small>{s.errs[e]! >= 2 ? tt(`Xato takrorlandi: ${s.seen[e]} topshiriqdan ${s.errs[e]} tasida.`, `Ошибка повторилась: в ${s.errs[e]} из ${s.seen[e]} заданий.`) : tt(`Bitta topshiriqda chiqdi (${s.seen[e]} tadan): bu hali shubha.`, `Встретилась один раз из ${s.seen[e]}: пока это подозрение.`)}</small></a>)}</div> : <p class="lead mt8">{tt('Bu testda tipik xatolar chiqmadi.', 'В этом тесте типичных ошибок не встретилось.')}</p>}</div>
@@ -61,7 +62,7 @@ function Result({ a }: { a: Att }) {
 function Training({ g0 }: { g0: Grade }) {
   const [g, setG] = useState<Grade>(g0), [k, again] = useState(1), [res, end] = useState<[number, ErrId[]] | null>(null)
   const set = useMemo<[string, number][]>(() => { const pool = ITEMS.filter(x => TESTS[g].includes(x.id)), r = rng(k * 7919 + g * 31 + new Date().getDate()); return (['c', 'g', 'm', 'a'] as const).flatMap(c => shuffle(pool.filter(x => itemById[x.id].crit === c), r).slice(0, 2)).map(x => [x.id, 3 + Math.floor(r() * 3)] as [string, number]) }, [g, k])
-  return <><header class="thead"><div class="wrap"><a class="crumb" href={href('diagnostika')}><Icon n="left" s={18} />{tt('Diagnostika', 'Диагностика')}</a><h1>{tt('Mashq', 'Тренировка')}</h1><p class="lead">{tt('Sakkiz savol, har bir mezondan ikkitadan. Har bir javobdan keyin izoh beriladi.', 'Восемь вопросов, по два на каждый критерий. После каждого ответа есть объяснение.')}</p></div></header><div class="wrap tool-w"><div class="narrow"><div class="mb24"><Seg v={g} set={x => { setG(x); end(null) }} items={GR()} label={tt('Sinf', 'Класс')} /></div>
+  return <><Head back={['diagnostika', tt('Diagnostika', 'Диагностика')]} title={tt('Mashq', 'Тренировка')} sub={tt('Sakkiz savol, har bir mezondan ikkitadan. Har bir javobdan keyin izoh beriladi.', 'Восемь вопросов, по два на каждый критерий. После каждого ответа есть объяснение.')} /><div class="wrap tool-w"><div class="narrow"><div class="mb24"><Seg v={g} set={x => { setG(x); end(null) }} items={GR()} label={tt('Sinf', 'Класс')} /></div>
     {res ? <Say pose={res[0] >= 6 ? 'iks_joy' : 'iks_think'} tone={res[0] >= 6 ? 'ok' : undefined}><p><b>{tt(`${res[0]} / 8 to‘g‘ri.`, `Верно ${res[0]} из 8.`)}</b> {res[1].length ? tt('Uzilgan iplar xaritaga qo‘shildi.', 'Порванные нити добавлены на карту.') : tt('Hamma iplar joyida.', 'Все нити целы.')}</p><div class="row mt16"><button class="btn sm" onClick={() => { end(null); again(k + 1) }}>{tt('Yana sakkizta', 'Ещё восемь')}</button>{res[1].length ? <a class="btn sm line" href={href('xatolar')}>{tt('Xatolar xaritasi', 'Карта ошибок')}</a> : null}</div></Say> : <Drill key={g + '-' + k} set={set} onEnd={(n, e) => end([n, e])} />}</div></div></>
 }
 

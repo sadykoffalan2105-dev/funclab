@@ -62,7 +62,6 @@ export async function copyText(s0: string) {
 }
 export function saveFile(name: string, data: BlobPart, type: string) { const u = URL.createObjectURL(new Blob([typeof data === 'string' ? clean(data) : data], { type })); const a = document.createElement('a'); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000) }
 
-export const Head = ({ title, sub, children, tone = 'turq', img }: { title: ComponentChildren; sub?: ComponentChildren; children?: ComponentChildren; tone?: string; img?: string }) => <header class={'phead f-' + tone}><div class="wrap"><div class="ph-t"><h1>{title}</h1>{sub ? <p class="lead">{sub}</p> : null}{children}</div>{img ? <img class="ph-i" src={img} alt="" /> : null}</div></header>
 export const Empty = ({ pose = 'iks_think', title, children }: { pose?: Pose; title: string; children?: ComponentChildren }) => <div class="empty"><img src={`./img/${pose}.webp`} alt="" width="170" height="170" /><h3>{title}</h3>{children}</div>
 export const Tag = ({ x, c }: { x: T | string; c?: string }): VNode => <span class={'tag' + (c ? ' ' + c : '')}>{t(x)}</span>
 export const Meter = ({ v, c, label }: { v: number; c?: string; label?: string }) => <span class="meter" role="img" aria-label={(label ?? '') + ' ' + Math.round(v) + '%'}><i style={`width:${Math.max(0, Math.min(100, v))}%${c ? ';background:' + c : ''}`} /></span>

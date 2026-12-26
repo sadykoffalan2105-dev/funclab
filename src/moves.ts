@@ -40,9 +40,9 @@ const tick = () => new Promise<void>(r => setTimeout(r, 0))
 export async function move(a: string[], b: string[], show: () => void) {
   if (!D.startViewTransition || document.hidden || calm()) { show(); return }
   const same = a[0] === 'shahar' && b[0] === 'shahar' && a[1] === b[1], kind = same ? STEPS.indexOf(b[2] ?? 'hikoya') >= STEPS.indexOf(a[2] ?? 'hikoya') ? 'next' : 'prev' : b[0] === 'shahar' && G[b[1]] ? 'graph' : 'page'
-  /* the badge of a city flies from the list to the heading and back, the film of a task does the same */
-  const task = b[0] === 'masalalar' && a[0] === 'masalalar' ? b[1] || a[1] : '', city = b[0] === 'shahar' ? b[1] : a[0] === 'shahar' ? a[1] : '', sel = task ? `[data-film="task_${task}"]` : city ? `[data-badge="${city}"]` : ''
-  const used: HTMLElement[] = [], name = () => { if (same || !sel) return; for (const e of document.querySelectorAll<HTMLElement>(sel)) { const r = e.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && r.width) { e.style.viewTransitionName = task ? 'film' : 'plate'; used.push(e); return } } }
+  /* the badge of a city flies from the list to the heading and back, the film of a task and the pupil with a mistake do the same */
+  const task = b[0] === 'masalalar' && a[0] === 'masalalar' ? b[1] || a[1] : '', err = a[0] === 'xatolar' && b[0] === 'xato' ? b[1] : a[0] === 'xato' && b[0] === 'xatolar' ? a[1] : '', city = b[0] === 'shahar' ? b[1] : a[0] === 'shahar' ? a[1] : '', sel = task ? `[data-film="task_${task}"]` : err ? `[data-pupil="${err}"]` : city ? `[data-badge="${city}"]` : ''
+  const used: HTMLElement[] = [], name = () => { if (same || !sel) return; for (const e of document.querySelectorAll<HTMLElement>(sel)) { const r = e.getBoundingClientRect(); if (r.bottom > 0 && r.top < innerHeight && r.width) { e.style.viewTransitionName = task ? 'film' : 'badge'; used.push(e); return } } }
   let ln: HTMLElement | undefined; H.dataset.vt = kind; name()
   const v = D.startViewTransition(async () => { used.forEach(e => { e.style.viewTransitionName = '' }); show(); await tick(); await tick(); name(); if (kind === 'graph') ln = line(b[1]) })
   const quiet = () => { /* a newer page has come */ }; v.updateCallbackDone.catch(quiet); v.ready.then(() => { if (kind === 'graph') curtain(b[1], ln) }).catch(quiet)

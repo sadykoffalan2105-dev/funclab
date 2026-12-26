@@ -34,7 +34,7 @@ export function record(right: boolean, chosen: ErrId | undefined, checked: ErrId
   me.set(x => {
     const err = { ...x.err }, d = today()
     if (right) for (const e of new Set(checked)) { const r = err[e]; err[e] = r ? { ...r, ok: r.ok + 1 } : { n: 0, ok: 1, day: d } }
-    else if (chosen) { const r = err[chosen]; err[chosen] = { n: (r?.fix ? 0 : r?.n ?? 0) + 1, ok: r?.ok ?? 0, day: d } }
+    else if (chosen) { const r = err[chosen]; err[chosen] = { n: (r?.fix ? 0 : r?.n ?? 0) + 1, ok: r?.ok ?? 0, day: d, ...r?.st && !r.fix ? { st: r.st } : {} } }   // a repair that is going on is not thrown back to its beginning
     return { ...x, err }
   })
 }

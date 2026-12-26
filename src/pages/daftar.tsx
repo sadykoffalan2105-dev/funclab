@@ -5,6 +5,7 @@ import { FAM } from '../math/fn'
 import { Own, Story } from '../ui/creative'
 import { Fx } from '../ui/formula'
 import { Film } from '../ui/film'
+import { Head } from '../ui/head'
 import { Empty, Icon } from '../ui/kit'
 import { Notebook, stepsOf, work } from '../ui/notebook'
 import { Band, SHOT } from '../ui/story'
@@ -21,7 +22,7 @@ const CREATE: { c: string; go: string; film: string; at: number; n: T; d: T }[] 
   { c: 'ar-hayot', go: 'daftar/hikoya', film: 'task_velosiped', at: SHOT.velosiped, n: T_('Grafik hikoyasi', 'История по графику'), d: T_('Siniq chiziqqa hikoya yozing: har bir bo‘lagida nimadir sodir bo‘lsin.', 'Напишите историю к ломаной: на каждом отрезке что-то должно произойти.') },
   { c: 'ar-iqtisod', go: 'daftar/masala', film: 'task_taksi', at: SHOT.taksi, n: T_('O‘z masalam', 'Моя задача'), d: T_('Funksiya tanlang, hayotiy vaziyat toping va sinfdoshingizga masala tuzing.', 'Выберите функцию, найдите жизненную ситуацию и составьте задачу для одноклассника.') }
 ]
-const Top = ({ n, sub }: { n: string; sub?: string }) => <header class="thead"><div class="wrap"><a class="crumb" href={href('daftar')}><Icon n="left" s={18} />{tt('Raqamli ish daftari', 'Цифровая рабочая тетрадь')}</a><h1>{n}</h1>{sub ? <p class="lead">{sub}</p> : null}</div></header>
+const Top = ({ n, sub }: { n: string; sub?: string }) => <Head c="g-b" back={['daftar', tt('Raqamli ish daftari', 'Цифровая рабочая тетрадь')]} title={n} sub={sub} />
 
 export default function Page({ path }: { path: string[]; q: URLSearchParams }) {
   const id = path[0], T = TASKS(), task = T.find(x => x[0] === id)

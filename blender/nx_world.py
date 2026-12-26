@@ -1,5 +1,5 @@
 """3D map of the route, new look: relief of Uzbekistan, nine small cities of today, a high-speed line on pillars, a train, an air taxi for Iks.
-usage: blender -b --factory-startup --python nx_world.py -- OUT export[,atlas,samples] | view:RESxRES:samples:X,Y,Z:TX,TY,TZ:lens [only]"""
+usage: blender -b --factory-startup --python nx_world.py -- OUT export[,atlas,samples] | view:RESxRES[t]:samples:X,Y,Z:TX,TY,TZ:lens [only]   (t: transparent)"""
 import sys, os, json, time, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, tempfile
@@ -299,4 +299,4 @@ if mode.startswith('export'):
     R3 = lambda t: [round(v, 3) for v in t]; json.dump(dict(tree=[R3(t) for t in TREES], rail=[R3(p) for p in WAY[::3] + [WAY[-1]]], at={k: R3((*c['at'], z_at(*c['at']), c['half'])) for k, c in D['city'].items()}, pin={k: R3(c['pin']) for k, c in D['city'].items()}), open(os.path.join(HERE, '..', 'src', 'data', 'world.json'), 'w'), separators=(',', ':'))
     export(root, os.path.join(out, 'world.glb'), colours='ACTIVE'); print('WORLD', n, 'tris', round(time.time() - t0, 1), 's', flush=True)
 else:
-    _, res, smp, loc, tgt, lens = mode.split(':'); v = lambda s: tuple(float(q) for q in s.split(',')); r = res.split('x'); daylight((int(r[0]), int(r[-1])), int(smp)); camera(v(loc), v(tgt), float(lens)); shot(os.path.join(out, 'world.png')); print('VIEW', tris(root), round(time.time() - t0, 1), 's', flush=True)
+    _, res, smp, loc, tgt, lens = mode.split(':'); v = lambda s: tuple(float(q) for q in s.split(',')); r = res.rstrip('t').split('x'); daylight((int(r[0]), int(r[-1])), int(smp), transparent=res.endswith('t')); camera(v(loc), v(tgt), float(lens)); shot(os.path.join(out, 'world.png')); print('VIEW', tris(root), round(time.time() - t0, 1), 's', flush=True)
