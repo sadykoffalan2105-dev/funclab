@@ -2,7 +2,7 @@ import { BackSide, CircleGeometry, FrontSide, Group, LatheGeometry, Mesh, MeshSt
 import { Line3, Stage, dress, ease, gltf, still } from './stage'
 
 /** Water and vessel: ten equal glasses hang on a merry-go-round, each in its turn pours the water into the vessel.
- *  `set(v)` is the number of poured glasses, everything else follows from it. The model: blender/fl_water.py */
+ *  `set(v)` is the number of poured glasses, everything else follows from it. The model: blender/nx_lab.py */
 export interface WaterApi { vessel(r: (h: number) => number, level: (v: number) => number): void; set(v: number, label: string): void; dispose(): void }
 const RR = 1.75, ZC = -.75, HINGE = 3.46, VZ = 1.37, V0 = .52, VH = 2.35, R0 = 1.12, LOW = .44, STEP = Math.PI / 5
 const sm = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
@@ -16,9 +16,9 @@ const water = (u: { uT: { value: number }; uLv: { value: number } }) => new Shad
 void main() { if (vP.y > uLv + .008 * sin(vP.x * 9. + uT * 3.) * sin(vP.z * 8. - uT * 2.6)) discard; float f = pow(1. - abs(dot(normalize(vN), normalize(vV))), 2.); vec3 c = mix(vec3(.02, .47, .60), vec3(.10, .70, .78), clamp(vP.y / 2.2, 0., 1.)); c = mix(c, vec3(.62, .92, .94), step(.9, vUp) * .75); gl_FragColor = vec4(c + .2 * f, .86); }` })
 
 export async function mountWater(box: HTMLElement): Promise<WaterApi> {
-  const st = new Stage(box, { pos: [1.2, 5.2, 13.5], look: [0, 2.62, .1], fov: 31.5, fitW: 5.75, turn: .5, shadow: 4.6 }), g = await gltf('water'), root = g.scene.clone(true), calm = still(); st.sway = .04; dress(root, st.U); st.scene.add(root)
+  const st = new Stage(box, { pos: [1.2, 5.2, 13.5], look: [0, 2.44, .1], fov: 31.5, fitW: 5.35, turn: .5, shadow: 4.6 }), g = await gltf('water'), root = g.scene.clone(true), calm = still(); st.sway = .04; dress(root, st.U); st.scene.add(root)
   const ring = root.getObjectByName('Ring') as Object3D, ptr = root.getObjectByName('Ptr') as Object3D, own: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { own.push(x); return x }
-  const floor = new Mesh(keep(new PlaneGeometry(16, 14)), keep(new ShadowMaterial({ color: '#0a2f4f', opacity: .2 }))); floor.rotation.x = -Math.PI / 2; floor.position.y = -.05; floor.receiveShadow = true; st.scene.add(floor)
+  const floor = new Mesh(keep(new PlaneGeometry(16, 14)), keep(new ShadowMaterial({ color: '#050c33', opacity: .34 }))); floor.rotation.x = -Math.PI / 2; floor.position.y = -.05; floor.receiveShadow = true; st.scene.add(floor)
   const back = keep(glass(BackSide, .8)), front = keep(glass(FrontSide)), uLv = { value: 0 }, wet = keep(water({ uT: st.U.uT, uLv })), full = keep(water({ uT: st.U.uT, uLv: { value: 99 } })), order = (m: Mesh, n: number) => { m.renderOrder = n; return m }
 
   // ten glasses on their hinges

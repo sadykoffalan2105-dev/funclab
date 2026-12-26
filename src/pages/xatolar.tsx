@@ -9,7 +9,8 @@ import { toolById } from '../lab/index'
 import { go, href } from '../router'
 import { broken, errState, errStep, fixErr, me } from '../state'
 import { cardPlot } from '../ui/concept'
-import { Empty, Head, Icon, Say, Seg } from '../ui/kit'
+import { Empty, Icon, Say, Seg } from '../ui/kit'
+import { Band } from '../ui/story'
 import { Plot } from '../ui/plot'
 import { Drill, Tbl } from '../ui/quiz'
 import { StTag, Thread } from '../ui/thread'
@@ -47,7 +48,7 @@ export default function Page({ path }: { path: string[]; q: URLSearchParams }) {
   const st = me.use(), id = path[0], e = id ? errById[id as ErrId] : null, B = broken(st)
   if (id && !e) return <Empty title={tt('Bunday xato yo‘q', 'Такой ошибки нет')}><a class="btn" href={href('xatolar')}>{tt('Xatolar xaritasi', 'Карта ошибок')}</a></Empty>
   if (e) return <Fix e={e} key={e.id} />
-  return <><Head tone="rose" title={tt('Xatolar xaritasi', 'Карта ошибок')} sub={tt('O‘n to‘rtta tipik xato. Har biri — ikki tushuncha orasidagi bitta uzilgan ip. Ipni to‘rt qadamda bog‘lash mumkin.', 'Четырнадцать типичных ошибок. Каждая — это одна порванная нить между двумя понятиями. Связать её можно за четыре шага.')} />
+  return <><Band id="uzuq" at={1.75} c="nt" title={tt('Xatolar xaritasi', 'Карта ошибок')} sub={tt('O‘n to‘rtta tipik xato. Har biri — ikki tushuncha orasidagi bitta uzilgan ip. Ipni to‘rt qadamda bog‘lash mumkin.', 'Четырнадцать типичных ошибок. Каждая — это одна порванная нить между двумя понятиями. Связать её можно за четыре шага.')} />
     <div class="wrap sec-s">{B.length ? <section class="mb24"><h2>{tt('Sizdagi uzilgan iplar', 'Ваши порванные нити')}</h2><p class="lead mt8">{tt('Birinchisidan boshlang: boshqalari unga tayanadi.', 'Начните с первой: на ней держатся остальные.')}</p><div class="er-m mt24">{B.slice(0, 4).map((x, i) => <a key={x.id} class={'er-b' + (i ? '' : ' first')} href={href('xato/' + x.id)}><Thread a={nm(x.link[0])} b={nm(x.link[1])} st={errState(x.id, st)} /><b><R x={x.n} /></b><span class="lnk">{tt('Bog‘lash', 'Связать')}<Icon n="right" /></span></a>)}</div></section> : null}
       <h2>{B.length ? tt('Barcha xatolar', 'Все ошибки') : tt('Qaysi fikr sizga tanish?', 'Какая мысль вам знакома?')}</h2>
       <div class="ers mt24">{ERR.map(x => { const s = errState(x.id, st); return <a key={x.id} class="er" href={href('xato/' + x.id)}><blockquote><R x={x.voice} /></blockquote><Thread a={nm(x.link[0])} b={nm(x.link[1])} st={s === 'ok' ? 'ok' : 'bad'} /><p><b><R x={x.n} /></b><span class="row g6"><span class="tag">{tt(`${x.gr}-sinf`, `${x.gr} класс`)}</span>{s === 'none' ? null : <StTag s={s} />}</span></p></a> })}</div></div>

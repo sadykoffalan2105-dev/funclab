@@ -8,10 +8,10 @@ import { Ask, use3, useDone, type ToolP } from './common'
 
 interface W { id: string; tex: string; f: (x: number) => number; n: [string, string]; say: (k: number) => [string, string] }
 const WS: W[] = [
-  { id: 'l', tex: 'y = 2x', f: x => 2 * x, n: ['Ikki bo‘lak lenta', 'Две ленты'], say: k => [`Lenta ${k} marta uzaydi: ${k} marta ko‘p.`, `Лента стала в ${k} раза длиннее: ровно в ${k} раза больше.`] },
-  { id: 's', tex: 'y = x^2', f: x => x * x, n: ['Kvadrat gilam', 'Квадратный ковёр'], say: k => [`Bo‘yi ham, eni ham ${k} marta ortdi: $${k} \\cdot ${k} = ${k * k}$.`, `И длина, и ширина выросли в ${k} раза: $${k} \\cdot ${k} = ${k * k}$.`] },
-  { id: 'c', tex: 'y = x^3', f: x => x ** 3, n: ['Kub quti', 'Коробка-куб'], say: k => [`Uch tomonga ${k} martadan: $${k} \\cdot ${k} \\cdot ${k} = ${k ** 3}$.`, `По трём направлениям в ${k} раза: $${k} \\cdot ${k} \\cdot ${k} = ${k ** 3}$.`] },
-  { id: 'i', tex: 'y = \\frac{12}{x}', f: x => 12 / x, n: ['12 ta non x kishiga', '12 лепёшек на x человек'], say: k => [`Odam ${k} marta ko‘p, har biriga ${k} marta kam tegadi.`, `Людей в ${k} раза больше, каждому достаётся в ${k} раза меньше.`] }
+  { id: 'l', tex: 'y = 2x', f: x => 2 * x, n: ['Ikki LED-lenta', 'Две LED-ленты'], say: k => [`Lentalar ${k} marta uzaydi: ${k} marta ko‘p.`, `Ленты стали в ${k} раза длиннее: ровно в ${k} раза больше.`] },
+  { id: 's', tex: 'y = x^2', f: x => x * x, n: ['Nurli raqs maydonchasi', 'Светящийся танцпол'], say: k => [`Bo‘yi ham, eni ham ${k} marta ortdi: $${k} \\cdot ${k} = ${k * k}$.`, `И длина, и ширина выросли в ${k} раза: $${k} \\cdot ${k} = ${k * k}$.`] },
+  { id: 'c', tex: 'y = x^3', f: x => x ** 3, n: ['Kubiklardan yig‘ilgan kub', 'Куб из кубиков'], say: k => [`Uch tomonga ${k} martadan: $${k} \\cdot ${k} \\cdot ${k} = ${k ** 3}$.`, `По трём направлениям в ${k} раза: $${k} \\cdot ${k} \\cdot ${k} = ${k ** 3}$.`] },
+  { id: 'i', tex: 'y = \\frac{12}{x}', f: x => 12 / x, n: ['12 bo‘lak pitsa x do‘stga', '12 кусков пиццы на x друзей'], say: k => [`Do‘stlar ${k} marta ko‘p, har biriga ${k} marta kam bo‘lak tegadi.`, `Друзей в ${k} раза больше, каждому достаётся в ${k} раза меньше кусков.`] }
 ]
 /** small pictures: the old size is dark, what was added is light */
 function Pic({ id, x, k, full }: { id: string; x: number; k: number; full: number }) {

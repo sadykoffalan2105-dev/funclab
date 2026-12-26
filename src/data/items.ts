@@ -245,10 +245,10 @@ add<number>('U1', 'beruniy', 'g', [6, 4, 8, 5, 3, 10], k => ({
 }))
 
 add<[number, number]>('U2', 'beruniy', 'm', [[6, 10], [4, 15], [8, 9], [5, 12], [3, 20], [9, 8]], ([m, d]) => ({
-  q: L(`Devorni ${m} usta ${d} kunda tiklaydi. Ustalar bir xil tezlikda ishlaydi. $n$ usta necha kunda ($d$) tiklaydi?`, `${m} мастеров восстанавливают стену за ${d} дней. Все работают одинаково. За сколько дней $d$ справятся $n$ мастеров?`.replace('4 мастеров восстанавливают', '4 мастера восстанавливают').replace('3 мастеров восстанавливают', '3 мастера восстанавливают')),
+  q: L(`Shamol turbinalarini ${m} ta kran ${d} kunda o‘rnatadi. Kranlar bir xil tezlikda ishlaydi. $n$ ta kran necha kunda ($d$) o‘rnatadi?`, `${m} ${m < 5 ? 'крана' : 'кранов'} ставят ветряки за ${d} дней. Все краны работают одинаково. За сколько дней $d$ справятся $n$ кранов?`),
   opts: [OK(`$d = \\frac{${m * d}}{n}$`), E(`$d = \\frac{${d}}{${m}}n$`, 'E10'), E(`$d = ${m + d} - n$`, 'E11'), E(`$d = \\frac{n}{${m * d}}$`, 'E7')],
-  hint: L(`Butun ish necha «usta-kun»? $${m} \\cdot ${d}$.`, `Сколько всего «мастеро-дней» в работе? $${m} \\cdot ${d}$.`),
-  why: L(`Ish hajmi $${m} \\cdot ${d} = ${m * d}$ usta-kun o‘zgarmaydi, demak $n \\cdot d = ${m * d}$.`, `Объём работы $${m} \\cdot ${d} = ${m * d}$ человеко-дней не меняется, значит, $n \\cdot d = ${m * d}$.`)
+  hint: L(`Butun ish necha «kran-kun»? $${m} \\cdot ${d}$.`, `Сколько всего «крано-дней» в работе? $${m} \\cdot ${d}$.`),
+  why: L(`Ish hajmi $${m} \\cdot ${d} = ${m * d}$ kran-kun o‘zgarmaydi, demak $n \\cdot d = ${m * d}$.`, `Объём работы $${m} \\cdot ${d} = ${m * d}$ крано-дней не меняется, значит, $n \\cdot d = ${m * d}$.`)
 }))
 
 add<number>('U3', 'beruniy', 'c', [6, 5, 9, 4, 12, 7], k => ({

@@ -3,28 +3,33 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync, existsSync } from 'node:fs'
 import { load } from './_load.mjs'
-const [C, TH, ER, LAB, DUT, STR, OUT, SAY, FN, CP, GT, IT] = await load('/src/data/cities.ts', '/src/data/thesaurus.ts', '/src/data/errors.ts', '/src/lab/index.tsx', '/src/lab/dutor.tsx', '/src/lab/strings.ts', '/src/data/outline.ts', '/src/data/say.ts', '/src/math/fn.ts', '/src/lab/carpets.ts', '/src/data/gates.ts', '/src/data/items.ts').catch(e => { console.error(e); process.exit(1) })
+const [C, TH, ER, LAB, DUT, STR, OUT, SAY, FN, CP, GT, IT, PZ, MT] = await load('/src/data/cities.ts', '/src/data/thesaurus.ts', '/src/data/errors.ts', '/src/lab/index.tsx', '/src/lab/favvora.tsx', '/src/lab/melody.ts', '/src/data/outline.ts', '/src/data/say.ts', '/src/math/fn.ts', '/src/lab/reliefs.ts', '/src/data/gates.ts', '/src/data/items.ts', '/src/data/pisa.ts', '/src/data/method.ts').catch(e => { console.error(e); process.exit(1) })
 const src = f => readFileSync('src/' + f, 'utf8')
 
 test('counts named in the texts', () => {
   assert.equal(C.CITIES.length, 9); assert.equal(C.STEPS.length, 5); assert.equal(ER.ERR.length, 14); assert.equal(LAB.TOOLS.length, 14); assert.equal(TH.CONCEPTS?.length ?? Object.keys(TH.byId).length, 49)
-  for (const f of ['pages/lab.tsx', 'pages/home.tsx', 'ui/tour.tsx']) { assert.match(src(f), /Четырнадцать симуляторов/); assert.match(src(f), /O‘n to‘rtta simulyator/) }
+  for (const f of ['pages/home.tsx', 'ui/tour.tsx']) { assert.match(src(f), /Четырнадцать симуляторов/); assert.match(src(f), /O‘n to‘rtta simulyator/) }
 })
 test('cities, concepts, errors and simulators point at things that exist', () => {
   for (const c of C.CITIES) { for (const k of c.cards) assert.ok(TH.byId[k], `${c.id}: concept ${k}`); assert.ok(existsSync(`public/models/city_${c.id}.glb`), c.id); assert.ok(existsSync(`public/img/city_${c.id}.webp`), c.id) }
   for (const l of TH.LINKS) { assert.ok(TH.byId[l.a], l.a); assert.ok(TH.byId[l.b], l.b) }
   for (const e of ER.ERR) for (const k of e.link) assert.ok(TH.byId[k], `${e.id}: ${k}`)
-  for (const q of LAB.TOOLS) { for (const k of q.link) assert.ok(TH.byId[k], `${q.id}: ${k}`); assert.match(src('pages/lab.tsx'), new RegExp(`['\\s]${q.id}'?:`), `cover of ${q.id}`) }
+  for (const q of LAB.TOOLS) { for (const k of q.link) assert.ok(TH.byId[k], `${q.id}: ${k}`); assert.ok(existsSync(`public/img/lab_${q.id}.webp`) && existsSync(`public/video/lab_${q.id}.mp4`), `picture and film of ${q.id}`) }
+  for (const u of PZ.UNITS) assert.ok(existsSync(`public/img/task_${u.id}.webp`) && existsSync(`public/video/task_${u.id}.mp4`), `picture and film of the task ${u.id}`)
+  for (const x of MT.NOVEL) { const [k, at] = x.pic.split('@'); if (k !== 'duo') assert.ok(existsSync(`public/img/${k}.webp`) && (!at || existsSync(`public/video/${k}.mp4`)), `picture ${x.pic}`) }
+  assert.ok(existsSync('public/video/idea.mp4') && [1, 2, 3, 4].every(i => existsSync(`public/img/idea_${i}.webp`)), 'the film of the idea')
+  for (const f of ['nit', 'uzuq']) assert.ok(existsSync(`public/video/${f}.mp4`) && existsSync(`public/img/${f}.webp`), 'the film of a page head: ' + f)
+  assert.deepEqual(LAB.GROUPS.flatMap(g => g.ids).sort(), LAB.TOOLS.map(q => q.id).sort(), 'every simulator stands in one group')
   assert.equal(OUT.SPOTS.length, 9)
 })
 test('every text is written in both languages', () => {
   const seen = new Set(); let n = 0
   const walk = (x, p) => { if (!x || typeof x !== 'object' || seen.has(x)) return; seen.add(x); if ('uz' in x || 'ru' in x) { n++; assert.ok(typeof x.uz === 'string' && x.uz.trim() && typeof x.ru === 'string' && x.ru.trim(), 'empty text at ' + p); assert.ok(!/[а-яё]/i.test(x.uz), 'Cyrillic letters in the Uzbek text at ' + p + ': ' + x.uz.slice(0, 80)); assert.ok(!/[oOgG][`'’ʻ]/.test(x.uz.replace(/\$[^$]*\$/g, '')), 'wrong apostrophe at ' + p + ': ' + x.uz.slice(0, 80)); return } for (const k of Object.keys(x)) walk(x[k], p + '.' + k) }
-  walk(C.CITIES, 'cities'); walk(TH.byId, 'thesaurus'); walk(TH.LINKS, 'links'); walk(ER.ERR, 'errors'); walk(LAB.TOOLS.map(({ C, ...o }) => o), 'tools'); walk(DUT.RDS, 'dutor'); walk(CP.CARPETS, 'carpets'); walk(GT.PLANE, 'gates'); walk(GT.HOW, 'gates'); walk(SAY, 'say'); assert.ok(n > 300, String(n))
+  walk(C.CITIES, 'cities'); walk(TH.byId, 'thesaurus'); walk(TH.LINKS, 'links'); walk(ER.ERR, 'errors'); walk(LAB.TOOLS.map(({ C, ...o }) => o), 'tools'); walk(DUT.RDS, 'favvora'); walk(CP.RELIEFS, 'reliefs'); walk(GT.PLANE, 'gates'); walk(GT.HOW, 'gates'); walk(SAY, 'say'); walk(PZ.UNITS, 'tasks'); walk([MT.MODEL, MT.COND, MT.STAGES, MT.CRITERIA, MT.LEVEL_D, MT.LESSONS, MT.FLOW, MT.HISTORY, MT.NOVEL, MT.TRACE, MT.EXPER], 'method'); assert.ok(n > 300, String(n))
 })
-test('the carpets: exactly one thread of each family passes through the point A, and the slider stops on it', () => {
-  assert.equal(CP.CARPETS.length, 6)
-  for (const c of CP.CARPETS) {
+test('the reliefs: exactly one line of each family passes through the point A, and the slider stops on it', () => {
+  assert.equal(CP.RELIEFS.length, 6)
+  for (const c of CP.RELIEFS) {
     const near = (a, b) => Math.abs(a - b) < 1e-9, S = []; for (let p = -c.p; p <= c.p + 1e-9; p += c.step) if (!(c.no0 && near(p, 0))) S.push(p)
     const hit = S.filter(p => near(c.f(p, c.A[0]), c.A[1])); assert.equal(hit.length, 1, c.id); assert.ok(near(hit[0], c.ans), c.id); assert.ok(!near(c.ans, 1), `${c.id}: the slider already stands on the answer`)
     assert.ok(S.some(p => near(p, 1)), `${c.id}: the first position of the slider`); assert.equal(c.opts.filter(o => o[1]).length, 1, c.id); assert.equal(c.opts.length, 3, c.id)
@@ -44,7 +49,7 @@ test('the gates: four parts of the graph for four lamps, none crosses the seam, 
   }
 })
 test('the lamps of every gate stand in the order: concept, graph, model, analysis', () => { for (const [id, l] of Object.entries(IT.GATE)) assert.deepEqual(l.map(q => IT.itemById[q].crit), ['c', 'g', 'm', 'a'], id) })
-test('the dutar is in tune', () => {
+test('the melody is in tune', () => {
   const sr = 48000, ac = { sampleRate: sr, createBuffer: (_c, n) => { const d = new Float32Array(n); return { getChannelData: () => d } } }
   for (const k of [-5, 0, 5, 12, 17]) {
     const d = STR.tone(ac, k).getChannelData(0), want = 146.83 * 2 ** (k / 12), at = 6000, W = 9000; let best = -1, lag = 0

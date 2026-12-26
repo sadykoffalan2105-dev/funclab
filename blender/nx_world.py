@@ -3,7 +3,8 @@ usage: blender -b --factory-startup --python nx_world.py -- OUT export[,atlas,sa
 import sys, os, json, time, re
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import numpy as np, tempfile
-from fl_cities import *
+from fl_more import *
+from fl_chars import tint
 from nx_kit import *
 import nx_kit
 from nx_cities import one_skin

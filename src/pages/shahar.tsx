@@ -12,7 +12,7 @@ import { go, href, route, swap } from '../router'
 import { doneCount, doneStep, isDone, me } from '../state'
 import Mashina from '../lab/mashina'
 import Aral from '../lab/aral'
-import { CARPETS } from '../lab/carpets'
+import { RELIEFS } from '../lab/reliefs'
 import { Target } from '../lab/target'
 import { ConceptCard } from '../ui/concept'
 import { ConceptQuiz } from '../ui/cquiz'
@@ -25,12 +25,13 @@ import { COL, Plot } from '../ui/plot'
 import { Drill } from '../ui/quiz'
 import { Thread } from '../ui/thread'
 import { play } from '../ui/tour'
+import { Story } from '../ui/story'
 import { UnitView } from '../ui/unit'
 
-/** after the targets: the whole family of the city as one carpet */
-function Rug({ fam }: { fam: string }) {
-  const c = CARPETS.find(x => x.id === (fam === 'quadv' ? 'quad' : fam)); if (!c) return null
-  return <a class="rug-l" href={href('lab/gilam?g=' + c.id)}><img src="./img/sim_gilam.webp" alt="" width="667" height="600" loading="lazy" /><span class="rug-t"><b>{tt('Funksiyalar gilami', 'Ковёр функций')}</b><span><R x={T_(`Barcha $${c.gen}$ grafiklari birga: bitta ip — bitta funksiya.`, `Все графики $${c.gen}$ сразу: одна нить — одна функция.`)} /></span></span><Icon n="right" /></a>
+/** after the targets: the whole family of the city as one relief */
+function Family({ fam }: { fam: string }) {
+  const c = RELIEFS.find(x => x.id === (fam === 'quadv' ? 'quad' : fam)); if (!c) return null
+  return <a class="fam-l" href={href('lab/relyef?g=' + c.id)}><img src="./img/lab_relyef.webp" alt="" width="640" height="512" loading="lazy" /><span class="fam-t"><b>{tt('Funksiyalar relyefi', 'Рельеф функций')}</b><span><R x={T_(`Barcha $${c.gen}$ grafiklari birga: bitta chiziq — bitta funksiya.`, `Все графики $${c.gen}$ сразу: одна линия — одна функция.`)} /></span></span><Icon n="right" /></a>
 }
 const nextStep = (s: StepId) => STEPS[STEPS.indexOf(s) + 1] as StepId | undefined
 const DO: Record<StepId, T> = {
@@ -102,10 +103,10 @@ export default function Page({ path }: { path: string[] }) {
   const steps = <nav class="cst" aria-label={tt('Qadamlar', 'Шаги')}>{STEPS.map((s, i) => <a key={s} href={href(`shahar/${c.id}/${s}`)} class={(s === step ? 'on' : '') + (isDone(c.id, s, st) ? ' ok' : '')} aria-current={s === step ? 'step' : undefined}><i>{isDone(c.id, s, st) ? <Icon n="check" s={16} /> : i + 1}</i><span>{t(STEP_N[s])}</span></a>)}</nav>
   const head = <header class="ci-top"><div><p class="ci-w"><a class="crumb" href={href('yol')}><Icon n="left" s={18} />{tt('Yo‘l xaritasi', 'Карта маршрута')}</a>{k ? <a class="crumb" href={href('sayohat/' + c.id)}><Icon n="play" s={16} />{tt('Safar', 'Поездка')}</a> : null}</p><h1>{t(c.n)}</h1><p class="ch-s"><span>{t(c.topic)}</span><Fx f={c.f} /></p></div>{step === 'hikoya' ? null : <Badge city={c} done={n} />}</header>
   return <div class="city" style={`--c:${c.col}`} key={c.id}>{step === 'hikoya' ? <Kashf c={c} head={head} steps={steps} key={c.id} /> : <div class="cban"><img src={`./img/city_${c.id}.webp`} alt="" width="1440" height="810" />{head}{steps}</div>}
-    <section class={'wrap city-b' + (step === 'hikoya' ? ' first' : '')} key={step}>{step === 'darvoza' || step === 'hikoya' ? null : <div class="cb-h"><h2>{step === 'masala' ? t(unitById[c.unit].n) : t(STEP_N[step])}</h2><p class="muted mt8">{t(DO[step])}</p></div>}
+    <section class={'wrap city-b' + (step === 'hikoya' ? ' first' : '')} key={step}>{step === 'darvoza' || step === 'hikoya' ? null : step === 'masala' ? <div class="mb24"><Story u={unitById[c.unit]} /></div> : <div class="cb-h"><h2>{t(STEP_N[step])}</h2><p class="muted mt8">{t(DO[step])}</p></div>}
       {step === 'hikoya' ? null : step === 'tezaurus' ? <Tez c={c} /> : step === 'masala' ? <UnitView id={c.unit} onDone={() => doneStep(c.id, 'masala')} /> : step === 'darvoza' ? <Darvoza c={c} nx={nc} />
         : c.targets ? <Target fam={c.targets.fam} list={c.targets.list} onDone={() => doneStep(c.id, 'lab')} /> : c.id === 'moynoq' ? <Aral done={() => doneStep(c.id, 'lab')} /> : <Mashina done={() => doneStep(c.id, 'lab')} />}
-      {step === 'lab' && c.targets ? <Rug fam={c.targets.fam} /> : null}
+      {step === 'lab' && c.targets ? <Family fam={c.targets.fam} /> : null}
       {nx ? <div class={'nextb' + (done ? ' ok' : '')}>{done ? <p><Icon n="check" s={22} /><b>{tt(`${si + 1}-qadam bajarildi.`, `Шаг ${si + 1} пройден.`)}</b> {tt('Shahar nishonining bir bo‘lagi yondi.', 'На значке города загорелась ещё одна часть.')}</p> : <p class="muted">{tt('Qadamlarni istalgan tartibda ochish mumkin.', 'Шаги можно открывать в любом порядке.')}</p>}<button class={'btn' + (done ? ' saf' : ' line')} onClick={() => go(`shahar/${c.id}/${nx}`)}>{t(STEP_N[nx])}<Icon n="right" /></button></div> : null}</section>
     <nav class="wrap city-n" aria-label={tt('Qo‘shni shaharlar', 'Соседние города')}>{k > 0 ? <a class="lnk" href={href('shahar/' + CITIES[k - 1].id)}><Icon n="left" />{t(CITIES[k - 1].n)}</a> : <span />}<a class="lnk" href={href('kviz?t=' + c.id)}><Icon n="star" />{tt('Shu mavzuda viktorina', 'Квиз по этой теме')}</a>{nc ? <a class="lnk" href={href('sayohat/' + nc.id)}>{t(nc.n)}<Icon n="right" /></a> : <a class="lnk" href={href('diagnostika')}>{tt('Diagnostika', 'Диагностика')}<Icon n="right" /></a>}</nav></div>
 }

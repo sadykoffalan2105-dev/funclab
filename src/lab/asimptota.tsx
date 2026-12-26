@@ -8,7 +8,7 @@ import { Ask, Mission, useDone, type ToolP } from './common'
 
 const SM = [1, .5, .1, .01, .001], BG = [1, 10, 100, 1000]
 /** heights to compare with when one unit is one metre: Kalan minaret about 46 m, Tashkent TV tower 375 m */
-const LIKE: Record<string, [string, string]> = { 1: ['Iksning bo‘yidek', 'ростом с Икса'], .5: ['baland bo‘yli odamdek', 'как высокий человек'], .1: ['uch qavatli uydek', 'как трёхэтажный дом'], .01: ['ikkita Kalon minorasidan baland', 'выше двух минаретов Калян'], .001: ['Toshkent teleminorasidan ikki yarim marta baland', 'в два с половиной раза выше Ташкентской телебашни'] }
+const LIKE: Record<string, [string, string]> = { 1: ['Iksning bo‘yidek', 'ростом с Икса'], .5: ['baland bo‘yli odamdek', 'как высокий человек'], .1: ['uch qavatli uydek', 'как трёхэтажный дом'], .01: ['o‘ttiz qavatli uydan baland', 'выше тридцатиэтажного дома'], .001: ['Nest One minorasidan deyarli to‘rt marta baland', 'почти вчетверо выше башни Nest One'] }
 
 /** y = 1/x near zero and far away: the gap to the axis gets smaller and never closes. */
 export default function Asimptota({ done }: ToolP) {

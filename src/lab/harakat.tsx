@@ -3,10 +3,12 @@ import { R, tt, T_ } from '../i18n'
 import { nf } from '../math/fn'
 import { Icon, Say, Seg, Slider } from '../ui/kit'
 import { COL, Plot } from '../ui/plot'
-import type { RoadApi } from '../three/road'
+import type { RailApi } from '../three/rail'
 import { Ask, Mission, use3, useDone, type ToolP } from './common'
 
 type Smp = [number, number]
+/** the colour of the main graph, lighter for the night scene */
+const SKY = '#5b8cff'
 const T = 10
 /** phases of a recorded walk: u up, f flat, d down; pieces shorter than .75 are dropped */
 export function phases(s: Smp[]): string {
@@ -17,16 +19,17 @@ export function phases(s: Smp[]): string {
 }
 const poly = (p: Smp[]) => (t: number) => { for (let i = 1; i < p.length; i++) if (t <= p[i][0]) { const [a, b] = [p[i - 1], p[i]]; return a[1] + (b[1] - a[1]) * (t - a[0]) / (b[0] - a[0]) } return p[p.length - 1][1] }
 
-/** The road is horizontal, the graph is not: the train moves along the line and its distance is drawn against time. `marks`: where the trains were at every full minute */
-function Road({ v, set, lanes, marks, seen }: { v: number; set?: (v: number) => void; lanes?: [number, string][]; marks: number[][]; seen: (on: boolean) => void }) {
-  const L = lanes ?? [[v, '']] as [number, string][], [box, api, on] = use3<RoadApi>(async b => (await import('../three/road')).mountRoad(b, lanes ? [COL.saf, COL.main] : [COL.main]))
-  useEffect(() => { seen(on) }, [on]); useEffect(() => { L.forEach(([p], i) => api.current?.go(i, p, tt(`${nf(p, 1)} km`, `${nf(p, 1)} км`))) }, [L[0][0], L[1]?.[0], on]); useEffect(() => { marks.forEach((m, i) => api.current?.stones(i, m)) }, [marks.map(m => m.length).join(), on])
-  const last = useRef(v), dir = useRef(1); if (v > last.current + .02) dir.current = 1; if (v < last.current - .02) dir.current = -1; last.current = v
-  return <div class={'rx' + (lanes ? ' two' : '') + (on ? ' on' : '')}>{L.map(([p, n], i) => <img key={i} src="./img/iks_walk.webp" alt="" width="96" height="96" style={`left:calc(var(--m) + (100% - 2 * var(--m)) * ${p / 10}); ${lanes ? `bottom:${i ? 30 : 66}px` : ''}; transform:translateX(-50%) scaleX(${lanes ? 1 : dir.current})`} title={n} />)}
+/** without 3D: the same train, flat */
+const Train = ({ c, at, up }: { c: string; at: number; up: number }) => <svg class="rx-v" viewBox="0 0 120 44" aria-hidden="true" style={`left:calc(var(--m) + (100% - 2 * var(--m)) * ${at / 10});bottom:${up}px`}><path d="M3 34C3 14 22 4 46 4H74C98 4 117 14 117 34Q117 38 113 38H7Q3 38 3 34Z" fill="#fff" /><path d="M22 13H98Q106 17 109 24H11Q14 17 22 13Z" fill="#0c1746" /><path d="M3 30H117V34Q117 38 113 38H7Q3 38 3 34Z" fill={c} /></svg>
+/** The track is horizontal, the graph is not: the train moves along the line and its distance is drawn against time. `marks`: where the trains were at every full minute */
+function Rail({ v, set, lanes, marks, seen }: { v: number; set?: (v: number) => void; lanes?: [number, string][]; marks: number[][]; seen: (on: boolean) => void }) {
+  const L = lanes ?? [[v, '']] as [number, string][], [box, api, on] = use3<RailApi>(async b => (await import('../three/rail')).mountRail(b, lanes ? [COL.saf, SKY] : [SKY]))
+  useEffect(() => { seen(on) }, [on]); useEffect(() => { L.forEach(([p], i) => api.current?.go(i, p, tt(`${nf(p, 1)} km`, `${nf(p, 1)} км`))) }, [L[0][0], L[1]?.[0], on]); useEffect(() => { marks.forEach((m, i) => api.current?.lamps(i, m)) }, [marks.map(m => m.length).join(), on])
+  return <div class={'rx' + (lanes ? ' two' : '') + (on ? ' on' : '')}>{on ? null : L.map(([p], i) => <Train key={i} at={p} c={lanes && !i ? COL.saf : COL.main} up={lanes ? i ? 44 : 88 : 52} />)}
     <div class="sc3-c" ref={box} /><div class="rx-t">{Array.from({ length: 11 }, (_, i) => <span key={i} style={`left:calc(var(--m) + (100% - 2 * var(--m)) * ${i / 10})`}>{i}</span>)}</div>
     {set ? <input type="range" min={0} max={10} step={.1} value={v} aria-label={tt('Poyezdning uydan masofasi, km', 'Расстояние поезда от дома, км')} onInput={e => set(+(e.target as HTMLInputElement).value)} /> : null}</div>
 }
-/** the road and the graph have to stand on the screen together */
+/** the track and the graph have to stand on the screen together */
 const tall = () => Math.max(250, Math.min(420, innerHeight - 410))
 const minutes = (t: number, f: (t: number) => number) => Array.from({ length: Math.floor(t + 1e-6) + 1 }, (_, k) => f(k))
 /** time runs by itself for ten seconds, the learner drives the train */
@@ -53,7 +56,7 @@ function Path({ done }: { done?: () => void }) {
 }
 function Walk({ w, goal }: { w: ReturnType<typeof useWalk>; goal?: Smp[] }) {
   const [on, seen] = useState(false), f = w.s.length > 1 ? poly(w.s) : null, M = f ? minutes(w.t, f) : w.s.length ? [w.s[0][1]] : []
-  return <div><Road v={w.pos} set={w.move} marks={[M]} seen={seen} />
+  return <div><Rail v={w.pos} set={w.move} marks={[M]} seen={seen} />
     <div class="row mt16 hk-r"><button class="btn" onClick={w.play} disabled={w.run}><Icon n={w.s.length ? 'redo' : 'play'} />{w.run ? tt(`${nf(T - w.t, 0)} daqiqa qoldi`, `Осталось ${nf(T - w.t, 0)} мин`) : w.s.length ? tt('Yana bir marta', 'Ещё раз') : tt('Boshlash', 'Старт')}</button><span class="muted sm">{!on ? tt('10 soniya ichida 10 daqiqalik yo‘l', 'Путь на 10 минут за 10 секунд') : f && !w.run ? tt('Chiroqlar ustma-ust: poyezd to‘xtab turgan, grafik gorizontal. Chiroqlar orasi uzoq: poyezd tez yurgan, grafik tik.', 'Огни друг на друге: поезд стоял, график горизонтален. Огни далеко друг от друга: поезд ехал быстро, график крутой.') : tt('Yorug‘ chiziqning uzunligi uydan masofani ko‘rsatadi. Har daqiqada yo‘l chetida bitta chiroq yonadi. 10 daqiqa 10 soniyada o‘tadi.', 'Длина светящейся линии показывает расстояние от дома. Каждую минуту у пути загорается один огонь. 10 минут проходят за 10 секунд.')}</span></div>
     <div class="mt16"><Plot {...axes} ratio={.58} maxH={tall()} curves={[]} poly={[...(goal ? [{ p: goal, c: COL.anor, dash: '9 8', w: 3 }] : []), ...(f ? [{ p: w.s, c: COL.main, w: 4 }] : [])]} pts={[...M.map((y, k) => ({ x: k, y, c: COL.main, r: 4 })), { x: w.t, y: w.pos, c: COL.main, r: 7 }]} label={tt('Masofaning vaqtga bog‘liqlik grafigi', 'График зависимости расстояния от времени')} /></div></div>
 }
@@ -63,7 +66,7 @@ function Two({ done }: { done?: () => void }) {
   useEffect(() => { if (!run) return; let raf = 0, last = performance.now(), v = 0; const st = (n: number) => { v = Math.min(6, v + (n - last) / 1000 * 1.6); last = n; setT(v); if (v < 6) raf = requestAnimationFrame(st); else { go(false); setRan(true) } }; raf = requestAnimationFrame(st); return () => cancelAnimationFrame(raf) }, [run])
   const ch = (fn: () => void) => { fn(); setRan(false); setT(0); go(false) }; useDone(good && ran && s === 1, done)
   return <div class="tool"><Mission items={[[tt('Ikkinchi poyezd birinchisidan pastroqdan, ya’ni uyga yaqinroqdan boshlasin', 'Пусть второй поезд начнёт ниже первого, то есть ближе к дому'), b < 4], [tt('U birinchisidan tezroq yursin', 'Пусть он едет быстрее первого'), good], [tt('Ikkala poyezdni yo‘lga chiqaring', 'Отправьте оба поезда'), good && ran], [tt('Qaysi biri tezroq ekanini grafikdan ayting', 'Определите по графику, кто быстрее'), s === 1]]} />
-    <div class="two-c wide-l"><div><Road v={0} lanes={[[f1(t), tt('1-poyezd', 'поезд 1')], [f2(t), tt('2-poyezd', 'поезд 2')]]} marks={run || ran ? [minutes(t, f1), minutes(t, f2)] : [[], []]} seen={seen} /><div class="mt16"><Plot {...axes} x={[0, 6.5]} ratio={.58} maxH={tall()} curves={[{ f: f1, c: COL.saf, to: 6 }, { f: f2, c: COL.main, to: 6 }]} pts={[{ x: t, y: f1(t), c: COL.saf, r: 7 }, { x: t, y: f2(t), c: COL.main, r: 7 }]} label={tt('Ikki poyezd grafigi', 'Графики двух поездов')} /></div><div class="lg mt8"><span><i style={`--c:${COL.saf}`} />{tt('1-poyezd', 'поезд 1')}</span><span><i style={`--c:${COL.main}`} />{tt('2-poyezd', 'поезд 2')}</span>{on ? <span class="muted">{tt('har daqiqada bittadan chiroq', 'каждую минуту по огню')}</span> : null}</div></div>
+    <div class="two-c wide-l"><div><Rail v={0} lanes={[[f1(t), tt('1-poyezd', 'поезд 1')], [f2(t), tt('2-poyezd', 'поезд 2')]]} marks={run || ran ? [minutes(t, f1), minutes(t, f2)] : [[], []]} seen={seen} /><div class="mt16"><Plot {...axes} x={[0, 6.5]} ratio={.58} maxH={tall()} curves={[{ f: f1, c: COL.saf, to: 6 }, { f: f2, c: COL.main, to: 6 }]} pts={[{ x: t, y: f1(t), c: COL.saf, r: 7 }, { x: t, y: f2(t), c: COL.main, r: 7 }]} label={tt('Ikki poyezd grafigi', 'Графики двух поездов')} /></div><div class="lg mt8"><span><i style={`--c:${COL.saf}`} />{tt('1-poyezd', 'поезд 1')}</span><span><i style={`--c:${COL.main}`} />{tt('2-poyezd', 'поезд 2')}</span>{on ? <span class="muted">{tt('har daqiqada bittadan chiroq', 'каждую минуту по огню')}</span> : null}</div></div>
       <div class="col"><h3>{tt('2-poyezdni sozlang', 'Настройте поезд 2')}</h3><Slider k="b" v={b} min={0} max={8} step={1} set={v => ch(() => setB(v))} label={tt('Boshi', 'Начало')} unit={tt('km', 'км')} /><Slider k="k" v={k} min={0} max={1.5} step={.25} set={v => ch(() => setK(v))} label={tt('Tezligi', 'Скорость')} unit={tt('km/daq', 'км/мин')} /><p class="muted sm">{tt('1-poyezd 4-kilometrdan chiqadi va daqiqada 0,5 km yuradi.', 'Поезд 1 выходит с 4-го километра и проходит 0,5 км в минуту.')}</p>
         <button class="btn" disabled={run} onClick={() => { setT(0); go(true) }}><Icon n="play" />{tt('Yo‘lga chiqarish', 'Отправить')}</button>
         {good && ran ? <Ask q={tt('1-daqiqada 1-poyezdning chizig‘i yuqoriroq. Shu paytda qaysi poyezd tezroq?', 'На 1-й минуте линия поезда 1 выше. Кто в этот момент быстрее?')} sel={s} set={pick} opts={[[tt('1-poyezd: uning chizig‘i yuqorida', 'Поезд 1: его линия выше'), false], [tt('2-poyezd: uning chizig‘i tikroq', 'Поезд 2: его линия круче'), true]]} /> : null}

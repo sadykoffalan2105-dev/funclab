@@ -6,7 +6,7 @@ import { Fx } from '../ui/formula'
 import { copyText, Icon, Say, seen, Slider } from '../ui/kit'
 import { COL, Plot, type Curve, type Mark, type Pt, type Seg } from '../ui/plot'
 import { Ask, Mission, useDone, type ToolP } from './common'
-import { notesOf, play, xOf } from './strings'
+import { notesOf, play, xOf } from './melody'
 
 type Hl = 'D' | 'E' | 'zeros' | 'y0' | 'inc' | 'dec' | 'ext' | 'par' | null
 interface Pin { fam: FamId; p: Par }

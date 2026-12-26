@@ -15,7 +15,7 @@ function Frame() {
   const side = (n: number, len: number, key: string, tr: string) => { const w = len / n; return <g key={key} transform={tr}>{Array.from({ length: n }, (_, i) => { const x = i * w, m = x + w / 2; return <g key={i}><path d={`M${x} ${E}Q${m} ${-E * .72} ${x + w} ${E}Z`} fill={i % 2 ? '#14b8c4' : '#f4f8ff'} /><path d={`M${x + w * .24} ${E}Q${m} ${E * .04} ${x + w * .76} ${E}Z`} fill={i % 2 ? '#ffc02e' : '#2353f0'} /><circle cx={x} cy="3.100" r="1" fill="#ffc02e" /></g> })}</g> }
   return <svg class="dip-f" viewBox={`0 0 ${W} ${H}`} aria-hidden="true">{side(27, W, 't', '')}{side(27, W, 'b', `rotate(180 ${W / 2} ${H / 2})`)}{side(19, H, 'r', `translate(${W} 0) rotate(90)`)}{side(19, H, 'l', `translate(0 ${H}) rotate(-90)`)}
     <rect x={E} y={E} width={W - 2 * E} height={H - 2 * E} fill="#fff" /><rect x={E + 2.4} y={E + 2.4} width={W - 2 * E - 4.8} height={H - 2 * E - 4.8} fill="none" stroke="#ffc02e" stroke-width=".7" />
-    {[[E + 4, E + 4], [W - E - 4, E + 4], [E + 4, H - E - 4], [W - E - 4, H - E - 4]].map(([x, y], i) => <g key={i} transform={`translate(${x} ${y}) scale(.158) translate(-104 -104)`}><Ornament o={PRESETS[i === 0 || i === 3 ? 0 : 2].o} size={208} /></g>)}</svg>
+    {[[E + 4, E + 4], [W - E - 4, E + 4], [E + 4, H - E - 4], [W - E - 4, H - E - 4]].map(([x, y], i) => <g key={i} transform={`translate(${x} ${y}) scale(.158) translate(-104 -104)`}><Ornament o={{ ...PRESETS[i === 0 || i === 3 ? 0 : 1].o, bg: 1 }} size={208} /></g>)}</svg>
 }
 /** five cities go to the right, four come back below them, like the road on the map */
 const at = (i: number) => i < 5 ? [55.5 + i * 46.5, 70] : [225 - (i - 5) * 46.5, 117]

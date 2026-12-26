@@ -12,6 +12,7 @@ import { go, href } from '../router'
 import { me, record, today, type Att } from '../state'
 import { createStore } from '../store'
 import { copyText, Empty, Head, Icon, Modal, saveFile, Say, Seg } from '../ui/kit'
+import { Band } from '../ui/story'
 import { QR, siteUrl } from '../ui/qr'
 import { Drill, Options, Stem } from '../ui/quiz'
 import { levelName, Scales } from '../ui/result'
@@ -71,7 +72,7 @@ export default function Page({ path, q }: { path: string[]; q: URLSearchParams }
   if (path[0] === 'mashq') return <Training g0={g} />
   if (path[0] === 'natija') { const a = st.att.find(a => a.id === path[1]); return a ? <Result a={a} /> : <Empty title={tt('Bu natija shu qurilmada yo‘q', 'Этого результата нет на устройстве')}><a class="btn" href={href('diagnostika')}>{tt('Diagnostika', 'Диагностика')}</a></Empty> }
   const start = () => { exam.set(() => ({ ...empty, on: true, g, s, cls, no: n, v: variantOf(n, s), ans: TESTS[g].map(() => '-') })); go('diagnostika/test') }
-  return <><Head tone="sky" title={tt('Diagnostika', 'Диагностика')} sub={tt('Test bahoni emas, tezaurusdagi uzilgan iplarni ko‘rsatadi va ularni bog‘lash yo‘lini tanlaydi.', 'Тест показывает не отметку, а порванные нити тезауруса, и подбирает путь, как их связать.')} />
+  return <><Band id="nit" at={2.2} c="nt" title={tt('Diagnostika', 'Диагностика')} sub={tt('Test bahoni emas, tezaurusdagi uzilgan iplarni ko‘rsatadi va ularni bog‘lash yo‘lini tanlaydi.', 'Тест показывает не отметку, а порванные нити тезауруса, и подбирает путь, как их связать.')} />
     <div class="wrap sec-s">{x.on ? <div class="xm-r"><p><b>{tt('Tugallanmagan test bor.', 'Есть незаконченный тест.')}</b> {tt(`${x.g}-sinf, ${x.ans.filter(a => a !== '-').length} / 16 javob.`, `${x.g} класс, ответов ${x.ans.filter(a => a !== '-').length} из 16.`)}</p><div class="row"><button class="btn sm" onClick={() => go('diagnostika/test')}>{tt('Davom ettirish', 'Продолжить')}</button><button class="btn sm line" onClick={() => exam.set(() => ({ ...empty }))}>{tt('O‘chirish', 'Удалить')}</button></div></div> : null}
       <div class="dg"><form class="dg-f" onSubmit={e => { e.preventDefault(); if (ok) start() }}><h2>{tt('Nazorat testi', 'Контрольный тест')}</h2><p class="mt8">{tt('16 savol, bitta ochiq savol va so‘rovnoma. Vaqti: 25–30 daqiqa.', '16 вопросов, один открытый вопрос и анкета. Время: 25–30 минут.')}</p>
         {lock ? <p class="dg-l mt16">{tt(`Ustoz havolasi: ${cls}, ${g}-sinf, ${t(STG[s].n).toLowerCase()} test.`, `Ссылка учителя: ${cls}, ${g} класс, ${t(STG[s].n).toLowerCase()} тест.`)}</p> : <><div class="fld mt24"><span>{tt('Sinf', 'Класс')}</span><Seg v={g} set={setG} items={GR()} wide label={tt('Sinf', 'Класс')} /></div><div class="fld mt16"><span>{tt('Qaysi test?', 'Какой тест?')}</span><Seg v={s} set={setS} items={([3, 0, 1, 2] as Stg[]).map(k => [k, t(STG[k].n)])} wide label={tt('Bosqich', 'Этап')} /><small>{t(STG[s].d)}</small></div></>}
