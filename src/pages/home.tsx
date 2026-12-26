@@ -8,6 +8,7 @@ import { C, GROUPS, LINKS, byId } from '../data/thesaurus'
 import { errById, type ErrId } from '../data/errors'
 import { me, doneCount } from '../state'
 import { COL, Plot } from '../ui/plot'
+import { StreetFlat } from '../ui/flat'
 import { Fx } from '../ui/formula'
 import { Icon, seen } from '../ui/kit'
 import { stop } from '../ui/tour'
@@ -24,6 +25,8 @@ const FS: HF[] = [
   { id: 'sqrt', city: 'xiva', tex: 'y = 2\\sqrt{x}', f: x => x < 0 ? NaN : 2 * Math.sqrt(x), sub: x => `2\\sqrt{${x}}`, tb: [-1, 0, 1, 4, 6] },
   { id: 'cube', city: 'yangitosh', tex: 'y = \\frac{1}{72}x^3 + 3', f: x => x ** 3 / 72 + 3, sub: x => `\\frac{1}{72} \\cdot ${/^[-−]/.test(x) ? `(${x})` : x}^3 + 3`, tb: [-6, -3, 0, 3, 6] }
 ]
+
+const IDS = FS.map(f => f.id)
 
 function Hero({ pos }: { pos: (x: number, y: number, i: number) => void }) {
   const box = useRef<HTMLDivElement>(null), top = useRef<HTMLDivElement>(null), low = useRef<HTMLDivElement>(null), api = useRef<{ setF(n: HF): void; tag(a: string, b: string): void; night(k: boolean): void; dispose(): void } | null>(null)
@@ -45,7 +48,7 @@ function Hero({ pos }: { pos: (x: number, y: number, i: number) => void }) {
     <div class="wrap hero-t" ref={top}><h1><span>{tt('Iks yuradi,', 'Икс идёт,')}</span> <span>{tt('Igrek uchadi,', 'Игрек летит,')}</span> <span>{tt('grafik yasaladi', 'строится график')}</span></h1>
       <div class="hero-r"><p class="lead"><R x={T_('Bu shaharda uy raqami $x$, uning balandligi esa $f(x)$. Boshqa funksiyani tanlang, butun shahar qaytadan quriladi.', 'В этом городе номер дома — это $x$, а его высота — $f(x)$. Выберите другую функцию, и весь город перестроится.')} /></p>
         <div class="row"><a class="btn saf big" href={href(went ? `shahar/${next.id}` : 'yol')}>{went ? tt('Yo‘lni davom ettirish', 'Продолжить путь') : tt('Yo‘lga chiqish', 'Отправиться в путь')}</a><a class="btn line big" href={href('ustoz')}>{tt('Ustoz uchun', 'Учителю')}</a></div></div></div>
-    {mode === 'flat' ? <img class="hero-p" src="./img/hero.webp" alt="" /> : <button type="button" class="wm-d" aria-pressed={dark} onClick={() => { setDark(!dark); api.current?.night(!dark) }}><Icon n={dark ? 'sun' : 'moon'} />{dark ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')}</button>}
+    {mode === 'flat' ? <StreetFlat ids={IDS} fi={fi} f={FS[fi].f} pos={pos} /> : <button type="button" class="wm-d" aria-pressed={dark} onClick={() => { setDark(!dark); api.current?.night(!dark) }}><Icon n={dark ? 'sun' : 'moon'} />{dark ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')}</button>}
     <div class="wrap hero-f"><div class="hero-d" ref={low}><p>{tt('Funksiyani tanlang, Iksni sudrang', 'Выберите функцию, потяните Икса')}</p><div class="chips" role="group" aria-label={tt('Funksiya', 'Функция')}>{FS.map((f, i) => <button type="button" key={f.id} class={'chip' + (i === fi ? ' on' : '')} ref={i === fi ? seen : undefined} aria-pressed={i === fi} onClick={() => choose(i)}><Fx f={f.tex} /></button>)}</div>
       <a class="hero-l" key={city.id} href={href(`shahar/${city.id}`)}>{t(city.n)}<Icon n="right" /></a></div></div>
   </section>

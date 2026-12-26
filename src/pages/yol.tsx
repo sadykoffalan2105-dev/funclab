@@ -8,6 +8,7 @@ import { BY, legTo } from '../data/trips'
 import { settled } from '../moves'
 import { go, href } from '../router'
 import { broken, doneCount, errState, integrity, isDone, linkState, me, resetMe } from '../state'
+import { MapFlat } from '../ui/flat'
 import { Fx } from '../ui/formula'
 import { Journey } from '../ui/journey'
 import { Icon, Modal } from '../ui/kit'
@@ -40,7 +41,7 @@ function World({ n, cur, all, next }: { n: number[]; cur: number; all: number; n
   return <section class={'wm on-blue ' + mode + (night ? ' night' : '')}>{mode === 'on' ? <button type="button" class="wm-d" aria-pressed={night} onClick={() => dark(!night)}><Icon n={night ? 'sun' : 'moon'} />{night ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')}</button> : null}
     <svg class="wm-o" viewBox="-4 -4 200 136" aria-hidden="true"><path class="wo-l" pathLength="1" d={OUTLINE} /><path class="wo-r" d={'M' + SPOTS.map(p => p.join(' ')).join('L')} />{SPOTS.map(([x, y], k) => <circle key={k} cx={x} cy={y} r="2.3" style={`animation-delay:${.5 + k * .13}s`} />)}</svg>
     <div class="wm-c" ref={box} role="img" aria-label={tt('O‘zbekistonning relyef xaritasi: to‘qqiz shahar, ular orasidagi yo‘l va aerotaksida Iks', 'Рельефная карта Узбекистана: девять городов, маршрут между ними и Икс в аэротакси')} />
-    {mode === 'flat' ? <img class="wm-p" src="./img/world.webp" alt="" width="1500" height="900" /> : null}
+    {mode === 'flat' ? <MapFlat stops={stops()} cur={i} pick={k => pick.current(k)} /> : null}
     <div class="wrap wm-w">
       <div class="wm-t" ref={txt}><h1>{tt('Funksiyalarning yangi Ipak yo‘li', 'Новый Шёлковый путь функций')}</h1><p class="lead">{tt('Zamonaviy O‘zbekistonning to‘qqiz shahri, har birida bitta funksiya va besh qadam. Shaharni xaritadan tanlang, Iks u yerga aerotaksida uchib boradi.', 'Девять городов современного Узбекистана, в каждом — одна функция и пять шагов. Выберите город на карте, и Икс прилетит туда на аэротакси.')}</p>
         <p class="wm-a"><span class="meter" aria-hidden="true"><i style={`width:${all / 45 * 100}%`} /></span>{tt(`${all} / 45 qadam`, `Пройдено шагов: ${all} из 45`)}</p>{full ? <a class="btn saf" href={href('yol/yorliq')}>{tt('Yorliqni olish', 'Получить грамоту')}<Icon n="right" /></a> : null}</div>

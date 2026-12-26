@@ -47,7 +47,7 @@ export function Journey() {
   }, [])
   const to = (i: number) => { const el = box.current!, top = el.getBoundingClientRect().top + scrollY - 68, room = el.clientHeight - (el.firstElementChild as HTMLElement).clientHeight; scrollTo({ top: top + room * (i + (i ? .04 : 0)) / last, behavior: 'smooth' }) }
   return <section class={'jr' + (quiet ? ' calm' : '')} ref={box} aria-label={tt('To‘qqiz shahar', 'Девять городов')}><div class="jr-s">
-    {CITIES.map((c, i) => { const s = STEPS.find(q => !isDone(c.id, q, st)); return <article key={c.id} class="jr-c" style={`--c:${c.col};--in:${i ? 0 : 1}`} aria-hidden={!quiet && i !== k || undefined}>
+    {CITIES.map((c, i) => { const s = STEPS.find(q => !isDone(c.id, q, st)); return <article key={c.id} class="jr-c" style={`--c:${c.col};--in:${i && !quiet ? 0 : 1}`} aria-hidden={!quiet && i !== k || undefined}>
       <picture><source media="(max-width: 720px)" srcset={`./img/city_${c.id}_s.webp`} /><img src={`./img/city_${c.id}.webp`} alt="" width="1440" height="810" loading="lazy" /></picture>
       <div class="jr-t"><p class="jr-k"><i>{c.no}</i><span>{tt(`${c.gr}-sinf`, `${c.gr} класс`)}</span></p><h2>{t(c.n)}</h2><p class="jr-p">{t(c.topic)}</p><p class="jr-h">{t(HOOK[c.id])}</p>
         <div class="row"><a class="btn saf big" tabIndex={quiet || i === k ? 0 : -1} href={href(`shahar/${c.id}` + (n[i] && s ? '/' + s : ''))}>{n[i] === 5 ? tt('Yana kirish', 'Зайти ещё раз') : n[i] && s ? t(STEP_N[s]) : tt('Shaharga kirish', 'Войти в город')}<Icon n="right" /></a>{legTo(c.id) ? <a class="btn line night" tabIndex={quiet || i === k ? 0 : -1} href={href('sayohat/' + c.id)}><Icon n="play" s={17} />{t(BY[legTo(c.id)!.ride])}</a> : null}<span class="jr-b"><Badge city={c} done={n[i]} /></span></div></div>
