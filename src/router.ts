@@ -8,7 +8,8 @@ const WAS: Record<string, string> = { 'shahar/margilon': 'andijon', 'shahar/rabo
 const parse = (): Route => {
   const h = decodeURI(location.hash.replace(/^#\/?/, '')); const [p, q = ''] = h.split('?')
   const parts = p.split('/').filter(Boolean)
-  if (['uz', 'uzl', 'ru'].includes(parts[0])) { if (parts[0] !== lang()) setLang(parts[0] as Lang); parts.shift() }
+  if (parts[0] === 'uzl') history.replaceState(history.state, '', '#/uz/' + h.slice(h.indexOf('uzl') + 4))          // links with the former second alphabet
+  if (['uz', 'uzl', 'ru'].includes(parts[0])) { const l: Lang = parts[0] === 'ru' ? 'ru' : 'uz'; if (l !== lang()) setLang(l); parts.shift() }
   const now = WAS[parts.slice(0, 2).join('/')]; if (now) parts[1] = now
   return { path: parts, q: new URLSearchParams(q) }
 }

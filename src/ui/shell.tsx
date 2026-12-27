@@ -16,12 +16,11 @@ const OWNER: Record<string, string> = { shahar: 'yol', daftar: 'masalalar', xato
 export const Logo = ({ s = 40 }: { s?: number }) => <svg width={s} height={s} viewBox="0 0 48 48" aria-hidden="true">
   <rect width="48" height="48" rx="14" fill="#2353f0" /><path d="M9 24h30M24 9v30" stroke="#fff" stroke-width="2.2" stroke-linecap="round" opacity=".38" /><path d="M12.500 37.500C16.500 22 20.500 24 24 24S31.500 26 35.500 10.500" fill="none" stroke="#c5f04a" stroke-width="4.800" stroke-linecap="round" /><circle cx="24" cy="24" r="4" fill="#ff5a47" stroke="#fff" stroke-width="2.200" /></svg>
 
-/** Russian or Uzbek; for Uzbek there is a second switch: the new alphabet or the one now in use */
+/** Russian or Uzbek */
 export function LangSwitch() {
   const l = lang()
   return <div class="langs">
-    {l !== 'ru' ? <button type="button" class="abc" onClick={() => switchLang(l === 'uz' ? 'uzl' : 'uz')} title={l === 'uz' ? 'Yangi alifbo yoqilgan. Bosilsa, amaldagi alifbo' : 'Amaldagi alifbo yoqilgan. Bosilsa, yangi alifbo'} aria-label={l === 'uz' ? 'Yangi alifbo. Amaldagisiga o‘tish' : 'Amaldagi alifbo. Yangisiga o‘tish'}><span class={l === 'uz' ? 'on' : ''}>ş</span><span class={l === 'uzl' ? 'on' : ''}>sh</span></button> : null}
-    <Seg v={l === 'ru' ? 'ru' : 'uz'} set={k => { if ((k === 'ru') !== (l === 'ru')) switchLang(k as 'uz' | 'ru') }} items={[['uz', l === 'uzl' ? 'O‘z' : 'Öz'], ['ru', 'Рус']]} label={tt('Til', 'Язык')} />
+    <Seg v={l} set={k => { if (k !== l) switchLang(k) }} items={[['uz', 'Öz'], ['ru', 'Рус']]} label={tt('Til', 'Язык')} />
   </div>
 }
 
@@ -37,7 +36,7 @@ function Header() {
       <LangSwitch />
       <button type="button" class="ibtn burger" aria-expanded={open} aria-label={tt('Menyu', 'Меню')} onClick={() => set(!open)}><Icon n={open ? 'x' : 'menu'} s={26} /></button>
     </div>
-    {open ? <nav class="sheet" aria-label={tt('Bo‘limlar', 'Разделы')}>{links}{lang() !== 'ru' ? <div class="sheet-abc"><span>{tt('Alifbo', 'Алфавит')}</span><Seg v={lang()} set={k => switchLang(k)} items={[['uz', 'yangi: ö ğ ş ç'], ['uzl', 'amaldagi: o‘ g‘ sh ch']]} label={tt('Alifbo', 'Алфавит')} /></div> : null}</nav> : null}
+    {open ? <nav class="sheet" aria-label={tt('Bo‘limlar', 'Разделы')}>{links}</nav> : null}
   </header>
 }
 function Footer() {

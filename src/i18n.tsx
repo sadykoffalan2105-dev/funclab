@@ -2,25 +2,25 @@ import { Fragment, type ComponentChildren, type VNode } from 'preact'
 import { createStore } from './store'
 import { Fx } from './ui/formula'
 
-/** Every text exists twice: Uzbek (written in the alphabet now in use) and Russian. */
+/** Every text exists twice: Uzbek (written in the files with o‘, g‘, sh, ch and shown in the new alphabet) and Russian. */
 export interface T { uz: string; ru: string }
-export type Lang = 'uz' | 'uzl' | 'ru'          // uz: new alphabet (law 1184 of 21.10.2026), uzl: the alphabet now in use
+export type Lang = 'uz' | 'ru'
 
 const guess = (): Lang => {
-  try { const s = localStorage.getItem('fl.lang') as Lang | null; if (s) return s } catch { /* */ }
+  try { const s = localStorage.getItem('fl.lang'); if (s) return s === 'ru' ? 'ru' : 'uz' } catch { /* */ }
   return typeof navigator !== 'undefined' && /^ru/i.test(navigator.language) ? 'ru' : 'uz'
 }
 export const langStore = createStore<{ l: Lang }>({ l: guess() })
 export const setLang = (l: Lang) => {
   try { localStorage.setItem('fl.lang', l) } catch { /* */ }
-  if (typeof document !== 'undefined') document.documentElement.lang = l === 'ru' ? 'ru' : 'uz'
+  if (typeof document !== 'undefined') document.documentElement.lang = l
   langStore.set({ l })
 }
 export const lang = () => langStore.get().l
 
 const MAP: Record<string, string> = { "o‘": 'ö', "O‘": 'Ö', "g‘": 'ğ', "G‘": 'Ğ', sh: 'ş', Sh: 'Ş', SH: 'Ş', ch: 'ç', Ch: 'Ç', CH: 'Ç' }
 const cache = new Map<string, string>()
-/** Current Latin alphabet -> new alphabet. Formulas $...$ and names in ⟦...⟧ stay as they are. */
+/** The spelling of the files -> new alphabet. Formulas $...$ and names in ⟦...⟧ stay as they are. */
 export function toNew(s: string): string {
   let r = cache.get(s)
   if (r === undefined) {
@@ -36,7 +36,7 @@ export const clean = (s: string) => s.replace(/\u2060/g, '')
 export function t(x: T | string): string {
   if (typeof x === 'string') return strip(x)
   const l = lang()
-  return strip(l === 'ru' ? x.ru : l === 'uz' ? toNew(x.uz) : x.uz)
+  return strip(l === 'ru' ? x.ru : toNew(x.uz))
 }
 /** short form for literals: tt('uzbek', 'русский') */
 export const tt = (uz: string, ru: string) => t({ uz, ru })

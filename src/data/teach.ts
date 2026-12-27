@@ -72,7 +72,7 @@ export function weakTopic(R: Res[]): CityId | null { const m = new Map<CityId, [
 /* ---------- demo ---------- */
 /** Invented pupils: every one gets a set of weak links, and the answers follow from them. Only to show the screens. */
 export function makeDemo(): Cab {
-  const cls: Cls[] = [{ id: 'DEMO-1', g: 8, t: 'e', n: 26 }, { id: 'DEMO-2', g: 8, t: 'c', n: 25 }], res: Res[] = [], r = rng(20261224), gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()), day = ['2026-01-12', '2026-05-15', '2026-09-14']
+  const cls: Cls[] = [{ id: 'DEMO-1', g: 8, t: 'e', n: 26 }, { id: 'DEMO-2', g: 8, t: 'c', n: 25 }], res: Res[] = [], r = rng(20261224), gauss = () => Math.sqrt(-2 * Math.log(1 - r())) * Math.cos(2 * Math.PI * r()), now = new Date(), Y = now.getFullYear() - (now.getMonth() > 8 ? 0 : 1), day = [`${Y}-01-12`, `${Y}-05-15`, `${Y}-09-14`] /* always the last school year */
   for (const c of cls) for (let no = 1; no <= c.n; no++) {
     const th = gauss(), weak = new Map<ErrId, number>(ERR.map(e => [e.id, Math.max(0, Math.min(1, .34 + .3 * gauss() - .16 * th))])), away = r() < .06 ? 1 : r() < .06 ? 2 : -1
     for (const s of [0, 1, 2] as Stg[]) {

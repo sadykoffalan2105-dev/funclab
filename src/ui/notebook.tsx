@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact'
 import { useState } from 'preact/hooks'
-import { R, t, toNew, lang, tt, type T } from '../i18n'
+import { R, t, tt, type T } from '../i18n'
 import { projById, RUBRIC, type Project } from '../data/projects'
 import { limits, miss, MODELS, sig, start, usable, type WF, type XY } from '../math/fit'
 import { nf, toNum, type Par } from '../math/fn'
@@ -69,4 +69,4 @@ export function Notebook({ id }: { id: string }) {
       <div class="row nb-z noprint"><button class="btn" onClick={() => print()}><Icon n="print" />{tt('Hisobotni chop etish', 'Распечатать отчёт')}</button><button class="btn line" onClick={() => saveFile(`funclab-${id}.json`, JSON.stringify({ app: 'FuncLab', kind: 'project', id, cls: st.cls, no: st.no, ...n }, null, 1), 'application/json')}><Icon n="down" />{tt('Faylga saqlash', 'Сохранить в файл')}</button><button class="btn line" onClick={() => setAsk(true)}><Icon n="trash" />{tt('Tozalash', 'Очистить')}</button></div></div>
     <Modal open={ask} close={() => setAsk(false)} title={tt('Daftar tozalansinmi?', 'Очистить тетрадь?')}><p>{tt('Bu loyihadagi barcha yozuvlar o‘chadi. Ularni qaytarib bo‘lmaydi.', 'Все записи этого проекта будут удалены. Вернуть их нельзя.')}</p><div class="row mt24"><button class="btn anor" onClick={() => { work.set(w => { const q = { ...w.p }; delete q[id]; return { ...w, p: q } }); setAsk(false) }}>{tt('Ha, tozalash', 'Да, очистить')}</button><button class="btn line" onClick={() => setAsk(false)}>{tt('Yo‘q', 'Нет')}</button></div></Modal></div>
 }
-export const plainName = (x: T) => lang() === 'uz' ? toNew(x.uz) : t(x)
+export const plainName = (x: T) => t(x)
