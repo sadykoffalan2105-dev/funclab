@@ -109,6 +109,9 @@ export class Stage {
   async warm(o: Object3D) { try { for (const m of firsts(o)[1]) { this.ren.compile(m, this.cam, this.scene); await nap(); if (this.dead) return o } await this.ren.compileAsync(o, this.cam, this.scene); for (const p of [...this.ren.info.programs ?? []]) { if (this.dead) return o; const q = p as unknown as { flOk?: boolean; getUniforms(): unknown; getAttributes(): unknown }; if (q.flOk) continue; q.flOk = true; q.getUniforms(); q.getAttributes(); await nap() } } catch { /* it will be prepared while drawing */ } return o }
   /** 0 is a sunny day, 1 is a night with lamps */
   setNight(k: number, now = false) { this.night = k; if (now || still()) this.light(k); this.wake() }
+  private evening?: Air
+  /** 0 is the light chosen for this place, 1 is the deep night of a show */
+  deepen(k: number) { const e = this.evening ??= this.airB, q = blend(e, AIR.night, k), H = (c: Color) => '#' + c.getHexString(); this.airB = { ...q, a: H(q.a), b: H(q.b), c: H(q.c), sun: H(q.sun), hemi: H(q.hemi), low: H(q.low) }; this.light(this.dim) }
   private light(k: number) {
     if (this.air) { const q = blend(this.air, this.airB, k), U = this.U; this.dim = k; U.uNight.value = q.lit; U.uSkyA.value.copy(q.a); U.uSkyB.value.copy(q.b); U.uSkyC.value.copy(q.c); U.uCloud.value = q.cloud; U.uStars.value = q.stars; this.sun.color.copy(q.sun); this.sun.intensity = q.sunI; this.sun.position.set(...q.at).add(this.sun.target.position); this.hemi.color.copy(q.hemi); this.hemi.groundColor.copy(q.low); this.hemi.intensity = q.hemiI; (this.scene.fog as Fog).color.copy(q.c); return }
     this.dim = this.U.uNight.value = k; const L = (a: number, b: number) => a + (b - a) * k; this.sun.intensity = L(2.7, .75); this.sun.color.set('#fff0d8').lerp(new Color('#8fb0ff'), k); this.hemi.intensity = L(SKY, .85); this.hemi.color.set('#f4f8ff').lerp(new Color('#7d97ef'), k); this.hemi.groundColor.set('#e3d3b8').lerp(new Color('#3a3f86'), k);

@@ -25,10 +25,10 @@ export function LangSwitch() {
 }
 
 function Header() {
-  const r = route.use(), [open, set] = useState(false); const cur = r.path[0] ?? '', act = OWNER[cur] ?? cur, home = !cur
+  const r = route.use(), [open, set] = useState(false); const cur = r.path[0] ?? '', act = OWNER[cur] ?? cur, dark = !cur || cur === 'shahrim' || cur === 'yol' && !r.path[1]      /* pages that begin with a scene on the whole width */
   useEffect(() => { set(false) }, [r]); useEffect(() => { document.body.style.overflow = open ? 'hidden' : ''; return () => { document.body.style.overflow = '' } }, [open])
   const links = NAV.map(([p, n]) => <a key={p} href={href(p)} class={act === p ? 'on' : ''} aria-current={act === p ? 'page' : undefined}>{t(n)}</a>)
-  return <header class={'top' + (home ? ' on-blue' : '') + (open ? ' open' : '')}>
+  return <header class={'top' + (dark ? ' on-blue' : '') + (open ? ' open' : '')}>
     <a class="skip" href="#main" onClick={e => { e.preventDefault(); document.getElementById('main')?.focus() }}>{tt('Asosiy qismga', 'К содержанию')}</a>
     <div class="wrap">
       <a class="logo" href={href()} aria-label="FuncLab 7–9"><Logo /><span>FuncLab <b>7–9</b></span></a>
