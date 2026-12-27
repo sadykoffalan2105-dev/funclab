@@ -13,7 +13,7 @@ const pin = (x: number, y: number, z: number) => { const p = see(x, y, z); retur
 const N13 = Array.from({ length: 13 }, (_, i) => i - 6)
 
 /** The scene of the home page without WebGL: one picture for every function, over it Iks, Igrek and the numbers of the houses. */
-export function StreetFlat({ ids, fi, f, pos }: { ids: string[]; fi: number; f: (x: number) => number; pos: (x: number, y: number, i: number) => void }) {
+export function StreetFlat({ ids, fi, f, pos, one }: { ids: string[]; /** only the picture that is needed now */ one?: boolean; fi: number; f: (x: number) => number; pos: (x: number, y: number, i: number) => void }) {
   const [all, load] = useState(false), box = useRef<HTMLDivElement>(null), rg = useRef<HTMLInputElement>(null), g = useRef({ f, fi }); g.current = { f, fi }
   useEffect(() => {
     const el = box.current!, q = (c: string) => el.querySelector<HTMLElement>(c)!, iks = q('.sf-i'), igr = q('.sf-g'), ln = q('.sf-l'), tx = q('.sf-x'), ty = q('.sf-y'), r = rg.current!, quiet = calm()
@@ -30,7 +30,7 @@ export function StreetFlat({ ids, fi, f, pos }: { ids: string[]; fi: number; f: 
     const pull = () => { const n = +r.value; if (n !== x) dir = n > x ? 1 : -1; x = n; idle = 0; rest = 0 }
     const o = new IntersectionObserver(([e]) => { vis = e.isIntersecting }); o.observe(el); r.addEventListener('input', pull); draw(); raf = requestAnimationFrame(tick); return () => { cancelAnimationFrame(raf); o.disconnect(); r.removeEventListener('input', pull) }
   }, [])
-  return <div class="hero-p"><div class="sf-b"><div class="sf" ref={box}>{ids.map((id, i) => i === fi || all ? <img key={id} class={'sf-p' + (i === fi ? ' on' : '')} src={`./img/hero_${id}.webp`} alt="" width="1920" height="712" onLoad={() => load(true)} /> : null)}
+  return <div class="hero-p"><div class="sf-b"><div class="sf" ref={box}>{ids.map((id, i) => i === fi || all && !one ? <img key={id} class={'sf-p' + (i === fi ? ' on' : '')} src={`./img/hero_${id}.webp`} alt="" width="1920" height="712" onLoad={() => load(true)} /> : null)}
     {N13.map(n => <i key={n} class={'sf-n' + (n ? '' : ' o')} style={pin(n, .2, 2.7)}>{nf(n)}</i>)}<i class="sf-l" /><span class="sf-g"><img src="./img/igrek_fly.webp" alt="" /></span><span class="sf-i"><img src="./img/iks_walk.webp" alt="" /></span><b class="sf-t sf-y" /><b class="sf-t sf-x" />
     <input ref={rg} class="sf-r" type="range" min="-6" max="6" step=".1" aria-label={tt('Iks turgan nuqta', 'Точка, в которой стоит Икс')} /></div></div></div>
 }

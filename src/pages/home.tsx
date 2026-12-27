@@ -30,11 +30,12 @@ const IDS = FS.map(f => f.id)
 
 function Hero({ pos }: { pos: (x: number, y: number, i: number) => void }) {
   const box = useRef<HTMLDivElement>(null), top = useRef<HTMLDivElement>(null), low = useRef<HTMLDivElement>(null), api = useRef<{ setF(n: HF): void; tag(a: string, b: string): void; night(k: boolean): void; dispose(): void } | null>(null)
-  const [fi, setF] = useState(0), [mode, setMode] = useState<'' | 'on' | 'flat'>(''), [dark, setDark] = useState(false), cur = useRef(0); cur.current = fi
+  const [fi, setF] = useState(0), [mode, setMode] = useState<'' | 'on' | 'flat'>(''), [dark, setDark] = useState(false), [wait, setWait] = useState(false), cur = useRef(0); cur.current = fi
   useEffect(() => {
     let dead = false, last = 0, lx = 9
     /* the street stands under the first screen: its scene is loaded when the reader comes near */
     const near = new Promise<void>(r => { const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); r() } }, { rootMargin: '500px 0px' }); o.observe(box.current!) })
+    near.then(() => setTimeout(() => { if (!dead) setWait(true) }, 450))      /* until the scene is ready the same street stands here as a picture, Iks can already be moved */
     near.then(() => dead ? new Promise<never>(() => { /* gone */ }) : import('../three/hero')).then(async m => {
       if (dead || !box.current) return; if (!(await import('../three/stage')).hasGL()) { setMode('flat'); return }
       const free = () => { const q = box.current!.getBoundingClientRect(); return { t: top.current!.getBoundingClientRect().bottom - q.top, b: low.current!.getBoundingClientRect().top - q.top - 2 } }
@@ -43,13 +44,14 @@ function Hero({ pos }: { pos: (x: number, y: number, i: number) => void }) {
     }).catch(() => { if (!dead) setMode('flat') })
     return () => { dead = true; api.current?.dispose(); api.current = null }
   }, [])
-  const choose = (i: number) => { setF(i); api.current?.setF(FS[i]) }
+  useEffect(() => { if (mode !== 'on' || !wait) return; const t = setTimeout(() => setWait(false), 900); return () => clearTimeout(t) }, [mode, wait])
+  const choose = (i: number) => { setF(i); api.current?.setF(FS[i]) }, pic = mode === 'flat' || wait
   const city = CITIES.find(c => c.id === FS[fi].city)!
-  return <section class={'hero on-blue ' + mode + (dark ? ' night' : '')}>
+  return <section class={'hero on-blue ' + (mode || (wait ? 'flat' : '')) + (dark ? ' night' : '')}>
     <div class="hero-c" ref={box} role="img" aria-label={tt('Tuyacha Iks o‘q bo‘ylab yuradi, laylak Igrek uning ustida uchadi. Orqasidagi har bir bino funksiyaning shu joydagi qiymatiga teng balandlikda', 'Верблюжонок Икс идёт по оси, аист Игрек летит над ним. Каждая башня за ними высотой в значение функции в этой точке')} />
     <div class="wrap hero-t" ref={top}><h2><span>{tt('Iks yuradi,', 'Икс идёт,')}</span> <span>{tt('Igrek uchadi,', 'Игрек летит,')}</span> <span>{tt('grafik yasaladi', 'строится график')}</span></h2>
       <div class="hero-r"><p class="lead"><R x={T_('Bu ko‘chada uy raqami $x$, uning balandligi esa $f(x)$. Boshqa funksiyani tanlang, butun ko‘cha qaytadan quriladi.', 'На этой улице номер дома — это $x$, а его высота — $f(x)$. Выберите другую функцию, и вся улица перестроится.')} /></p></div></div>
-    {mode === 'flat' ? <StreetFlat ids={IDS} fi={fi} f={FS[fi].f} pos={pos} /> : <button type="button" class="wm-d" aria-pressed={dark} onClick={() => { setDark(!dark); api.current?.night(!dark) }}><Icon n={dark ? 'sun' : 'moon'} />{dark ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')}</button>}
+    {pic ? <StreetFlat ids={IDS} fi={fi} f={FS[fi].f} pos={pos} one={mode !== 'flat'} /> : null}{mode === 'flat' ? null : <button type="button" class="wm-d" aria-pressed={dark} onClick={() => { setDark(!dark); api.current?.night(!dark) }}><Icon n={dark ? 'sun' : 'moon'} />{dark ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')}</button>}
     <div class="wrap hero-f"><div class="hero-d" ref={low}><p>{tt('Funksiyani tanlang, Iksni sudrang', 'Выберите функцию, потяните Икса')}</p><div class="chips" role="group" aria-label={tt('Funksiya', 'Функция')}>{FS.map((f, i) => <button type="button" key={f.id} class={'chip' + (i === fi ? ' on' : '')} ref={i === fi ? seen : undefined} aria-pressed={i === fi} onClick={() => choose(i)}><Fx f={f.tex} /></button>)}</div>
       <a class="hero-l" key={city.id} href={href(`shahar/${city.id}`)}>{t(city.n)}<Icon n="right" /></a></div></div>
   </section>
