@@ -15,6 +15,7 @@ import './styles/diag.css'
 import './styles/met.css'
 import './styles/cab.css'
 import './styles/live.css'
+import './styles/my.css'
 import './styles/print.css'
 import { render, type ComponentType } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
@@ -28,6 +29,7 @@ type Page = ComponentType<{ path: string[]; q: URLSearchParams }>
 const PAGES: Record<string, { load: () => Promise<{ default: Page }>; n: T }> = {
   yol: { load: () => import('./pages/yol'), n: T_('Yo‘l', 'Маршрут') },
   shahar: { load: () => import('./pages/shahar'), n: T_('Shahar', 'Город') },
+  shahrim: { load: () => import('./pages/shahrim'), n: T_('Mening shahrim', 'Мой город') },
   tezaurus: { load: () => import('./pages/tezaurus'), n: T_('Tezaurus', 'Тезаурус') },
   lab: { load: () => import('./pages/lab'), n: T_('Laboratoriya', 'Лаборатория') },
   masalalar: { load: () => import('./pages/masalalar'), n: T_('Masalalar', 'Задачи') },

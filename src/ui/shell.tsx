@@ -8,8 +8,8 @@ import { Prizes } from './prize'
 import { Tour } from './tour'
 
 export const NAV: [string, T][] = [
-  ['yol', T_('Yo‘l', 'Маршрут')], ['tezaurus', T_('Tezaurus', 'Тезаурус')], ['lab', T_('Laboratoriya', 'Лаборатория')], ['masalalar', T_('Masalalar', 'Задачи')],
-  ['kviz', T_('Viktorina', 'Квиз')],   ['diagnostika', T_('Diagnostika', 'Диагностика')], ['ustoz', T_('Ustoz', 'Учителю')], ['metodika', T_('Metodika', 'Методика')]
+  ['yol', T_('Yo‘l', 'Маршрут')], ['shahrim', T_('Shahrim', 'Мой город')], ['tezaurus', T_('Tezaurus', 'Тезаурус')], ['lab', T_('Laboratoriya', 'Лаборатория')], ['masalalar', T_('Masalalar', 'Задачи')],
+  ['kviz', T_('Viktorina', 'Квиз')], ['diagnostika', T_('Diagnostika', 'Диагностика')], ['ustoz', T_('Ustoz', 'Учителю')], ['metodika', T_('Metodika', 'Методика')]
 ]
 const OWNER: Record<string, string> = { shahar: 'yol', daftar: 'masalalar', xatolar: 'diagnostika', xato: 'diagnostika' }
 

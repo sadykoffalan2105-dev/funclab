@@ -1,0 +1,68 @@
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
+import { lang, R, t, tt } from '../i18n'
+import { CITIES, STEPS, STEP_N } from '../data/cities'
+import { AREAS, HOME_OF, PEOPLE } from '../data/story'
+import { byId } from '../data/thesaurus'
+import { settled } from '../moves'
+import { href } from '../router'
+import { broken, isDone, me, type St } from '../state'
+import { Fx } from '../ui/formula'
+import { Icon } from '../ui/kit'
+import type { MyCity, MyView } from '../three/mycity'
+
+const nf = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0')
+/** what is built, what comes next and where the lights are out */
+export function cityState(st: St) {
+  const built = CITIES.flatMap(c => STEPS.map(s => isDone(c.id, s, st))), all = built.filter(Boolean).length, next = built.indexOf(false), dark = AREAS.map(a => broken(st).filter(e => HOME_OF[e.id] === a.id)), bad = dark.map((l, k) => l.length > 0 && built[k * 5])
+  return { built, all, next, dark, bad }
+}
+const view = (st: St): MyView => { const { built, bad, next } = cityState(st); return { built, bad, next, names: AREAS.map(a => t(a.n)), forms: AREAS.map(a => a.s) } }
+
+/** The pupil's own city: the picture, the card of a district, a question about the plan */
+export default function Page() {
+  const st = me.use(), S = cityState(st), { built, all, next } = S, box = useRef<HTMLDivElement>(null), api = useRef<MyCity | null>(null), [at, pick] = useState(-1), [mode, setMode] = useState<'' | 'on' | 'flat'>(''), [plan, setPlan] = useState(false), [eve, setEve] = useState(true), full = all === 45
+  const go = useRef<(k: number) => void>(() => { /* later */ }); go.current = k => { setPlan(false); pick(k); api.current?.go(k) }
+  useEffect(() => {
+    let dead = false
+    import('../three/mycity').then(async m => {
+      await settled(); if (dead || !box.current) return; if (!(await import('../three/stage')).hasGL()) { setMode('flat'); return }
+      const w = await m.mountMyCity(box.current, view(me.get()), { pick: k => go.current(k), avoid: () => [...document.querySelectorAll('.my-t, .my-k, .my-b')].map(e => e.getBoundingClientRect()) }); if (dead) { w.dispose(); return } api.current = w; setMode('on')
+    }).catch(e => { if (import.meta.env.DEV) console.error(e); if (!dead) setMode('flat') })
+    return () => { dead = true; api.current?.dispose(); api.current = null }
+  }, [])
+  useEffect(() => { api.current?.set(view(st)) }, [st, lang()])
+  useEffect(() => { api.current?.plan(plan) }, [plan, mode]); useEffect(() => { api.current?.night(eve) }, [eve, mode])
+  const nk = Math.floor(next / 5), ns = next % 5, nA = AREAS[nk], stage = (k: number) => STEPS.filter((_, i) => built[k * 5 + i]).length
+  return <>
+    <section class={'my on-blue ' + mode + (eve ? ' eve' : '')}>
+      <div class="my-c" ref={box} role="img" aria-label={tt(`Mening shahrim: 45 qismdan ${all} tasi qurilgan`, `Мой город: построено ${all} из 45 частей`)} />
+      {mode === 'flat' ? <img class="my-f" src="./img/mycity.webp" srcset="./img/mycity_s.webp 900w, ./img/mycity.webp 1600w" sizes="100vw" alt="" width="1600" height="900" /> : null}
+      {mode === 'on' ? <div class="my-b"><button type="button" class="pill" aria-pressed={plan} onClick={() => { pick(-1); api.current?.go(-1); setPlan(!plan) }}><Icon n="grid" />{tt('Reja', 'План')}</button><button type="button" class="pill" onClick={() => setEve(!eve)}><Icon n={eve ? 'sun' : 'moon'} />{eve ? tt('Kunduz', 'День') : tt('Kech', 'Вечер')}</button>{all ? <button type="button" class="pill" onClick={() => { pick(-1); setPlan(false); api.current?.replay() }}><Icon n="play" s={17} />{tt('Qurilish filmi', 'Как строили')}</button> : null}</div> : null}
+      <div class="wrap my-w">
+        <div class="my-t"><h1>{tt('Mening shahrim', 'Мой город')}</h1>
+          <p class="lead">{full ? tt('Shahar tayyor. To‘qqizta sir, to‘qqizta funksiya, va ularning hammasi birga ishlayapti.', 'Город готов. Девять секретов, девять функций, и все они работают вместе.') : all ? <R x={AREAS[nk].need} /> : <R x={tt('Hozircha bu yerda cho‘l va ikkita to‘g‘ri chiziq bor: $x$ o‘qi va $y$ o‘qi. Qolganini siz qurasiz: to‘qqiz shaharning har biri bittadan sirini ochadi.', 'Пока здесь степь и две прямые: ось $x$ и ось $y$. Всё остальное построите вы: каждый из девяти городов откроет один секрет.')} />}</p>
+        </div>
+        <div class="my-m"><p class="my-n"><b>{all}<small> / 45</small></b><span>{tt('qism', 'частей')}</span></p><p class="my-n"><b>{nf(all * PEOPLE)}</b><span>{tt('aholi', 'жителей')}</span></p>
+          <span class="meter" aria-hidden="true"><i style={`width:${all / 45 * 100}%`} /></span></div>
+        <div class="my-k">{at >= 0 ? <Area key={at} k={at} st={st} S={S} go={k => go.current(k)} /> : full ? <div class="my-a"><h2>{tt('Shahar tayyor', 'Город готов')}</h2><p>{tt('Bayram kechasi: dronlar, favvora va chiroqlar birga ishlaydi.', 'Праздничная ночь: дроны, фонтан и огни работают вместе.')}</p><button type="button" class="btn saf big" disabled={mode !== 'on'} onClick={() => { setPlan(false); api.current?.feast() }}>{tt('Bayramni boshlash', 'Начать праздник')}<Icon n="play" s={18} /></button><a class="btn line" href={href('yol/yorliq')}>{tt('Shahar kaliti: yorliq', 'Ключ от города: грамота')}</a></div>
+          : <div class="my-a"><p class="my-h">{tt('Keyingi qism', 'Следующая часть')}</p><h2>{t(nA.parts[ns])}</h2><p>{tt(`«${nA.n.uz}» mavzesi, ${CITIES[nk].n.uz} shahrining ${ns + 1}-qadami: ${STEP_N[STEPS[ns]].uz.toLowerCase()}.`, `Район «${nA.n.ru}», шаг ${ns + 1} в городе ${CITIES[nk].n.ru}: ${STEP_N[STEPS[ns]].ru.toLowerCase()}.`)}</p><a class="btn saf big" href={href(`shahar/${nA.id}/${STEPS[ns]}`)}>{tt('Qurish', 'Построить')}<Icon n="right" /></a><button type="button" class="btn line" onClick={() => go.current(nk)}>{tt('Mavzeni ko‘rish', 'Посмотреть район')}</button></div>}</div>
+      </div>
+    </section>
+    <section class="wrap my-l" aria-labelledby="my-l"><h2 id="my-l">{tt('To‘qqiz mavze', 'Девять районов')}</h2><p class="lead">{tt('Har bir mavze o‘z funksiyasining grafigi bo‘ylab turibdi. «Reja» tugmasi shaharni tepadan ko‘rsatadi.', 'Каждый район стоит вдоль графика своей функции. Кнопка «План» покажет город сверху.')}</p>
+      <ol>{AREAS.map((a, k) => { const n = stage(k), d = S.bad[k]; return <li key={a.id} class={(n === 5 ? 'done' : n ? 'some' : '') + (d ? ' dark' : '')}><button type="button" aria-pressed={at === k} onClick={() => { go.current(k); scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }) }}><i>{k + 1}</i><b>{t(a.n)}</b><Fx f={a.f} /><span class="my-p" aria-hidden="true">{STEPS.map((_, i) => <em key={i} class={built[k * 5 + i] ? 'on' : ''} />)}</span><small>{d ? tt('chiroq o‘chgan', 'погас свет') : n === 5 ? tt('ishlayapti', 'работает') : n ? tt(`${n} / 5 qism`, `${n} из 5 частей`) : tt('hali qurilmagan', 'ещё не построен')}</small></button></li> })}</ol></section>
+  </>
+}
+
+/** the card of a district: its parts, the rule of the plan, a broken link, a question */
+function Area({ k, st, S, go }: { k: number; st: St; S: ReturnType<typeof cityState>; go: (k: number) => void }) {
+  const a = AREAS[k], c = CITIES[k], done = STEPS.map((_, i) => S.built[k * 5 + i]), n = done.filter(Boolean).length, nx = done.indexOf(false), e = S.dark[k][0], key = 'reja/' + a.id, ok = !!st.best[key], [x, set] = useState(-1), Q = a.quest, h = useRef<HTMLHeadingElement>(null); useEffect(() => { h.current?.focus({ preventScroll: true }) }, [])
+  const order = useMemo(() => Q.opts.map((_, i) => i), [Q])
+  return <div class="my-a"><div class="wm-h"><button type="button" class="ibtn line" aria-label={tt('Oldingi mavze', 'Предыдущий район')} onClick={() => go((k + 8) % 9)}><Icon n="left" /></button><span>{tt(`${k + 1}-mavze, siri: ${c.n.uz}`, `Район ${k + 1}, секрет города ${c.n.ru}`)}</span><button type="button" class="ibtn line" aria-label={tt('Keyingi mavze', 'Следующий район')} onClick={() => go((k + 1) % 9)}><Icon n="right" /></button></div>
+    <h2 tabIndex={-1} ref={h}>{t(a.n)}</h2>
+    {S.bad[k] && e ? <div class="my-e"><p>{tt(`Chiroq o‘chdi: «${byId[e.link[0]].n.uz.split(' (')[0]} — ${byId[e.link[1]].n.uz.split(' (')[0]}» bog‘lanishi uzildi.`, `Погас свет: порвалась связь «${byId[e.link[0]].n.ru.split(' (')[0]} — ${byId[e.link[1]].n.ru.split(' (')[0]}».`)}</p><a class="btn sm saf" href={href('xato/' + e.id)}>{tt('Bog‘lanishni tiklash', 'Починить связь')}<Icon n="right" s={18} /></a></div> : null}
+    <ol class="my-s">{a.parts.map((p, i) => <li key={i} class={done[i] ? 'on' : i === nx ? 'next' : ''}>{t(p)}</li>)}</ol>
+    {n === 5 ? <p class="my-d"><R x={a.plan} /></p> : <p class="my-d"><R x={n ? a.plan : a.need} /></p>}
+    {nx >= 0 ? <a class="btn saf big" href={href(`shahar/${a.id}/${STEPS[nx]}`)}>{n ? tt('Qurishni davom ettirish', 'Строить дальше') : tt('Sirni bilib olish', 'Узнать секрет')}<Icon n="right" /></a>
+      : <fieldset class="my-q"><legend><R x={Q.q} /></legend>{order.map(i => <label key={i} class={x === i || ok && i === Q.ok ? i === Q.ok ? 'ok' : 'no' : ''}><input type="radio" name={'my' + k} checked={x === i || x < 0 && ok && i === Q.ok} onChange={() => { set(i); if (i === Q.ok && !ok) me.set(s => ({ ...s, best: { ...s.best, [key]: 1 } })) }} /><span><R x={Q.opts[i]} /></span></label>)}<p role="status">{x === Q.ok || ok && x < 0 ? <R x={Q.why} /> : x >= 0 ? tt('Rejaga qarab, yana hisoblab ko‘ring.', 'Посмотрите на план и посчитайте ещё раз.') : null}</p></fieldset>}
+  </div>
+}

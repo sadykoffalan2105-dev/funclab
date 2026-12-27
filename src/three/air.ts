@@ -7,7 +7,9 @@ export const AIR = {
   noon: { a: '#1767e0', b: '#4ea6f7', c: '#dcedfb', sun: '#fff0d2', sunI: 3.4, at: [-5, 12, 7], hemi: '#dbe8ff', low: '#cdb187', hemiI: 1.45, cloud: .5, stars: 0, lit: 0 },
   gold: { a: '#2f6fdc', b: '#86b4f0', c: '#ffdcc0', sun: '#ffd09a', sunI: 3.6, at: [-10, 7, 7.5], hemi: '#cfdcff', low: '#b08f98', hemiI: 1.45, cloud: 1, stars: 0, lit: .12 },
   dusk: { a: '#131f66', b: '#4a4fb8', c: '#ff9f7c', sun: '#ffa884', sunI: 1.5, at: [-10, 5, 5], hemi: '#a2acff', low: '#54458f', hemiI: 1.4, cloud: .6, stars: .55, lit: .62 },
-  night: { a: '#050a26', b: '#0d1a4e', c: '#27408f', sun: '#a3bdff', sunI: 1.05, at: [-6, 11, 7], hemi: '#8399f2', low: '#2f3880', hemiI: 1.15, cloud: .25, stars: 1, lit: 1 }
+  night: { a: '#050a26', b: '#0d1a4e', c: '#27408f', sun: '#a3bdff', sunI: 1.05, at: [-6, 11, 7], hemi: '#8399f2', low: '#2f3880', hemiI: 1.15, cloud: .25, stars: 1, lit: 1 },
+  /** the evening over the pupil's own city: a clear glowing horizon, every lamp is on */
+  eve: { a: '#0d1a63', b: '#4650c4', c: '#ffa27a', sun: '#ffb48f', sunI: 1.75, at: [-10, 5, 5], hemi: '#97a6ff', low: '#4c4590', hemiI: 1.12, cloud: .5, stars: .6, lit: .86 }
 } satisfies Record<string, Air>
 export type AirName = keyof typeof AIR
 

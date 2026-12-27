@@ -5,7 +5,7 @@
 .langs { display: flex; align-items: center; gap: 8px; margin-left: auto; } .langs .seg { flex-wrap: nowrap; } .langs .seg button { min-height: 36px; padding: 4px 12px; font-size: 15px; } .on-blue .langs .seg { background: #ffffff26; } .on-blue .langs .seg button { color: #fff; } .on-blue .langs .seg button.on { color: var(--ink); }
 
 .burger { display: none; } .sheet { display: grid; padding: 6px clamp(16px, 3.6vw, 36px) 24px; background: inherit; border-top: 1.5px solid var(--line); height: calc(100dvh - 68px); align-content: start; overflow: auto; } .sheet a { font: 650 23px/1.2 var(--disp); padding: 15px 2px; color: inherit; text-decoration: none; border-bottom: 1.5px solid var(--line); } .sheet a.on { color: var(--turq); } .on-blue .sheet, .on-blue .sheet a { border-color: #ffffff30; } .on-blue .sheet a.on { color: #ffd75e; }
-@media (max-width: 1210px) { .nav { display: none; } .burger { display: inline-grid; margin-right: -10px; } .top.on-blue .burger { color: #fff; } .top.on-blue .burger:hover { background: #ffffff1f; } }
+@media (max-width: 1290px) { .nav { display: none; } .burger { display: inline-grid; margin-right: -10px; } .top.on-blue .burger { color: #fff; } .top.on-blue .burger:hover { background: #ffffff1f; } }
 
 @media (max-width: 420px) { .top .wrap { gap: 6px; } .top .logo { font-size: 18px; gap: 7px; } .top .logo svg { width: 34px; } .langs { gap: 5px; } .langs .seg button { padding: 4px 8px; min-width: 38px; } }
 @media (max-width: 350px) { .top .logo span { display: none; } }

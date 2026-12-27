@@ -13,7 +13,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const files = new Map<string, Promise<GLTF>>()
 export const gltf = (name: string) => { let p = files.get(name); if (!p) { p = loader.loadAsync(`./models/${name}.glb?v=${__MV__[name]}`); files.set(name, p); p.catch(() => files.delete(name)) } return p }
 
-export interface Tag { el: HTMLElement; at: Vector3; on: boolean }
+export interface Tag { el: HTMLElement; at: Vector3; on: boolean; /** pixels a label moves down so that two labels do not cover each other */ dy?: number }
 
 /* Glazed tiles reflect a bright horizon and three soft lamps. It is computed in the material: a prepared environment map costs half a second at the start and more work per pixel. */
 if (!/flLamp/.test(ShaderChunk.lights_pars_begin)) {      // the dev server may run this file twice
@@ -91,8 +91,8 @@ export function halos(root: Object3D, U: Uni) {
 /** One canvas with camera, light, tags in HTML and a loop that sleeps when nobody looks. */
 export class Stage {
   scene = new Scene(); cam: PerspectiveCamera; ren: WebGLRenderer; box: HTMLElement; upd: ((dt: number, t: number) => void)[] = []; tags: Tag[] = []
-  az = 0; azT = 0; /** a turn that a flight of the camera adds */ roam = 0; /** the part of the width on the right that a panel covers */ cover = 0; look = new Vector3(); pos = new Vector3(); fitW = 0; private raf = 0; private last = 0; private seen = true; private ro: ResizeObserver; private io: IntersectionObserver; private dead = false; private slow = false; sun: DirectionalLight; hemi: HemisphereLight; U: Uni = { uT: { value: 0 }, uPop: { value: 99 }, uWind: { value: 1 }, uNight: { value: 0 }, uSkyA: { value: new Color(AIR.day.a) }, uSkyB: { value: new Color(AIR.day.b) }, uSkyC: { value: new Color(AIR.day.c) }, uCloud: { value: 0 }, uStars: { value: 0 } }; night = 0; private dim = 0; private air?: Air; private lag = 0; private ticks = 0; private dpr = 1; mx = 0; my = 0; private px = 0; private py = 0
-  constructor(box: HTMLElement, o: { pos: [number, number, number]; look: [number, number, number]; fov: number; fitW?: number; turn?: number; shadow?: number; air?: AirName }) {
+  az = 0; azT = 0; /** a turn that a flight of the camera adds */ roam = 0; /** the part of the width on the right that a panel covers */ cover = 0; look = new Vector3(); pos = new Vector3(); fitW = 0; private raf = 0; private last = 0; private seen = true; private ro: ResizeObserver; private io: IntersectionObserver; private dead = false; private slow = false; sun: DirectionalLight; hemi: HemisphereLight; U: Uni = { uT: { value: 0 }, uPop: { value: 99 }, uWind: { value: 1 }, uNight: { value: 0 }, uSkyA: { value: new Color(AIR.day.a) }, uSkyB: { value: new Color(AIR.day.b) }, uSkyC: { value: new Color(AIR.day.c) }, uCloud: { value: 0 }, uStars: { value: 0 } }; night = 0; private dim = 0; private air?: Air; private airB: Air = AIR.night; private lag = 0; private ticks = 0; private dpr = 1; mx = 0; my = 0; private px = 0; private py = 0
+  constructor(box: HTMLElement, o: { pos: [number, number, number]; look: [number, number, number]; fov: number; fitW?: number; turn?: number; shadow?: number; air?: AirName; /** the light that setNight(1) brings */ to?: AirName }) {
     this.box = box; const low = weak(); this.slow = low; if (import.meta.env.DEV) (globalThis as { __st?: Stage }).__st = this
     this.ren = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); this.ren.debug.checkShaderErrors = false /* asking the driver for its log costs a tenth of a second per material */; this.ren.outputColorSpace = SRGBColorSpace; this.ren.toneMapping = NeutralToneMapping; this.ren.toneMappingExposure = 1.02
     this.dpr = Math.min(devicePixelRatio || 1, low ? 1.6 : 2); this.ren.setPixelRatio(this.dpr); this.ren.shadowMap.enabled = true; this.ren.shadowMap.type = PCFShadowMap
@@ -100,7 +100,7 @@ export class Stage {
     this.cam = new PerspectiveCamera(o.fov, 1, .1, 200); this.pos.set(...o.pos); this.look.set(...o.look); this.fitW = o.fitW ?? 0
     this.scene.add(this.hemi = new HemisphereLight(0xf4f8ff, 0xe3d3b8, SKY)); const s = this.sun = new DirectionalLight(0xfff0d8, 2.7); s.position.set(-6, 11, 7); s.castShadow = true
     const R = o.shadow ?? 4.2; Object.assign(s.shadow.camera, { left: -R, right: R, top: R, bottom: -R, near: 1, far: 34 }); s.shadow.mapSize.set(low ? 1024 : 2048, low ? 1024 : 2048); s.shadow.bias = -.0006; s.shadow.normalBias = .03; s.shadow.radius = 3; this.scene.add(s, s.target)
-    if (o.air) { this.air = AIR[o.air]; this.scene.add(dome(this.U as unknown as Record<string, { value: unknown }>)); this.scene.fog = new Fog(0xffffff, 17, 46); this.light(0) }
+    if (o.air) { this.air = AIR[o.air]; this.airB = AIR[o.to ?? 'night']; this.scene.add(dome(this.U as unknown as Record<string, { value: unknown }>)); this.scene.fog = new Fog(0xffffff, 17, 46); this.light(0) }
     this.ro = new ResizeObserver(() => this.size()); this.ro.observe(box); this.io = new IntersectionObserver(e => { this.seen = e[0].isIntersecting; if (this.seen) this.wake() }, { rootMargin: '80px' }); this.io.observe(box)
     if (o.turn) this.turnable(o.turn); this.size()
     if (!low && !still()) { const mv = (e: PointerEvent) => { this.mx = e.clientX / innerWidth * 2 - 1; this.my = e.clientY / innerHeight * 2 - 1 }; addEventListener('pointermove', mv, { passive: true }); this.off.push(() => removeEventListener('pointermove', mv)) }
@@ -110,7 +110,7 @@ export class Stage {
   /** 0 is a sunny day, 1 is a night with lamps */
   setNight(k: number, now = false) { this.night = k; if (now || still()) this.light(k); this.wake() }
   private light(k: number) {
-    if (this.air) { const q = blend(this.air, AIR.night, k), U = this.U; this.dim = k; U.uNight.value = q.lit; U.uSkyA.value.copy(q.a); U.uSkyB.value.copy(q.b); U.uSkyC.value.copy(q.c); U.uCloud.value = q.cloud; U.uStars.value = q.stars; this.sun.color.copy(q.sun); this.sun.intensity = q.sunI; this.sun.position.set(...q.at).add(this.sun.target.position); this.hemi.color.copy(q.hemi); this.hemi.groundColor.copy(q.low); this.hemi.intensity = q.hemiI; (this.scene.fog as Fog).color.copy(q.c); return }
+    if (this.air) { const q = blend(this.air, this.airB, k), U = this.U; this.dim = k; U.uNight.value = q.lit; U.uSkyA.value.copy(q.a); U.uSkyB.value.copy(q.b); U.uSkyC.value.copy(q.c); U.uCloud.value = q.cloud; U.uStars.value = q.stars; this.sun.color.copy(q.sun); this.sun.intensity = q.sunI; this.sun.position.set(...q.at).add(this.sun.target.position); this.hemi.color.copy(q.hemi); this.hemi.groundColor.copy(q.low); this.hemi.intensity = q.hemiI; (this.scene.fog as Fog).color.copy(q.c); return }
     this.dim = this.U.uNight.value = k; const L = (a: number, b: number) => a + (b - a) * k; this.sun.intensity = L(2.7, .75); this.sun.color.set('#fff0d8').lerp(new Color('#8fb0ff'), k); this.hemi.intensity = L(SKY, .85); this.hemi.color.set('#f4f8ff').lerp(new Color('#7d97ef'), k); this.hemi.groundColor.set('#e3d3b8').lerp(new Color('#3a3f86'), k);
   }
   /** things grow out of the plate one after another; the shadows come when everything stands */
@@ -165,7 +165,7 @@ export class Stage {
     const d = this.d.copy(this.pos).sub(this.look); const need = this.fitW ? this.fitW / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect * (1 - this.cover)) : 0; if (need > d.length()) d.setLength(need)
     d.applyAxisAngle(UP, this.az + this.roam - this.px * this.sway); d.y += this.py * this.sway * 6; this.cam.position.copy(this.look).add(d); this.cam.lookAt(this.look); this.ren.render(this.scene, this.cam)
     const w = this.box.clientWidth, h = this.box.clientHeight
-    for (const g of this.tags) { const v = this.d.copy(g.at).project(this.cam); g.el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h).toFixed(1)}px)`; g.el.style.opacity = g.on && v.z < 1 ? '1' : '0' }
+    for (const g of this.tags) { const v = this.d.copy(g.at).project(this.cam); g.el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h + (g.dy ?? 0)).toFixed(1)}px)`; g.el.style.opacity = g.on && v.z < 1 ? '1' : '0' }
   }
   tag(cls: string) { const el = document.createElement('div'); el.className = 'tag3 ' + cls; const i = document.createElement('span'); el.append(i); this.box.append(el); const g: Tag & { set(s: string): void } = { el, at: new Vector3(), on: true, set: s => { if (i.textContent !== s) i.textContent = s } }; this.tags.push(g); return g }
   dispose() {

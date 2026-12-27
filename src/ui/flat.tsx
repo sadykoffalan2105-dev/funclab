@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import { tt } from '../i18n'
 import { nf } from '../math/fn'
+import { href } from '../router'
 
 /* A computer without WebGL gets the same places as pictures taken from the 3D scenes, and they still answer: the houses follow the function, Iks can be pulled, a city on the map can be chosen. */
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -35,11 +36,11 @@ export function StreetFlat({ ids, fi, f, pos }: { ids: string[]; fi: number; f: 
 }
 
 /* where the cities stand on the picture of the map, in percent: the tag [x; y], the place of the taxi [x; y] */
-const SPOT: Record<string, [number, number, number, number, string?]> = { toshkent: [74.87, 34.92, 74.26, 52.59, 'mf-a'], andijon: [89.37, 41.9, 89.41, 53.8], navoiy: [51.3, 39.9, 51.31, 50.64], beruniy: [36.34, 25.58, 36.47, 38.82], buxoro: [41.94, 46.99, 41.98, 60.77], xiva: [26.39, 30.01, 26.83, 45.86], samarqand: [63.42, 46.17, 63.29, 61.09], yangitosh: [81.21, 30.19, 80.26, 49.07, 'mf-b'], moynoq: [22.32, 20.88, 22.34, 31.59] }
+const SPOT: Record<string, [number, number, number, number, string?]> = { toshkent: [75.19, 33.4, 75.84, 46.88, 'mf-a'], andijon: [89.4, 40.6, 90.6, 50.16], navoiy: [52.22, 40.2, 52.83, 48.49], beruniy: [32.45, 26.2, 32.75, 36.17], buxoro: [45.6, 46.4, 46.45, 56.05], xiva: [26.6, 31.4, 26.54, 40.42], samarqand: [63.27, 42.6, 64.06, 54.82], yangitosh: [79.38, 31.6, 80.18, 43.41, 'mf-b'], moynoq: [21.96, 21.46, 21.9, 28.71], mine: [45.96, 26.14, 0, 0] }
 
 /** The map of the route without WebGL: a picture with buttons; on a phone the picture moves to the chosen city. */
-export function MapFlat({ stops, cur, pick }: { stops: { id: string; no: number; name: string; done: number }[]; cur: number; pick: (i: number) => void }) {
-  const s = SPOT[stops[cur].id]
+export function MapFlat({ stops, cur, pick, own }: { stops: { id: string; no: number; name: string; done: number }[]; cur: number; pick: (i: number) => void; own: string }) {
+  const s = SPOT[stops[cur].id], all = stops.reduce((q, x) => q + x.done, 0)
   return <div class="wm-p"><div class="mf" style={`--x:${s[2]};--y:${s[3]}`}><img class="mf-p" src="./img/world.webp" alt="" width="1500" height="900" /><img class="mf-i" src="./img/taxi.webp" alt="" />
-    {stops.map((q, i) => { const p = SPOT[q.id]; return <button type="button" key={q.id} class={'mf-t ' + (p[4] ?? '') + (i === cur ? ' on' : '') + (q.done >= 5 ? ' full' : '')} style={`left:${p[0]}%;top:${p[1]}%`} aria-pressed={i === cur} onClick={() => pick(i)}><i>{q.done >= 5 ? '✓' : q.no}</i>{q.name}</button> })}</div></div>
+    {stops.map((q, i) => { const p = SPOT[q.id]; return <button type="button" key={q.id} class={'mf-t ' + (p[4] ?? '') + (i === cur ? ' on' : '') + (q.done >= 5 ? ' full' : '')} style={`left:${p[0]}%;top:${p[1]}%`} aria-pressed={i === cur} onClick={() => pick(i)}><i>{q.done >= 5 ? '✓' : q.no}</i>{q.name}</button> })}<a class="mf-t mf-o" href={href('shahrim')} style={`left:${SPOT.mine[0]}%;top:${SPOT.mine[1]}%`}><i>{all}/45</i>{own}</a></div></div>
 }

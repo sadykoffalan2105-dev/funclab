@@ -22,7 +22,8 @@ const WHAT: Record<StepId, T> = {
   masala: T_('PISA uslubidagi vaziyat: ma’lumotni o‘qish, model tuzish, xulosa chiqarish.', 'Ситуация в стиле PISA: прочитать данные, составить модель, сделать вывод.'),
   darvoza: T_('To‘rtta mezon bo‘yicha to‘rtta savol. Xato bo‘lsa, qaysi bog‘lanish uzilgani ko‘rsatiladi.', 'Четыре вопроса по четырём критериям. Если есть ошибка, видно, какая связь порвалась.')
 }
-/** the relief map: nine cities, the route in the air, Iks in an air taxi; the card says the same in words */
+const OWN = T_('Mening shahrim', 'Мой город')
+/** the relief map: nine cities, the route in the air, Iks in an air taxi, the plan of the pupil's own city; the card says the same in words */
 function World({ n, cur, all, next }: { n: number[]; cur: number; all: number; next: StepId }) {
   const box = useRef<HTMLDivElement>(null), txt = useRef<HTMLDivElement>(null), card = useRef<HTMLDivElement>(null), api = useRef<import('../three/world').World3 | null>(null), [i, set] = useState(cur), [mode, setMode] = useState<'' | 'on' | 'flat' | 'dive'>(''), [night, dark] = useState(false), c = CITIES[i], full = all === 45
   const stops = () => CITIES.map((q, k) => ({ id: q.id, no: q.no, name: t(q.n), done: n[k] })), pick = useRef<(k: number) => void>(() => { /* later */ }); pick.current = k => { const j = (k + 9) % 9; set(j); api.current?.go(j) }
@@ -30,18 +31,18 @@ function World({ n, cur, all, next }: { n: number[]; cur: number; all: number; n
     let dead = false
     import('../three/world').then(async m => {
       await settled(); if (dead || !box.current) return; if (!(await import('../three/stage')).hasGL()) { setMode('flat'); return }
-      const pads = (): [number, number, number, number] => [62, 40, innerWidth < 1100 && innerWidth > 859 ? 110 : 40, 40], w = await m.mountWorld(box.current, stops(), cur, k => pick.current(k), pads)
+      const pads = (): [number, number, number, number] => [62, 40, innerWidth < 1100 && innerWidth > 859 ? 110 : 40, 40], w = await m.mountWorld(box.current, stops(), t(OWN), cur, k => pick.current(k), () => go('shahrim'), pads)
       if (dead) { w.dispose(); return } api.current = w; setMode('on')
     }).catch(() => { if (!dead) setMode('flat') })
     return () => { dead = true; api.current?.dispose(); api.current = null }
   }, [])
-  useEffect(() => { api.current?.set(stops()) }, [t(CITIES[0].n), n.join()])
+  useEffect(() => { api.current?.set(stops(), t(OWN)) }, [t(CITIES[0].n), n.join()])
   useEffect(() => { api.current?.night(night) }, [night, mode])
   const path = `shahar/${c.id}` + (i === cur && !full ? `/${next}` : ''), enter = (e: MouseEvent) => { if (!api.current || e.ctrlKey || e.metaKey || e.shiftKey || e.button || matchMedia('(prefers-reduced-motion: reduce)').matches) return; e.preventDefault(); setMode('dive'); window.scrollTo({ top: 0, behavior: 'smooth' }); api.current.dive(i).then(() => go(path)) }
   return <section class={'wm on-blue ' + mode + (night ? ' night' : '')}>{mode === 'on' ? <button type="button" class="wm-d" aria-pressed={night} onClick={() => dark(!night)}><Icon n={night ? 'sun' : 'moon'} />{night ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')}</button> : null}
     <svg class="wm-o" viewBox="-4 -4 200 136" aria-hidden="true"><path class="wo-l" pathLength="1" d={OUTLINE} /><path class="wo-r" d={'M' + SPOTS.map(p => p.join(' ')).join('L')} />{SPOTS.map(([x, y], k) => <circle key={k} cx={x} cy={y} r="2.3" style={`animation-delay:${.5 + k * .13}s`} />)}</svg>
     <div class="wm-c" ref={box} role="img" aria-label={tt('O‘zbekistonning relyef xaritasi: to‘qqiz shahar, ular orasidagi yo‘l va aerotaksida Iks', 'Рельефная карта Узбекистана: девять городов, маршрут между ними и Икс в аэротакси')} />
-    {mode === 'flat' ? <MapFlat stops={stops()} cur={i} pick={k => pick.current(k)} /> : null}
+    {mode === 'flat' ? <MapFlat stops={stops()} cur={i} pick={k => pick.current(k)} own={t(OWN)} /> : null}
     <div class="wrap wm-w">
       <div class="wm-t" ref={txt}><h1>{tt('Funksiyalarning yangi Ipak yo‘li', 'Новый Шёлковый путь функций')}</h1><p class="lead">{tt('Zamonaviy O‘zbekistonning to‘qqiz shahri, har birida bitta funksiya va besh qadam. Shaharni xaritadan tanlang, Iks u yerga aerotaksida uchib boradi.', 'Девять городов современного Узбекистана, в каждом — одна функция и пять шагов. Выберите город на карте, и Икс прилетит туда на аэротакси.')}</p>
         <p class="wm-a"><span class="meter" aria-hidden="true"><i style={`width:${all / 45 * 100}%`} /></span>{tt(`${all} / 45 qadam`, `Пройдено шагов: ${all} из 45`)}</p>{full ? <a class="btn saf" href={href('yol/yorliq')}>{tt('Yorliqni olish', 'Получить грамоту')}<Icon n="right" /></a> : null}</div>
