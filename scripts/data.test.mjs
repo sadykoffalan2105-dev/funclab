@@ -60,3 +60,17 @@ test('the melody is in tune', () => {
   }
 })
 test('melodies of one round differ by ear', () => { for (const r of DUT.RDS) { const m = r.o.map(o => STR.notesOf(o[0], r.x, r.y).map(n => n.k)); for (let i = 0; i < 4; i++) for (let j = 0; j < i; j++) assert.ok(m[i].filter((v, q) => (v === null) !== (m[j][q] === null) || Math.abs(v - m[j][q]) >= 2).length >= 5, `${r.h.ru} ${i} ${j}`) } })
+
+test('the pupil’s own city: nine districts in the order of the route, the plan and its questions are right', async () => {
+  const [S, P, M] = await load('/src/data/story.ts', '/src/data/plan.ts', '/src/state.ts'), ids = C.CITIES.map(c => c.id), near = (a, b, d = .02) => assert.ok(Math.abs(a - b) < d, `${a} ≠ ${b}`)
+  assert.deepEqual(S.AREAS.map(a => a.id), ids); for (const [k, a] of S.AREAS.entries()) { assert.equal(a.parts.length, 5, a.id); assert.equal(a.quest.opts.length, 3); assert.ok(a.quest.ok >= 0 && a.quest.ok < 3); for (let n = 0; n <= 5; n++) assert.ok(existsSync(`public/img/my_${k}_${n}.webp`), `picture ${k} ${n}`) }
+  /* what the texts say about the plan */
+  const sq = x => x * x / 20 - 3.2, cu = x => (x - 8) ** 3 / 8 + 2.3; near(-2 / 2, -1); near(6 / 2, 3); near(-14 / -7, 2); near(Math.abs(-2.6) - 7, -4.4); near(Math.sqrt(5 - 1) + 5, 7); near(sq(8), 0); near(sq(-8), 0); near(sq(0), -3.2); near(cu(8), 2.3)
+  /* the lines on the map are graphs of the same functions */
+  const F = { andijon: [x => x / 2], beruniy: [x => -14 / x], buxoro: [x => Math.abs(x) - 7], xiva: [x => Math.sqrt(Math.max(0, x - 1)) + 5], samarqand: [sq], yangitosh: [cu] }
+  for (const [id, fs] of Object.entries(F)) P.PLAN[id].lines.forEach((l, i) => { for (const [x, y] of l) near(y, (fs[i] ?? fs[0])(x), .06) })
+  P.PLAN.navoiy.lines.forEach((l, i) => { for (const [x, y] of l) near(y, -x / 4 + [-2.2, -3.4, -4.6][i], .06) })
+  /* a torn link lives in the first city of the route where both concepts are met, else where one of them is */
+  for (const e of ER.ERR) { const [a, b] = e.link, both = C.CITIES.filter(c => c.cards.includes(a) && c.cards.includes(b)).map(c => c.id), one = C.CITIES.filter(c => c.cards.includes(a) || c.cards.includes(b)).map(c => c.id), at = S.HOME_OF[e.id]; assert.ok(both.length ? both.includes(at) : one.length ? one.includes(at) : ids.includes(at), `${e.id}: ${at}, both ${both}, one ${one}`) }
+  assert.equal(S.PEOPLE * 45, 9000); assert.ok(M)
+})

@@ -1,6 +1,7 @@
 import type { ComponentChildren } from 'preact'
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { R, t, tt, T_, type T } from '../i18n'
+import { AREAS } from '../data/story'
 import { ARAL, CITIES, cityById, STEPS, STEP_N, type City, type StepId } from '../data/cities'
 import { errById, type ErrId } from '../data/errors'
 import { FACT } from '../data/facts'
@@ -21,6 +22,7 @@ import { GateView, type Mark } from '../ui/gate'
 import { Empty, Icon, Say, Slider, rise } from '../ui/kit'
 import { LiveScene } from '../ui/live'
 import { Badge } from '../ui/badge'
+import { Order, Pic } from '../ui/built'
 import { COL, Plot } from '../ui/plot'
 import { Drill } from '../ui/quiz'
 import { Thread } from '../ui/thread'
@@ -42,7 +44,7 @@ const DO: Record<StepId, T> = {
 /* ---------- 1. discovery: the model, the graph and the sentence move together ---------- */
 function Kashf({ c, head, steps }: { c: City; head: ComponentChildren; steps: ComponentChildren }) {
   const L = c.live, st = me.use(), N = L.goals.length, [v, set] = useState<Record<string, number>>(() => Object.fromEntries(L.ps.map(p => [p.k, p.def]))), n = L.goals.findIndex((_, i) => !st.goal[`${c.id}/${i}`]), cur = n < 0 ? N : n, y = L.y(v), ar = c.id === 'moynoq', sam = c.id === 'samarqand'
-  const [win, cheer] = useState(0), [big, open] = useState(() => route.get().q.has('b')), [told, tell] = useState<number | null>(null), [talk, speak] = useState(() => cur || big ? 9 : 0), g = L.goals[cur], shut = useRef<HTMLButtonElement>(null), sec = useRef<HTMLElement>(null), pan = useRef<HTMLElement>(null), story = c.story[talk]
+  const [win, cheer] = useState(0), [big, open] = useState(() => route.get().q.has('b')), [told, tell] = useState<number | null>(null), [talk, speak] = useState(() => cur || big ? 9 : 0), g = L.goals[cur], shut = useRef<HTMLButtonElement>(null), sec = useRef<HTMLElement>(null), pan = useRef<HTMLElement>(null), ci = CITIES.indexOf(c), tale = [AREAS[ci].need, ...c.story], story = tale[talk]
   const full = (on: boolean) => { open(on); if (!on && route.get().q.has('b')) swap(`shahar/${c.id}/hikoya`) }
   /* the panel covers the right side: the city moves to the middle of what is left */
   const cover = () => { const a = sec.current?.getBoundingClientRect(), b = pan.current?.getBoundingClientRect(); return a && b && b.left > a.left + a.width * .3 ? (a.right - b.left) / a.width : 0 }
@@ -54,11 +56,11 @@ function Kashf({ c, head, steps }: { c: City; head: ComponentChildren; steps: Co
   const done = told === null && !g, mood = told !== null ? 'ok' : story ? 'tells' : g ? 'go' : 'end'
   return <><section class={'cine' + (big ? ' board' : '')} ref={sec}><LiveScene id={c.id} v={v} win={win} big={big} full={full} cover={cover} />{head}
     {big ? <button type="button" ref={shut} class="ibtn line bd-x" aria-label={tt('Yopish', 'Закрыть')} title={tt('Yopish', 'Закрыть')} onClick={() => full(false)}><Icon n="x" /></button> : null}
-    <div class="ci-l"><div class={'ci-m ' + mood} key={mood + cur + talk}><img src={`./img/${told !== null || done ? 'iks_joy' : story ? 'iks_hello' : 'iks_think'}.webp`} alt="" width="96" height="96" /><div>
+    <div class="ci-l"><div class={'ci-m ' + mood} key={mood + cur + talk}>{done ? <Pic k={ci} n={Math.max(1, doneCount(c.id, st))} grow={win > 0} /> : <img src={`./img/${told !== null ? 'iks_joy' : story ? 'iks_hello' : 'iks_think'}.webp`} alt="" width="96" height="96" />}<div>
         <p class="cm-k"><b>{told !== null ? tt('To‘g‘ri!', 'Верно!') : story ? tt('Iks aytadi', 'Рассказывает Икс') : g ? tt(`${cur + 1}-topshiriq`, `Задание ${cur + 1}`) : tt('Qoida topildi', 'Закон найден')}</b><span class="cm-d" role="img" aria-label={tt(`${cur} / ${N} bajarildi`, `выполнено ${cur} из ${N}`)}>{L.goals.map((_, i) => <i key={i} class={i < cur ? 'ok' : i === cur && !story ? 'now' : ''} />)}</span></p>
-        <p class="cm-t" aria-live="polite"><R x={told !== null ? L.goals[told].say : story ?? (g ? g.q : T_('Uchala topshiriq bajarildi. Endi shu tushunchalarni zanjirga teramiz.', 'Все три задания выполнены. Теперь соберём эти понятия в цепочку.'))} /></p>
+        <p class="cm-t" aria-live="polite"><R x={told !== null ? L.goals[told].say : story ?? (g ? g.q : T_(`Uchala topshiriq bajarildi. Shahringizda qurildi: ${AREAS[ci].parts[0].uz.toLowerCase()}. Endi tushunchalarni zanjirga teramiz.`, `Все три задания выполнены. В вашем городе построено: ${AREAS[ci].parts[0].ru.toLowerCase()}. Теперь соберём понятия в цепочку.`))} /></p>
         {told !== null ? <button class="btn sm saf" onClick={() => tell(null)}>{g ? tt('Keyingi topshiriq', 'Следующее задание') : tt('Davom etish', 'Дальше')}<Icon n="right" s={18} /></button>
-          : story ? <div class="cm-b"><button class="btn sm" onClick={() => speak(talk + 1)}>{talk + 1 < c.story.length ? tt('Keyin-chi?', 'А дальше?') : tt('Topshiriqqa', 'К заданию')}<Icon n="right" s={18} /></button>{talk + 1 < c.story.length ? <button class="lnk" onClick={() => speak(9)}>{tt('O‘tkazib yuborish', 'Пропустить')}</button> : null}</div>
+          : story ? <div class="cm-b"><button class="btn sm" onClick={() => speak(talk + 1)}>{talk + 1 < tale.length ? tt('Keyin-chi?', 'А дальше?') : tt('Topshiriqqa', 'К заданию')}<Icon n="right" s={18} /></button>{talk + 1 < tale.length ? <button class="lnk" onClick={() => speak(9)}>{tt('O‘tkazib yuborish', 'Пропустить')}</button> : null}</div>
           : done ? <div class="cm-b"><button class="btn sm saf" onClick={() => { if (big) full(false); go(`shahar/${c.id}/tezaurus`) }}>{t(STEP_N.tezaurus)}<Icon n="right" s={18} /></button><button class="lnk" onClick={again}><Icon n="redo" s={17} />{tt('Boshidan', 'Сначала')}</button></div>
           : <button class="lnk" onClick={() => speak(0)}><Icon n="chat" s={17} />{tt('Hikoyani eshitish', 'Послушать рассказ')}</button>}</div></div>{big ? null : steps}</div>
     <aside class="ci-p disc" ref={pan as never} aria-label={tt('Model boshqaruvi', 'Управление моделью')}><div class="disc-f"><Fx f={L.fx(v)} big /><p aria-live="polite">{t(L.out(v))}</p></div>
@@ -90,7 +92,7 @@ function Darvoza({ c, nx }: { c: City; nx?: City }) {
   const fin = (n: number, errs: ErrId[]) => { end({ n, errs }); start(null); me.set(x => ({ ...x, tries: { ...x.tries, [c.id]: (x.tries[c.id] ?? 0) + 1 }, ...(n >= (x.gate[c.id] ?? 0) ? { gate: { ...x.gate, [c.id]: n }, lamp: { ...x.lamp, [c.id]: now.reduce((s, ok, i) => s + (ok ? 1 << i : 0), 0) } } : {}) })); if (n >= 3) doneStep(c.id, 'darvoza'); requestAnimationFrame(() => rise(box.current)) }
   const torn = res ? [...new Set(res.errs)] : [], left = open ? STEPS.filter(s => !isDone(c.id, s, st)) : []
   return <div class={'gate-g' + (run ? ' run' : '')} ref={box}><GateView c={c} nx={nx} marks={marks} open={show ? tour.open : open && !run} run={run} />{run ? <Drill set={set} onEnd={fin} onStep={mark} /> : <div class="col g24"><div><h2>{res ? res.n >= 3 ? tt('Darvoza ochildi', 'Ворота открылись') : tt('Darvoza hali yopiq', 'Ворота пока закрыты') : open ? tt('Darvoza ochiq', 'Ворота открыты') : tt('Shahar darvozasi', 'Ворота города')}</h2>
-      <p class="lead mt16">{res ? <><b>{tt(`${res.n} / 4 to‘g‘ri.`, `Верно: ${res.n} из 4.`)}</b> {res.n === 4 ? tt('Barcha bog‘lanishlar joyida.', 'Все связи на месте.') : tt('Quyidagi iplar uzilgan: ularni bog‘lab, keyin yana urinib ko‘ring.', 'Эти нити порвались: свяжите их, а потом попробуйте ещё раз.')}</> : t(DO.darvoza)}</p></div>
+      <p class="lead mt16">{res ? <><b>{tt(`${res.n} / 4 to‘g‘ri.`, `Верно: ${res.n} из 4.`)}</b> {res.n === 4 ? tt('Barcha bog‘lanishlar joyida.', 'Все связи на месте.') : tt('Quyidagi iplar uzildi, shahringizda chiroq o‘chdi. Ularni bog‘lab, keyin yana urinib ko‘ring.', 'Эти нити порвались, и в вашем городе погас свет. Свяжите их, а потом попробуйте ещё раз.')}</> : t(DO.darvoza)}</p></div>
     {torn.length ? <ul class="torn-l">{torn.map(e => <li key={e}><Thread a={byId[errById[e].link[0]].n} b={byId[errById[e].link[1]].n} st="bad" /><p><b><R x={errById[e].n} />.</b> <a href={href('xato/' + e)}>{tt('Bog‘lanishni tiklash', 'Связать нить')}</a></p></li>)}</ul> : null}
     {left.length ? <p class="gt-r"><span>{tt(`Shahar nishoni: ${5 - left.length} / 5. Qolgan qadamlar:`, `Значок города: ${5 - left.length} из 5. Остались шаги:`)}</span>{left.map(s => <a key={s} class="btn sm line" href={href(`shahar/${c.id}/${s}`)}>{t(STEP_N[s])}</a>)}</p> : null}
     <div class="row">{res || open ? <button class={'btn' + (open && nx ? ' line' : '')} onClick={begin}><Icon n="redo" />{tt('Boshqa sonlar bilan yana', 'Ещё раз с другими числами')}</button> : <button class="btn big" onClick={begin}>{tt('Boshlash', 'Начать')}<Icon n="right" /></button>}{open && nx ? <a class="btn saf" href={href('sayohat/' + nx.id)}>{tt(`Yo‘lga: ${nx.n.uz}`, `В путь: ${nx.n.ru}`)}<Icon n="right" /></a> : null}</div></div>}</div>
@@ -99,7 +101,7 @@ function Darvoza({ c, nx }: { c: City; nx?: City }) {
 export default function Page({ path }: { path: string[] }) {
   const c = cityById[path[0] as CityId], st = me.use(), k = c ? CITIES.indexOf(c) : 0; useEffect(() => { if (c && !st.seen['c/' + c.id]) me.set(x => ({ ...x, seen: { ...x.seen, ['c/' + c.id]: 1 } })) }, [c])
   if (!c) return <Empty title={tt('Bunday shahar yo‘lda yo‘q', 'Такого города на маршруте нет')}><a class="btn" href={href('yol')}>{tt('Yo‘l xaritasi', 'Карта маршрута')}</a></Empty>
-  const step = (STEPS as readonly string[]).includes(path[1]) ? path[1] as StepId : 'hikoya', si = STEPS.indexOf(step), done = isDone(c.id, step, st), nx = nextStep(step), nc = CITIES[k + 1], n = doneCount(c.id, st)
+  const step = (STEPS as readonly string[]).includes(path[1]) ? path[1] as StepId : 'hikoya', done = isDone(c.id, step, st), nx = nextStep(step), nc = CITIES[k + 1], n = doneCount(c.id, st)
   const steps = <nav class="cst" aria-label={tt('Qadamlar', 'Шаги')}>{STEPS.map((s, i) => <a key={s} href={href(`shahar/${c.id}/${s}`)} class={(s === step ? 'on' : '') + (isDone(c.id, s, st) ? ' ok' : '')} aria-current={s === step ? 'step' : undefined}><i>{isDone(c.id, s, st) ? <Icon n="check" s={16} /> : i + 1}</i><span>{t(STEP_N[s])}</span></a>)}</nav>
   const head = <header class="ci-top"><div><p class="ci-w"><a class="crumb" href={href('yol')}><Icon n="left" s={18} />{tt('Yo‘l xaritasi', 'Карта маршрута')}</a>{k ? <a class="crumb" href={href('sayohat/' + c.id)}><Icon n="play" s={16} />{tt('Safar', 'Поездка')}</a> : null}</p><h1>{t(c.n)}</h1><p class="ch-s"><span>{t(c.topic)}</span><Fx f={c.f} /></p></div>{step === 'hikoya' ? null : <Badge city={c} done={n} />}</header>
   return <div class="city" style={`--c:${c.col}`} key={c.id}>{step === 'hikoya' ? <Kashf c={c} head={head} steps={steps} key={c.id} /> : <div class="cban"><img src={`./img/city_${c.id}.webp`} alt="" width="1440" height="810" />{head}{steps}</div>}
@@ -107,6 +109,6 @@ export default function Page({ path }: { path: string[] }) {
       {step === 'hikoya' ? null : step === 'tezaurus' ? <Tez c={c} /> : step === 'masala' ? <UnitView id={c.unit} onDone={() => doneStep(c.id, 'masala')} /> : step === 'darvoza' ? <Darvoza c={c} nx={nc} />
         : c.targets ? <Target fam={c.targets.fam} list={c.targets.list} onDone={() => doneStep(c.id, 'lab')} /> : c.id === 'moynoq' ? <Aral done={() => doneStep(c.id, 'lab')} /> : <Mashina done={() => doneStep(c.id, 'lab')} />}
       {step === 'lab' && c.targets ? <Family fam={c.targets.fam} /> : null}
-      {nx ? <div class={'nextb' + (done ? ' ok' : '')}>{done ? <p><Icon n="check" s={22} /><b>{tt(`${si + 1}-qadam bajarildi.`, `Шаг ${si + 1} пройден.`)}</b> {tt('Shahar nishonining bir bo‘lagi yondi.', 'На значке города загорелась ещё одна часть.')}</p> : <p class="muted">{tt('Qadamlarni istalgan tartibda ochish mumkin.', 'Шаги можно открывать в любом порядке.')}</p>}<button class={'btn' + (done ? ' saf' : ' line')} onClick={() => go(`shahar/${c.id}/${nx}`)}>{t(STEP_N[nx])}<Icon n="right" /></button></div> : null}</section>
+      <Order c={c} step={step} key={step}>{nx ? <button class={'btn' + (done ? ' saf' : ' line')} onClick={() => go(`shahar/${c.id}/${nx}`)}>{t(STEP_N[nx])}<Icon n="right" /></button> : nc && done ? <a class="btn saf" href={href('sayohat/' + nc.id)}>{tt(`Yo‘lga: ${nc.n.uz}`, `В путь: ${nc.n.ru}`)}<Icon n="right" /></a> : null}</Order></section>
     <nav class="wrap city-n" aria-label={tt('Qo‘shni shaharlar', 'Соседние города')}>{k > 0 ? <a class="lnk" href={href('shahar/' + CITIES[k - 1].id)}><Icon n="left" />{t(CITIES[k - 1].n)}</a> : <span />}<a class="lnk" href={href('kviz?t=' + c.id)}><Icon n="star" />{tt('Shu mavzuda viktorina', 'Квиз по этой теме')}</a>{nc ? <a class="lnk" href={href('sayohat/' + nc.id)}>{t(nc.n)}<Icon n="right" /></a> : <a class="lnk" href={href('diagnostika')}>{tt('Diagnostika', 'Диагностика')}<Icon n="right" /></a>}</nav></div>
 }

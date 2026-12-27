@@ -14,6 +14,7 @@ import { Band } from '../ui/story'
 import { Plot } from '../ui/plot'
 import { Drill, Tbl } from '../ui/quiz'
 import { StTag, Thread } from '../ui/thread'
+import { Lights } from '../ui/built'
 import type { ComponentChildren } from 'preact'
 
 const nm = (id: string) => { const n = byId[id].n; return { uz: n.uz.split(' (')[0].split(':')[0], ru: n.ru.split(' (')[0].split(':')[0] } }
@@ -28,7 +29,7 @@ function Fix({ e }: { e: Err }) {
   const [redo, again] = useState(false), lvl = redo ? 0 : at, S = (n: number) => (lvl >= n ? 'done' : lvl === n - 1 ? 'now' : 'wait') as 'done' | 'now' | 'wait'
   const set2 = useMemo<[string, number][]>(() => { const L = byErr(e.id), k = seed * 2 + new Date().getDate(); return [0, 1].map(i => [L[(k + i) % L.length].id, 3 + (k + i + seed) % 3]) }, [e.id, seed])
   const others = broken(st).filter(x => x.id !== e.id), i = ERR.indexOf(e), thr = fixed ? 'ok' : at >= 2 ? 'weak' : 'bad'
-  return <><header class="rp-h"><div class="wrap"><a class="crumb" href={href('xatolar')}><Icon n="left" s={18} />{tt('Xatolar xaritasi', 'Карта ошибок')}</a><div class="rp-t"><div class="rp-w"><h1><R x={e.n} /></h1><p class="lead"><R x={e.sign} /></p></div><div class="rp-p"><blockquote><R x={e.voice} /></blockquote><Pupil e={e} now /></div><Thread big a={nm(e.link[0])} b={nm(e.link[1])} st={thr} onA={() => go('tezaurus/' + e.link[0])} onB={() => go('tezaurus/' + e.link[1])} /></div></div></header>
+  return <><header class="rp-h"><div class="wrap"><a class="crumb" href={href('xatolar')}><Icon n="left" s={18} />{tt('Xatolar xaritasi', 'Карта ошибок')}</a><div class="rp-t"><div class="rp-w"><h1><R x={e.n} /></h1><p class="lead"><R x={e.sign} /></p><Lights e={e.id} fixed={fixed} /></div><div class="rp-p"><blockquote><R x={e.voice} /></blockquote><Pupil e={e} now /></div><Thread big a={nm(e.link[0])} b={nm(e.link[1])} st={thr} onA={() => go('tezaurus/' + e.link[0])} onB={() => go('tezaurus/' + e.link[1])} /></div></div></header>
     <div class="wrap sec-s"><ol class="rp-l">
       <Step n={1} h={tt('Ziddiyat', 'Противоречие')} st={S(1)}><p class="qq"><R x={e.clash.q} /></p>{e.clash.plot ? <div class="q-fig"><Plot {...cardPlot(e.clash.plot, null)} maxH={280} /></div> : null}{e.clash.table ? <div class="q-fig"><Tbl x={[e.clash.table[0].slice(1), e.clash.table[1].slice(1)]} n={[e.clash.table[0][0], e.clash.table[1][0]]} /></div> : null}
         <div class="opts two mt16">{(['a', 'b'] as const).map(k => { const v = pick ?? (lvl >= 1 ? e.clash.ok : null); return <button type="button" key={k} class={'opt' + (v ? k === e.clash.ok ? ' ok' : v === k ? ' no' : '' : '')} disabled={!!v} onClick={() => { set(k); if (at < 1) errStep(e.id, 1) }}><span class="opt-l">{k === 'a' ? 'A' : 'B'}</span><span><R x={e.clash[k]} /></span></button> })}</div>

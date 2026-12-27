@@ -1,36 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { lang, R, t, tt } from '../i18n'
 import { CITIES, STEPS, STEP_N } from '../data/cities'
-import { AREAS, HOME_OF, PEOPLE } from '../data/story'
+import { AREAS, PEOPLE } from '../data/story'
 import { byId } from '../data/thesaurus'
 import { settled } from '../moves'
-import { href } from '../router'
-import { broken, isDone, me, type St } from '../state'
+import { href, route } from '../router'
+import { me, type St } from '../state'
+import { cityState } from '../ui/built'
 import { Fx } from '../ui/formula'
 import { Icon } from '../ui/kit'
 import type { MyCity, MyView } from '../three/mycity'
 
 const nf = (n: number) => String(n).replace(/\B(?=(\d{3})+$)/g, '\u00a0')
-/** what is built, what comes next and where the lights are out */
-export function cityState(st: St) {
-  const built = CITIES.flatMap(c => STEPS.map(s => isDone(c.id, s, st))), all = built.filter(Boolean).length, next = built.indexOf(false), dark = AREAS.map(a => broken(st).filter(e => HOME_OF[e.id] === a.id)), bad = dark.map((l, k) => l.length > 0 && built[k * 5])
-  return { built, all, next, dark, bad }
-}
 const view = (st: St): MyView => { const { built, bad, next } = cityState(st); return { built, bad, next, names: AREAS.map(a => t(a.n)), forms: AREAS.map(a => a.s) } }
 
 /** The pupil's own city: the picture, the card of a district, a question about the plan */
 export default function Page() {
-  const st = me.use(), S = cityState(st), { built, all, next } = S, box = useRef<HTMLDivElement>(null), api = useRef<MyCity | null>(null), [at, pick] = useState(-1), [mode, setMode] = useState<'' | 'on' | 'flat'>(''), [plan, setPlan] = useState(false), [eve, setEve] = useState(true), full = all === 45
+  const st = me.use(), S = cityState(st), { built, all, next } = S, box = useRef<HTMLDivElement>(null), api = useRef<MyCity | null>(null), [ask] = useState(() => { const q = route.get().q, n = q.has('n') ? +q.get('n')! : -1, d = q.has('d') ? +q.get('d')! : n >= 0 ? Math.floor(n / 5) : -1; return { n: n >= 0 && n < 45 && built[n] ? n : -1, d: d >= 0 && d < 9 ? d : -1 } }), [at, pick] = useState(ask.d), [mode, setMode] = useState<'' | 'on' | 'flat'>(''), [plan, setPlan] = useState(false), [eve, setEve] = useState(true), full = all === 45
   const go = useRef<(k: number) => void>(() => { /* later */ }); go.current = k => { setPlan(false); pick(k); api.current?.go(k) }
   useEffect(() => {
     let dead = false
     import('../three/mycity').then(async m => {
       await settled(); if (dead || !box.current) return; if (!(await import('../three/stage')).hasGL()) { setMode('flat'); return }
-      const w = await m.mountMyCity(box.current, view(me.get()), { pick: k => go.current(k), avoid: () => [...document.querySelectorAll('.my-t, .my-k, .my-b')].map(e => e.getBoundingClientRect()) }); if (dead) { w.dispose(); return } api.current = w; setMode('on')
+      const v0 = view(me.get()), w = await m.mountMyCity(box.current, ask.n < 0 ? v0 : { ...v0, built: v0.built.map((b, i) => b && i !== ask.n), next: ask.n }, { intro: ask.d < 0, at: ask.d, pick: k => go.current(k), avoid: () => [...document.querySelectorAll('.my-t, .my-k, .my-b')].map(e => e.getBoundingClientRect()) }); if (dead) { w.dispose(); return } api.current = w; if (import.meta.env.DEV) Object.assign(window, { myApi: w }); setMode('on'); if (ask.n >= 0) setTimeout(() => { if (!dead) w.set(view(me.get())) }, 1100)
     }).catch(e => { if (import.meta.env.DEV) console.error(e); if (!dead) setMode('flat') })
     return () => { dead = true; api.current?.dispose(); api.current = null }
   }, [])
-  useEffect(() => { api.current?.set(view(st)) }, [st, lang()])
+  const first = useRef(true); useEffect(() => { if (first.current) { first.current = false; return } api.current?.set(view(st)) }, [st, lang()])
   useEffect(() => { api.current?.plan(plan) }, [plan, mode]); useEffect(() => { api.current?.night(eve) }, [eve, mode])
   const nk = Math.floor(next / 5), ns = next % 5, nA = AREAS[nk], stage = (k: number) => STEPS.filter((_, i) => built[k * 5 + i]).length
   return <>

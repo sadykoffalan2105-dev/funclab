@@ -5,8 +5,10 @@ import { lang, R, t, T_, tt } from '../i18n'
 import { sound } from '../live/sound'
 import { settled } from '../moves'
 import { go, href } from '../router'
-import { me } from '../state'
+import { doneCount, me } from '../state'
 import type { Phase, TripApi } from '../three/trip'
+import { AREAS } from '../data/story'
+import { Pic } from '../ui/built'
 import { Fx } from '../ui/formula'
 import { Empty, Icon } from '../ui/kit'
 import '../styles/trip.css'
@@ -33,7 +35,7 @@ export default function Sayohat({ path }: { path: string[]; q: URLSearchParams }
 
 function Trip({ l }: { l: Leg }) {
   const box = useRef<HTMLDivElement>(null), pan = useRef<HTMLDivElement>(null), api = useRef<TripApi | null>(null), [ph, set] = useState<Phase | 'load'>('load'), [flat, toFlat] = useState(false), [pick, choose] = useState(-1), [seen, see] = useState<number[]>([]), [snd, mute] = useState(sound.on()), now = useRef(ph); now.current = ph
-  const A = cityById[l.from], B = cityById[l.to], right = l.opts.findIndex(o => !o.no), no = LEGS.indexOf(l) + 1, cols = [...l.known, l.q, ...(l.more === undefined ? [] : [l.more])].sort((a, b) => a - b), leave = () => go('shahar/' + l.to)
+  const A = cityById[l.from], B = cityById[l.to], right = l.opts.findIndex(o => !o.no), no = LEGS.indexOf(l) + 1, kb = AREAS.findIndex(a => a.id === l.to), cols = [...l.known, l.q, ...(l.more === undefined ? [] : [l.more])].sort((a, b) => a - b), leave = () => go('shahar/' + l.to)
   const arrive = () => { me.set(s => ({ ...s, seen: { ...s.seen, ['trip/' + l.to]: 1 } })); sound.graph(l.f, l.x, [Math.min(l.y0 ?? 0, l.f(l.x[0]), l.f(l.x[1])), Math.max(l.f(l.x[0]), l.f(l.x[1]), l.f((l.x[0] + l.x[1]) / 2))]) }
   const answer = (i: number) => { if (now.current !== 'ask') return; choose(i); (i === right ? sound.good : sound.bad)(); if (api.current) api.current.answer(i); else { set('fly'); see(cols); setTimeout(() => { set('end'); arrive() }, 5200) } }, ans = useRef(answer); ans.current = answer
   useEffect(() => {
@@ -55,7 +57,7 @@ function Trip({ l }: { l: Leg }) {
     <div class="tv-c" ref={box} />{flat ? <Flat l={l} ph={ph === 'load' ? 'go' : ph} pick={pick} on={answer} /> : null}<div class="tv-v" aria-hidden="true" />
     <header class="tv-h"><a class="tv-b" href={href('yol')} aria-label={tt('Yo‘l xaritasi', 'К карте маршрута')}><Icon n="left" /></a><p><span>{t(A.n)}</span><i aria-hidden="true"><b /></i><span>{t(B.n)}</span></p><button type="button" class="tv-b" aria-pressed={!snd} aria-label={snd ? tt('Ovozni o‘chirish', 'Выключить звук') : tt('Ovozni yoqish', 'Включить звук')} onClick={() => { sound.set(!snd); mute(!snd) }}><Icon n={snd ? 'sound' : 'mute'} /></button>{ph === 'end' ? null : <button type="button" class="tv-b w" onClick={leave}>{tt('O‘tkazib yuborish', 'Пропустить')}</button>}</header>
     {ph === 'load' ? <div class="tvk" role="status"><div class="tvk-a"><p>{tt(`${no}-safar`, `Поездка ${no}`)}</p><h1><span>{t(A.n)}</span><Icon n="right" s={26} /><span>{t(B.n)}</span></h1><p>{t(RIDE[l.ride])}</p></div><div class="tvk-b"><div class="tvk-f"><Fx f={l.fx} /></div><dl><div><dt>{tt('Yo‘l', 'Дорога')}</dt><dd><i>{l.vx}</i> {t(l.nx)}</dd></div><div><dt>{tt('Balandlik', 'Высота')}</dt><dd><i>{l.vy}</i> {t(l.ny)}</dd></div></dl></div><i class="tvk-l" aria-hidden="true" /></div>
-      : <section class="tv-p" ref={pan} aria-live="polite">{ph === 'end' ? <div class="tv-e"><p class="tv-k">{tt('Yetib keldik', 'Мы приехали')}</p><h1>{t(B.n)}</h1><Small l={l} cols={cols} /><p><R x={l.why} /></p><div class="tv-a"><button type="button" class="btn lime" onClick={leave}>{tt('Shaharga kirish', 'Войти в город')}<Icon n="right" /></button><button type="button" class="btn line night" onClick={again}><Icon n="redo" />{tt('Yana bir marta', 'Ещё раз')}</button></div></div>
+      : <section class="tv-p" ref={pan} aria-live="polite">{ph === 'end' ? <div class="tv-e"><p class="tv-k">{tt('Yetib keldik', 'Мы приехали')}</p><h1>{t(B.n)}</h1><Small l={l} cols={cols} /><p><R x={l.why} /></p><p class="tv-g"><Pic k={kb} n={doneCount(l.to)} /><span>{tt(`Bu yerdan shahrimizga olib ketamiz: ${AREAS[kb].n.uz.toLowerCase()}.`, `Отсюда в наш город: ${AREAS[kb].n.ru.toLowerCase()}.`)}</span></p><div class="tv-a"><button type="button" class="btn lime" onClick={leave}>{tt('Shaharga kirish', 'Войти в город')}<Icon n="right" /></button><button type="button" class="btn line night" onClick={again}><Icon n="redo" />{tt('Yana bir marta', 'Ещё раз')}</button></div></div>
         : <><div class="tv-d"><div class="tv-f"><Fx f={l.fx} /></div>{tab}</div><div class="tv-q" key={ph}>{ph === 'go' ? <p class="tv-s"><R x={l.story} /></p> : ph === 'ask' ? <><h2><R x={l.ask} /></h2><div class={'tv-o' + (l.one ? ' col' : '')}>{l.opts.map((o, i) => <button type="button" key={i} onClick={() => answer(i)}><b>{'ABC'[i]}</b><span>{o.l ? t(o.l) : val(l, o.v)}</span></button>)}</div></> : <div class={'tv-w ' + (ok ? 'ok' : 'no')}><h2><Icon n={ok ? 'check' : 'x'} s={26} />{ok ? tt('To‘g‘ri', 'Верно') : tt('Bu halqa emas', 'Не это кольцо')}</h2><p>{ok ? null : <><R x={l.opts[pick]?.no ?? ''} />{' '}</>}<R x={l.why} /></p></div>}</div></>}</section>}
   </div>
 }
