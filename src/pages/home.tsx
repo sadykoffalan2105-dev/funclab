@@ -3,10 +3,9 @@ import { t, tt, R, T_, type T } from '../i18n'
 import { href } from '../router'
 import { settled } from '../moves'
 import { FAM, nf } from '../math/fn'
-import { CITIES, STEPS } from '../data/cities'
+import { CITIES } from '../data/cities'
 import { C, GROUPS, LINKS, byId } from '../data/thesaurus'
 import { errById, type ErrId } from '../data/errors'
-import { me, doneCount } from '../state'
 import { COL, Plot } from '../ui/plot'
 import { StreetFlat } from '../ui/flat'
 import { Fx } from '../ui/formula'
@@ -15,6 +14,7 @@ import { stop } from '../ui/tour'
 import { Thread } from '../ui/thread'
 import { Reel } from '../ui/reel'
 import { Ways } from '../ui/ways'
+import { Dawn } from '../ui/dawn'
 
 interface HF { id: string; city: string; tex: string; f: (x: number) => number; sub: (x: string) => string; tb: number[] }
 /** functions of the main scene: all of them stay above the ground on [-6; 6]; every function has its own city */
@@ -33,7 +33,9 @@ function Hero({ pos }: { pos: (x: number, y: number, i: number) => void }) {
   const [fi, setF] = useState(0), [mode, setMode] = useState<'' | 'on' | 'flat'>(''), [dark, setDark] = useState(false), cur = useRef(0); cur.current = fi
   useEffect(() => {
     let dead = false, last = 0, lx = 9
-    import('../three/hero').then(async m => {
+    /* the street stands under the first screen: its scene is loaded when the reader comes near */
+    const near = new Promise<void>(r => { const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); r() } }, { rootMargin: '500px 0px' }); o.observe(box.current!) })
+    near.then(() => dead ? new Promise<never>(() => { /* gone */ }) : import('../three/hero')).then(async m => {
       if (dead || !box.current) return; if (!(await import('../three/stage')).hasGL()) { setMode('flat'); return }
       const free = () => { const q = box.current!.getBoundingClientRect(); return { t: top.current!.getBoundingClientRect().bottom - q.top, b: low.current!.getBoundingClientRect().top - q.top - 2 } }
       await settled(); if (dead || !box.current) return; const h = await m.mountHero(box.current, (x, y) => { const q = Math.round(x * 10) / 10; if (q === lx) return; const n = performance.now(); if (n - last < 70) return; last = n; lx = q; const v = FS[cur.current].f(q); api.current?.tag(`x = ${nf(q, 1)}`, isFinite(y) ? `y = ${nf(v, 1)}` : ''); pos(q, v, cur.current) }, free)
@@ -42,12 +44,11 @@ function Hero({ pos }: { pos: (x: number, y: number, i: number) => void }) {
     return () => { dead = true; api.current?.dispose(); api.current = null }
   }, [])
   const choose = (i: number) => { setF(i); api.current?.setF(FS[i]) }
-  const st = me.use(), next = CITIES.find(c => doneCount(c.id, st) < STEPS.length) ?? CITIES[0], went = CITIES.some(c => doneCount(c.id, st) > 0), city = CITIES.find(c => c.id === FS[fi].city)!
+  const city = CITIES.find(c => c.id === FS[fi].city)!
   return <section class={'hero on-blue ' + mode + (dark ? ' night' : '')}>
     <div class="hero-c" ref={box} role="img" aria-label={tt('Tuyacha Iks o‘q bo‘ylab yuradi, laylak Igrek uning ustida uchadi. Orqasidagi har bir bino funksiyaning shu joydagi qiymatiga teng balandlikda', 'Верблюжонок Икс идёт по оси, аист Игрек летит над ним. Каждая башня за ними высотой в значение функции в этой точке')} />
-    <div class="wrap hero-t" ref={top}><h1><span>{tt('Iks yuradi,', 'Икс идёт,')}</span> <span>{tt('Igrek uchadi,', 'Игрек летит,')}</span> <span>{tt('grafik yasaladi', 'строится график')}</span></h1>
-      <div class="hero-r"><p class="lead"><R x={T_('Bu shaharda uy raqami $x$, uning balandligi esa $f(x)$. Boshqa funksiyani tanlang, butun shahar qaytadan quriladi.', 'В этом городе номер дома — это $x$, а его высота — $f(x)$. Выберите другую функцию, и весь город перестроится.')} /></p>
-        <div class="row"><a class="btn saf big" href={href(went ? `shahar/${next.id}` : 'yol')}>{went ? tt('Yo‘lni davom ettirish', 'Продолжить путь') : tt('Yo‘lga chiqish', 'Отправиться в путь')}</a><a class="btn line big" href={href('ustoz')}>{tt('Ustoz uchun', 'Учителю')}</a></div></div></div>
+    <div class="wrap hero-t" ref={top}><h2><span>{tt('Iks yuradi,', 'Икс идёт,')}</span> <span>{tt('Igrek uchadi,', 'Игрек летит,')}</span> <span>{tt('grafik yasaladi', 'строится график')}</span></h2>
+      <div class="hero-r"><p class="lead"><R x={T_('Bu ko‘chada uy raqami $x$, uning balandligi esa $f(x)$. Boshqa funksiyani tanlang, butun ko‘cha qaytadan quriladi.', 'На этой улице номер дома — это $x$, а его высота — $f(x)$. Выберите другую функцию, и вся улица перестроится.')} /></p></div></div>
     {mode === 'flat' ? <StreetFlat ids={IDS} fi={fi} f={FS[fi].f} pos={pos} /> : <button type="button" class="wm-d" aria-pressed={dark} onClick={() => { setDark(!dark); api.current?.night(!dark) }}><Icon n={dark ? 'sun' : 'moon'} />{dark ? tt('Kunduz', 'День') : tt('Tun', 'Ночь')}</button>}
     <div class="wrap hero-f"><div class="hero-d" ref={low}><p>{tt('Funksiyani tanlang, Iksni sudrang', 'Выберите функцию, потяните Икса')}</p><div class="chips" role="group" aria-label={tt('Funksiya', 'Функция')}>{FS.map((f, i) => <button type="button" key={f.id} class={'chip' + (i === fi ? ' on' : '')} ref={i === fi ? seen : undefined} aria-pressed={i === fi} onClick={() => choose(i)}><Fx f={f.tex} /></button>)}</div>
       <a class="hero-l" key={city.id} href={href(`shahar/${city.id}`)}>{t(city.n)}<Icon n="right" /></a></div></div>
@@ -117,5 +118,5 @@ function ForTeacher() {
 
 export default function Home(_: { path: string[]; q: URLSearchParams }) {
   const [p, set] = useState({ x: -5, y: 5, i: 0 })
-  return <><Hero pos={(x, y, i) => set({ x, y, i })} /><Four {...p} /><Modules /><Reel /><Ways /><Torn /><TourBand /><ForTeacher /></>
+  return <><Dawn /><Hero pos={(x, y, i) => set({ x, y, i })} /><Four {...p} /><Modules /><Reel /><Ways /><Torn /><TourBand /><ForTeacher /></>
 }
