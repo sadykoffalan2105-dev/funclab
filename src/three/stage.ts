@@ -2,7 +2,7 @@ import { AdditiveBlending, AnimationMixer, BufferAttribute, BufferGeometry, Canv
 import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
 import { clone as skinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
-import { AIR, blend, dome, type Air, type AirName } from './air'
+import { AIR, blend, dome, NOISE, type Air, type AirName } from './air'
 import { skin, skinOf } from './skin'
 
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -27,7 +27,7 @@ radiance += hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI * ( .3 * exp( - flR.y
 }
 
 /** shared by all materials of one stage: time, growth out of the plate, wind, night */
-export interface Uni { uT: { value: number }; uPop: { value: number }; uWind: { value: number }; uNight: { value: number }; uSkyA: { value: Color }; uSkyB: { value: Color }; uSkyC: { value: Color }; uCloud: { value: number }; uStars: { value: number } }
+export interface Uni { uT: { value: number }; uPop: { value: number }; uWind: { value: number }; uNight: { value: number }; uSkyA: { value: Color }; uSkyB: { value: Color }; uSkyC: { value: Color }; uCloud: { value: number }; uStars: { value: number }; /** height of the mountains on the horizon */ uHill: { value: number } }
 const HEAD = `uniform float uT,uPop,uWind;attribute vec3 _pop;attribute float _lag;varying vec3 vFl;\n`
 /** the model grows thing by thing; leaves and cloth move in the wind */
 const grow = (kind: string) => `
@@ -40,13 +40,6 @@ vFl = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
 #else
 vFl = (modelMatrix * vec4(transformed, 1.)).xyz;
 #endif`
-const WATER = `
-{ vec2 wp = vFl.xz * 3.4; float wt = uT * .55; vec2 wq = wp + vec2(sin(wp.y * 1.3 + wt), cos(wp.x * 1.1 - wt * .8)) * .55; float w1 = sin(wq.x * 2.1 + wt) + sin(wq.y * 2.6 - wt * 1.2) + sin((wq.x + wq.y) * 1.7 + wt * .7);
-float ca = pow(1. - abs(sin(w1 * 1.1)), 5.); diffuseColor.rgb *= .93 + .09 * sin(w1 * .7); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.72, .95, .98), ca * .24);
-#ifdef SHORE
- float wr = length(vUv2), wf = smoothstep(.9, 1., wr + .035 * sin(uT * 1.3 + atan(vUv2.y, vUv2.x) * 9.)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(1.), wf * .75);
-#endif
-}`
 /** gives the cached model its own materials with growth, wind, water, night light and stronger baked shade */
 export function dress(root: Object3D, U: Uni, o: { cast?: boolean } = {}) {
   const mats = new Map<Material, MeshStandardMaterial>()
@@ -55,12 +48,13 @@ export function dress(root: Object3D, U: Uni, o: { cast?: boolean } = {}) {
     if (has && !m.userData.flat) { m.geometry = flat(m); m.userData.flat = true; m.position.set(0, 0, 0); m.quaternion.identity(); m.scale.setScalar(1); m.updateMatrix() }
     let k = mats.get(src); const sk = skinOf(n), water = /^water/.test(n), glow = /^glow/.test(n), win = /^lattice/.test(n)
     if (!k) {
-      k = src.clone(); k.userData.fl = true; if (glow) { k.emissive = k.color.clone(); k.emissiveIntensity = .55 } if (water) { k.color.set('#19a5bd'); k.roughness = .12; k.vertexColors = false } if (sk === 'hill') k.fog = false; if (k.normalMap) k.normalScale.setScalar(/^side/.test(n) ? .3 : .6); if (k.map) k.map.anisotropy = 8; k.envMapIntensity = 1
+      k = src.clone(); k.userData.fl = true; if (glow) { k.emissive = k.color.clone(); k.emissiveIntensity = .55 } if (water) { k.color.set('#19a5bd'); k.roughness = .16; k.vertexColors = false } if (sk === 'hill') k.fog = false; if (k.normalMap) k.normalScale.setScalar(/^side/.test(n) ? .3 : .6); if (k.map) k.map.anisotropy = 8; k.envMapIntensity = 1
       if (has) k.onBeforeCompile = (sh: WebGLProgramParametersWithUniforms) => {
         Object.assign(sh.uniforms, U); sh.vertexShader = HEAD + (water ? 'attribute vec2 _shore;varying vec2 vUv2;\n' : '') + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + grow(kind) + (water ? '\nvUv2 = _shore;' : ''))
-        let f = 'uniform float uT,uNight;varying vec3 vFl;\n' + (water ? 'varying vec2 vUv2;\n' : '') + sh.fragmentShader
+        let f = 'uniform float uT,uCloud,uNight;varying vec3 vFl;\n' + NOISE + (water ? 'varying vec2 vUv2;\n' : '') + sh.fragmentShader
         f = f.replace('#include <aomap_fragment>', '#include <aomap_fragment>\n#ifdef USE_AOMAP\nreflectedLight.directDiffuse *= mix(1., ambientOcclusion, .42);\n#endif')
-        if (water) f = f.replace('#include <color_fragment>', '#include <color_fragment>' + WATER).replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n{ vec2 np = vFl.xz * 4.; vec3 nw = normalize(vec3(cos(np.x + uT * 1.6 + sin(np.y)) * .09, 1., sin(np.y * 1.2 - uT * 1.3 + cos(np.x * .8)) * .09)); normal = normalize((viewMatrix * vec4(nw, 0.)).xyz); }')
+        if (kind === 'leaf') f = f.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= mix(vec3(.6, .74, .66), vec3(1.2, 1.14, .84), flNs(vFl.xz * 4.6 + vFl.y * 3.7) * .5 + flNs(vFl.xy * 12. + vFl.z * 7.) * .5);')
+        if (!glow && !/^(led|hill|jet)$/.test(sk)) f = f.replace('#include <opaque_fragment>', '{ vec2 sp = (vFl.xz + vec2(.64, -.73) * vFl.y) * .085 + vec2(uT * .014, uT * .005); outgoingLight *= mix(vec3(1.), vec3(.6, .68, .83), smoothstep(.5, .72, flNs(sp) * .65 + flNs(sp * 2.6 + 5.) * .35) * uCloud * (1. - uNight) * .72); }\n#include <opaque_fragment>')
         if (win) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1., .66, .26) * uNight * 1.5 * (1. - smoothstep(.08, .4, diffuseColor.r));')
         if (glow) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1. + uNight * 3.;')
         sh.fragmentShader = f; skin(sk, sh)
@@ -91,7 +85,7 @@ export function halos(root: Object3D, U: Uni) {
 /** One canvas with camera, light, tags in HTML and a loop that sleeps when nobody looks. */
 export class Stage {
   scene = new Scene(); cam: PerspectiveCamera; ren: WebGLRenderer; box: HTMLElement; upd: ((dt: number, t: number) => void)[] = []; tags: Tag[] = []
-  az = 0; azT = 0; /** a turn that a flight of the camera adds */ roam = 0; /** the part of the width on the right that a panel covers */ cover = 0; look = new Vector3(); pos = new Vector3(); fitW = 0; private raf = 0; private last = 0; private seen = true; private ro: ResizeObserver; private io: IntersectionObserver; private dead = false; private slow = false; sun: DirectionalLight; hemi: HemisphereLight; U: Uni = { uT: { value: 0 }, uPop: { value: 99 }, uWind: { value: 1 }, uNight: { value: 0 }, uSkyA: { value: new Color(AIR.day.a) }, uSkyB: { value: new Color(AIR.day.b) }, uSkyC: { value: new Color(AIR.day.c) }, uCloud: { value: 0 }, uStars: { value: 0 } }; night = 0; private dim = 0; private air?: Air; private airB: Air = AIR.night; private lag = 0; private ticks = 0; private dpr = 1; mx = 0; my = 0; private px = 0; private py = 0
+  az = 0; azT = 0; /** a turn that a flight of the camera adds */ roam = 0; /** the part of the width on the right that a panel covers */ cover = 0; look = new Vector3(); pos = new Vector3(); fitW = 0; private raf = 0; private last = 0; private seen = true; private ro: ResizeObserver; private io: IntersectionObserver; private dead = false; private slow = false; sun: DirectionalLight; hemi: HemisphereLight; U: Uni = { uT: { value: 0 }, uPop: { value: 99 }, uWind: { value: 1 }, uNight: { value: 0 }, uSkyA: { value: new Color(AIR.day.a) }, uSkyB: { value: new Color(AIR.day.b) }, uSkyC: { value: new Color(AIR.day.c) }, uCloud: { value: 0 }, uStars: { value: 0 }, uHill: { value: 0 } }; night = 0; private dim = 0; private air?: Air; private airB: Air = AIR.night; private lag = 0; private ticks = 0; private dpr = 1; mx = 0; my = 0; private px = 0; private py = 0
   constructor(box: HTMLElement, o: { pos: [number, number, number]; look: [number, number, number]; fov: number; fitW?: number; turn?: number; shadow?: number; air?: AirName; /** the light that setNight(1) brings */ to?: AirName }) {
     this.box = box; const low = weak(); this.slow = low; if (import.meta.env.DEV) (globalThis as { __st?: Stage }).__st = this
     this.ren = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); this.ren.debug.checkShaderErrors = false /* asking the driver for its log costs a tenth of a second per material */; this.ren.outputColorSpace = SRGBColorSpace; this.ren.toneMapping = NeutralToneMapping; this.ren.toneMappingExposure = 1.02
