@@ -5,7 +5,7 @@ import { beam, type Beam } from './land'
 import { Flock, things, way } from './flock'
 import { birds, dot } from './life'
 import { bursts, swarm, type Swarm } from './lights'
-import { dress, ease, gltf, hero, Stage, still, weak } from './stage'
+import { dress, ease, gltf, hero, peaks, Stage, still, weak } from './stage'
 
 /** The city that the pupil builds. 45 parts, one for every step; a part that is not built yet is seen as a hologram, a new one is printed from the ground up. */
 export interface MyView { /** which of the 45 parts are built */ built: boolean[]; /** the districts whose link in the thesaurus is broken */ bad: boolean[]; /** the part that comes next, -1 when all are ready */ next: number; /** names of the districts */ names: string[]; /** formulas on the plan */ forms: string[] }
@@ -56,7 +56,7 @@ void main() { int i = int( aL.x + .002 ); float go = i > 44 ? 1. : clamp( uB[ i 
     fragmentShader: `varying float vRel, vGo, vNext; varying vec3 vN, vP; uniform float uNight, uT, uGhost;
 void main() { if ( vRel < vGo ) discard; vec3 n = normalize( vN ), e = normalize( cameraPosition - vP ); float f = pow( 1. - abs( dot( n, e ) ), 1.6 ), w = fwidth( vP.y * 7. ), l = abs( fract( vP.y * 7. ) - .5 ), line = ( 1. - smoothstep( .06, .06 + w * 1.5, .5 - l ) ) * step( abs( n.y ), .6 ) * ( 1. - smoothstep( .3, .9, w ) );
 float beat = .5 + .5 * sin( uT * 3. ), sweep = smoothstep( .93, 1., 1. - abs( fract( vP.y * .17 - uT * .12 ) - .5 ) ); vec3 day = mix( mix( vec3( .42, .66, 1. ), vec3( .02, .16, .86 ), clamp( line * 1.3 + f * 1.5, 0., 1. ) ), mix( vec3( .55, 1., .3 ), vec3( .05, .42, .08 ), clamp( line * 1.3 + f * 1.5, 0., 1. ) ), vNext ), dark = mix( vec3( .12, .62, 1. ), vec3( .72, 1., .16 ), vNext );
-float a = ( .07 + .1 * max( n.y, 0. ) + .5 * f + .3 * line + .16 * sweep ) * mix( 1., 1.25 + .75 * beat, vNext ) * uGhost * mix( .62, .72, uNight ); gl_FragColor = vec4( mix( sRGBTransferOETF( vec4( day, 1. ) ).rgb * min( 1., a * 1.5 ), sRGBTransferOETF( vec4( dark * a, 1. ) ).rgb, uNight ), min( 1., a * mix( 1.5, .3, uNight ) ) );
+float a = ( .07 + .1 * max( n.y, 0. ) + .5 * f + .3 * line + .16 * sweep ) * mix( 1., 1.25 + .75 * beat, vNext ) * uGhost * mix( .62, .34, uNight ); gl_FragColor = vec4( mix( sRGBTransferOETF( vec4( day, 1. ) ).rgb * min( 1., a * 1.5 ), sRGBTransferOETF( vec4( dark * a, 1. ) ).rgb, uNight ), min( 1., a * mix( 1.5, .3, uNight ) ) );
 }` }))
   pre.renderOrder = 4; see.renderOrder = 5; for (const m of [pre, see]) { m.frustumCulled = false; m.userData.own = true; group.add(m) } return group
 }
@@ -95,7 +95,7 @@ export async function mountMyCity(box: HTMLElement, first: MyView, o: { pick?: (
   PLACE.forEach((p, k) => uD.value.set([...p, 0], k * 4))
   const root = g.scene.clone(true), N = new Map<string, Object3D>(); root.traverse(q => { if (!N.has(q.name)) N.set(q.name, q) }); st.scene.add(root); root.updateMatrixWorld(true); const holo = ghost(root, B, st.U); st.scene.add(holo); dress(root, st.U)
   const deep = [false, true].map(leaf => { const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }); m.onBeforeCompile = sh => { Object.assign(sh.uniforms, B); sh.vertexShader = VERT + 'attribute vec3 _pop; attribute float _lag;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>' + BODY(leaf)); sh.fragmentShader = 'varying float vRel, vGo;\n' + sh.fragmentShader.replace('void main() {', 'void main() { if ( vGo <= 0. || vRel > vGo ) discard;') }; m.customProgramCacheKey = () => 'mydeep' + leaf; return m })
-  root.traverse(q => { const m = q as Mesh; if (m.isMesh && /farhill/.test((m.material as Material).name)) { m.scale.y *= 1.35; m.frustumCulled = false } })
+  peaks(root, st, .15, 235)
   root.traverse(q => { const m = q as Mesh; if (m.isMesh && m.geometry.attributes._lag) { const s = m.material as MeshStandardMaterial; built(s, B); m.customDepthMaterial = deep[/foliage|saxaul/.test(s.name) ? 1 : 0]; m.frustumCulled = false } })
   const add = new Group(); st.scene.add(add, steppe(B, st.U), numbers(st.U))
   /* the nine graphs of the plan */
@@ -126,7 +126,7 @@ export async function mountMyCity(box: HTMLElement, first: MyView, o: { pick?: (
     { const q = T % 14, h = q < 9 ? Math.sqrt(q / 9) : q < 10.5 ? 1 : 1 - ((q - 10.5) / 3.5) ** 2 * (3 - 2 * (q - 10.5) / 3.5); caps.position.y = caps0 + E(5) * 3.75 * h; caps.rotation.y = E(5) * T * .25 }
     rot.forEach((r, i) => { spin[i] += dt * E(3) * (2.1 - .16 * i) * (act === 3 ? 2.6 : 1); r.rotation.z = -spin[i] - i }); if (arm) arm.rotation.y = .6 * Math.sin(T * .22) * (ok(7) ? .25 : 1) - .6
     const F = E(6) * gush; JX.forEach((x, i) => { for (const s of [0, 1, 2]) { const h = jetH(x) * (.86 + .14 * Math.sin(T * 1.5 + x * 1.7)) * F * (s ? .5 : 1); J.position.set(x + (s ? (s - 1.5) * .22 : 0), .06, -(x * x / 20 - 3.2) + (s ? .1 : 0)); J.rotation.set(0, 0, s ? (1.5 - s) * .5 : 0); J.scale.set(1, Math.max(.0001, h), 1); J.updateMatrix(); jets.setMatrixAt(i * 3 + s, J.matrix) } }); jets.instanceMatrix.needsUpdate = true; jets.visible = F > 0
-    const D = E(4); for (let i = 0; i < nd; i++) { const u = (i - (nd - 1) / 2) / ((nd - 1) / 2), wave = act === 4 ? 1 : .5 + .5 * Math.sin(T * .35), X = u * 2.6, Y = 2.5 + Math.abs(X) * (.5 + .7 * wave), i3 = LAMP.length + i, b = .05 * Math.sin(T * 1.8 + i); drones.put(i, X, Y + b, 5.1, Math.sin(T * .5 + i) * .3, D ? 1.15 : .0001); sp.setXYZ(i3, X, Y + b, 5.1); col(i3, lime, D * N0 * N0, .75) } drones.done()
+    const D = E(4); for (let i = 0; i < nd; i++) { const u = (i - (nd - 1) / 2) / ((nd - 1) / 2), wave = act === 4 ? 1 : .5 + .5 * Math.sin(T * .35), X = u * 2.6, Y = 2.5 + Math.abs(X) * (.5 + .7 * wave), i3 = LAMP.length + i, b = .05 * Math.sin(T * 1.8 + i); drones.put(i, X, Y + b, 5.1, Math.sin(T * .5 + i) * .3, D ? 1.15 : .0001); sp.setXYZ(i3, X, Y + b, 5.1); col(i3, lime, .85 * D * N0 * N0, .44) } drones.done()
     let sum = 0; for (let i = 0; i < 45; i++) sum += uB.value[i]; const nc = Math.min(fleet.n, Math.round(sum * .45)); for (let i = 0; i < fleet.n; i++) { const w = roads[i % 4], d = (T * (.8 + .1 * (i % 3)) + i * 5.37) % w.len, p = w.at(d), e = i < nc ? Math.min(1, d * 1.6, (w.len - d) * 1.6) : 0; fleet.put(i, p.x, p.z, -p.y, p.a, .62 * e, 0, p.p) } fleet.done()
     power = ease(power, ok(2) ? 1 : .3, dt, 1.5); LAMP.forEach(([x, y], i) => { sp.setXYZ(i, x, .57, -y); col(i, warm, uB.value[14] > .9 ? N0 * .75 : 0, .85) }); let j = LAMP.length + nd; for (const p of roadP) for (let i = 0; i < p.n; i++, j++) { const d = (T * p.v + p.w.len * i / p.n) % p.w.len, q = p.w.at(d), e = uB.value[p.need] > .95 ? Math.min(1, d * 2, (p.w.len - d) * 2) : 0; sp.setXYZ(j, q.x, q.z, -q.y); col(j, p.q, e * (.5 + .5 * N0), .34) } sp.needsUpdate = sc3.needsUpdate = true; flock.visible = ok(8)
     { const a = T * .16 + 2.2, R = 6.4; igrek.root.position.set(Math.cos(a) * R * 1.15, 5.6 + .5 * Math.sin(a * 2), Math.sin(a) * R * .8 - 1); igrek.root.rotation.y = -a; if (Math.sin(T * .5) > .55) igrek.play('Fly', .5); else igrek.play('Glide', .5) }

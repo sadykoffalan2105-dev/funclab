@@ -5,7 +5,7 @@ import { SIGN } from '../ui/crit'
 import type { Seg } from '../ui/girih'
 import { dot } from './life'
 import { screen } from './screen'
-import { Line3, Stage, dress, gltf, hero, still } from './stage'
+import { Line3, Stage, dress, gltf, hero, peaks, still } from './stage'
 
 /** The gate of a city at night. The doors are dark glass with the coordinate plane; the graph of the city, its four parts, four star lamps and four nested arches of light belong to the four criteria: a right answer lights a lamp, an arch and a part of the graph.
  *  The bars on the top show the same function as a row of values, and the stars of the girih at the sides get sharper where the function is bigger.
@@ -54,7 +54,7 @@ function sign(k: Crit) { const c = document.createElement('canvas'); c.width = c
 export async function mountGate(box: HTMLElement, id: CityId, next: CityId | undefined, marks0: (boolean | null)[], open0: boolean): Promise<GateApi> {
   const calm = still(), P = PLANE[id], st = new Stage(box, { pos: [0, 2.9, 17.2], look: [0, 3.95, 0], fov: 28.7, fitW: 7.7, turn: .34, shadow: 8.5, air: 'gold' }), g = await gltf('gate'), root = g.scene.clone(true), node = (n: string) => root.getObjectByName(n) as Object3D; st.sway = .035
   const own: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { own.push(x); return x }, V = (x: number, y: number, z: number) => new Vector3(x, y, z), glowing = (c: string, o = 0) => keep(new MeshBasicMaterial({ map: dot(), color: c, transparent: true, opacity: o, depthWrite: false, blending: AdditiveBlending, fog: false })), halo = (c: string, s: number, m: Object3D = st.scene) => { const q = new Sprite(keep(new SpriteMaterial({ map: dot(), color: c, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, fog: false }))); q.scale.setScalar(s); m.add(q); return q }
-  st.glow = .22; node('Stage').removeFromParent(); dress(root, st.U); st.scene.add(root); const fog = st.scene.fog as Fog; fog.near = 23; fog.far = 92
+  st.glow = .22; node('Stage').removeFromParent(); dress(root, st.U); peaks(root, st, .125, 100); st.scene.add(root); const fog = st.scene.fog as Fog; fog.near = 23; fog.far = 92
 
   /* the colours of the city: enamel strips, glass above the doors, screens at the sides, four arches */
   const [ca, cb] = LOOK[id], A = new Color(ca), B = new Color(cb), enamel: MeshStandardMaterial[] = [], uT = st.U.uT, uF = { value: 1 }, uL = { value: 0 }
@@ -89,7 +89,7 @@ export async function mountGate(box: HTMLElement, id: CityId, next: CityId | und
   /* the sun behind the hills */
   const sun = halo('#ffd79a', 17), disc = halo('#fff4d6', 4.4); sun.position.set(2.4, -4, -58); disc.position.copy(sun.position)
   /* heroes: Iks waits on the left, Igrek lights the lamps, the chicks look out of the nest */
-  const [iks, igr] = await Promise.all([hero('iks', st, .8), hero('igrek', st, .6)]), home = V(-3.05, 6.35, 1.3), IK = V(-2.35, .02, 3.1), fly = home.clone(), was = V(0, 0, 0); let look = -Math.PI * .72, hold = 0
+  const [iks, igr] = await Promise.all([hero('iks', st, .8, .22), hero('igrek', st, .6, .22)]), home = V(-3.05, 6.35, 1.3), IK = V(-2.35, .02, 3.1), fly = home.clone(), was = V(0, 0, 0); let look = -Math.PI * .72, hold = 0
   iks.root.position.copy(IK); iks.root.rotation.y = -.55; st.scene.add(iks.root, igr.root); igr.root.position.copy(home); igr.root.rotation.y = look; iks.play('Idle'); igr.play(calm ? 'Glide' : 'Fly'); if (calm) { iks.speed(0); igr.speed(0) }
   const shade = new Mesh(keep(new PlaneGeometry(2, 1.15)), keep(new MeshBasicMaterial({ map: dot(), color: '#0a1238', transparent: true, opacity: .5, depthWrite: false }))); shade.rotation.x = -Math.PI / 2; shade.position.y = .012; iks.root.add(shade)
   const chick = node('Chick'), chicks = [[-.17, .08, .5], [.16, .12, -.3], [.02, -.16, .1]].map(([x, z, r], i) => { const o = i ? chick.clone(true) : chick; o.scale.setScalar(.86); o.position.set(NEST[0] + x, NEST[1], NEST[2] - z); o.rotation.y = r; root.add(o); return o }), jet = [node('JetL'), node('JetR')]

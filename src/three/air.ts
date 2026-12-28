@@ -33,14 +33,17 @@ vec2 flSkyP( vec3 d, float t ) { return d.xz / ( d.y + .16 ) * 1.5 + vec2( t * .
 
 export function dome(U: Record<string, IUniform>) {
   const m = new ShaderMaterial({ side: BackSide, depthWrite: false, fog: false, toneMapped: false, uniforms: U, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4( mat3( viewMatrix ) ) * vec4( position, 1. ); gl_Position = p.xyww; }',
-    fragmentShader: `varying vec3 vD; uniform float uT,uCloud,uStars,uHill,uNight; ${SKY_GL}
+    fragmentShader: `varying vec3 vD; uniform float uT,uCloud,uStars,uHill,uBase,uNight; ${SKY_GL}
+float crag( vec2 p ) { return ( 1. - abs( 2. * flNs( p ) - 1. ) ) * .56 + ( 1. - abs( 2. * flNs( p * 2.13 + 5.7 ) - 1. ) ) * .29 + ( 1. - abs( 2. * flNs( p * 4.6 + 9.1 ) - 1. ) ) * .15; }
 float cl( vec2 p ) { return flNs( p ) * .5 + flNs( p * 2.3 + 7. ) * .28 + flNs( p * 4.9 + 3. ) * .14 + flNs( p * 10.7 + 1. ) * .08; }
 void main() { vec3 d = normalize( vD ); vec3 c = flSky( d.y );
 if ( uCloud > .01 && d.y > .015 ) { vec2 p = flSkyP( d, uT ); float n = cl( p ), k = smoothstep( .47, .7, n ) * smoothstep( .015, .13, d.y ) * uCloud, lit = clamp( .55 + ( n - cl( p + vec2( -.2, .15 ) ) ) * 3.4, 0., 1. ); vec3 w = mix( mix( uSkyB * .82 + .12, vec3( 1. ), lit ), mix( uSkyC * .55, uSkyC * 1.12, lit ), clamp( .16 + uStars, 0., 1. ) ); c = mix( c, w, k * .92 ); }
 if ( uStars > .01 && d.y > .05 ) { vec2 q = vec2( atan( d.z, d.x ) * 38., asin( d.y ) * 42. ); vec2 i = floor( q ), f = fract( q ) - .5; float h = flH2( i ); vec2 o = vec2( flH2( i + 3. ), flH2( i + 9. ) ) - .5; float s = smoothstep( .075, .0, length( f - o * .7 ) ) * step( .8, h ); c += s * uStars * ( .55 + .45 * sin( uT * 1.6 + h * 60. ) ) * smoothstep( .05, .3, d.y ); }
-if ( uHill > .001 && d.y < uHill * 1.5 ) { float a = atan( d.x, - d.z ), y = d.y + .088;      /* the ground of a city ends a little below the horizon */ for ( int i = 0; i < 3; i ++ ) {      /* three ranges of mountains, each one nearer, lower and darker */
-float k = float( i ), x = a * ( 3.1 + 1.9 * k ) + k * 17.3, r = 1. - abs( 2. * flNs( vec2( x, 2. ) ) - 1. ), r2 = 1. - abs( 2. * flNs( vec2( x * 2.7, 8. ) ) - 1. ), h = uHill * ( 1. - .3 * k ) * ( .28 + .62 * r * ( .6 + .4 * r2 ) + .2 * r2 + .07 * flNs( vec2( x * 9., 4. ) ) + .035 * flNs( vec2( x * 27., 5. ) ) ), e = fwidth( d.y ) * .8 + .0004;
-float f = flNs( vec2( x * 7. + y * 60., y * 34. - x * 3. ) ), snow = smoothstep( .62, .8, y / uHill + f * .16 ) * ( 1. - .5 * k ); vec3 m = mix( uSkyB * ( .58 - .1 * k ), uSkyC * .74, .42 - .1 * k ) * ( .8 + .4 * f ); m = mix( m, uSkyC * 1.05, snow * .8 ); m = mix( uSkyC, m, smoothstep( .016, h * .8 + .02, y ) * ( .74 + .1 * k ) ); c = mix( c, m, smoothstep( h + e, h - e, y ) ); } }
+if ( uHill > .001 && d.y < uHill * 1.5 ) { float a = atan( d.x, - d.z ), y = d.y + uBase, e = fwidth( d.y ) * .8 + .0004, v = y / uHill; for ( int i = 0; i < 3; i ++ ) {      /* three ranges of mountains, each one nearer, lower and darker */
+float k = float( i ), x = a * ( 3.6 + 2. * k ) + k * 17.3; x += .3 * flNs( vec2( x * 1.9, 3. ) ); float r = 1. - abs( 2. * flNs( vec2( x, 2. ) ) - 1. ), r2 = 1. - abs( 2. * flNs( vec2( x * 2.7, 8. ) ) - 1. ), h = uHill * ( 1. - .28 * k ) * ( .3 + .56 * r * ( .45 + .55 * r2 ) + .2 * r2 + .08 * flNs( vec2( x * 9., 4. ) ) + .035 * flNs( vec2( x * 27., 5. ) ) );
+if ( y > h + e ) continue;
+vec2 q = vec2( x * 3.1 + v * 5.4 * ( flNs( vec2( x * 1.7, 6. ) ) - .5 ), v * 2.7 + k * 7. ); float n = crag( q ), lit = clamp( .46 + ( crag( q + vec2( .11, .05 ) ) - n ) * 2.7, 0., 1. ), snow = smoothstep( .5, .68, v * ( 1. + .22 * k ) + ( n - .5 ) * .55 ) * ( 1. - .42 * k );      /* the sun stands on the left: spurs have a bright and a dark side */
+vec3 rock = mix( mix( uSkyB, uSkyA, .4 ) * .34, mix( uSkyB, uSkyC, .55 ) * .74, lit ), ice = mix( mix( uSkyB, uSkyC, .3 ) * .8, uSkyC * 1.08, lit ), m = mix( rock, ice, snow ); m = mix( uSkyC, m, smoothstep( .014, h * .75 + .02, y ) * ( .58 + .13 * k ) ); c = mix( c, m, smoothstep( h + e, h - e, y ) ); } }
 gl_FragColor = vec4( c, ${DIM} );
 #include <colorspace_fragment>
 }` })

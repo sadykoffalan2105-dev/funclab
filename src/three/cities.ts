@@ -4,7 +4,7 @@ import { nf } from '../math/fn'
 import { aral, cityById } from '../data/cities'
 import type { CityId } from '../data/items'
 import { tt } from '../i18n'
-import { Line3, Stage, dress, ease, gltf, halos, hero, shade, still, weak, type Hero3 } from './stage'
+import { HILL, Line3, Stage, dress, ease, gltf, halos, hero, peaks, shade, still, weak, type Hero3 } from './stage'
 import { birds, crowd, salute, type Show } from './life'
 import { Flock, drive, things, type Things, type Way } from './flock'
 import { screen } from './screen'
@@ -201,9 +201,9 @@ export const showOf = (id: CityId) => SHOW[id]()
 export interface CityApi { set(v: V): void; night(on: boolean): void; salute(): Promise<void>; talk(): void; zoom(k: number): void; cover(right: number): void; dispose(): void }
 /** `right` is the part of the width that a panel covers: the city stands in the middle of the rest. `fly` brings the camera down to the city */
 export async function mountCity(box: HTMLElement, id: CityId, o: { right?: number; fly?: boolean } = {}): Promise<CityApi> {
-  const cam = CAM[id]; const g = await gltf('city_' + id); const st = new Stage(box, { pos: cam.pos, look: cam.look, fov: 31, fitW: cam.w, turn: .6, shadow: 8.6, air: cityById[id].air }); st.U.uHill.value = HILL[id]; st.cover = o.right ?? 0; st.size()
+  const cam = CAM[id]; const g = await gltf('city_' + id); const st = new Stage(box, { pos: cam.pos, look: cam.look, fov: 31, fitW: cam.w, turn: .6, shadow: 8.6, air: cityById[id].air }); st.cover = o.right ?? 0; st.size()
   const root = g.scene.clone(true), names = new Map<string, Object3D>(); root.traverse(q => { if (!names.has(q.name)) names.set(q.name, q) }); const dry = { value: 0 }, D = names.get('Dry')
-  if (D) dress(D, { ...st.U, uPop: dry }, { cast: false }); dress(root, st.U); st.scene.add(root); const city = names.get('City_' + id) ?? root, add = new Group(); city.add(add); root.updateMatrixWorld(true); const H = halos(root, st.U); st.scene.add(H.P); st.upd.push(() => H.upd())
+  if (D) dress(D, { ...st.U, uPop: dry }, { cast: false }); dress(root, st.U); peaks(root, st, HILL[id]); st.scene.add(root); const city = names.get('City_' + id) ?? root, add = new Group(); city.add(add); root.updateMatrixWorld(true); const H = halos(root, st.U); st.scene.add(H.P); st.upd.push(() => H.upd())
   let dark = false, show = false, mood = 0; const light = () => st.setNight(show || dark ? 1 : mood)
   const [th, iks, igrek] = await Promise.all([things(st), hero('iks', st, .36, .36), hero('igrek', st, .32, .36)]); add.add(iks.root, igrek.root)
   const ctx: Ctx = { st, dry, root, add, th, iks, igrek, node: n => names.get(n), mood: k => { mood = k; light() } }, rig = RIG[id](ctx), led = screen(id, root, st); drive(add, st, th, WAYS[id]); const folk = await crowd(id, add, st, id === 'moynoq' ? dry : undefined); if (id !== 'buxoro') birds(add, st, 6, 4.2, 5.1, id === 'moynoq' ? '#7f8bb5' : '#24356f'); st.pop(); await st.start()
@@ -212,5 +212,3 @@ export async function mountCity(box: HTMLElement, id: CityId, o: { right?: numbe
   return { set: v => { rig.set(v); led.set(v); st.wake() }, night: on => { dark = on; light() }, talk: () => folk.talk(), zoom: k => { zt = Math.max(.42, Math.min(1.1, k)); st.wake() }, cover: k => { st.cover = k; st.size() },
     async salute() { if (show || still()) return; show = true; light(); iks.once('Dance', 2); folk.joy(); await salute(add, st, SHOW[id]()); show = false; light() }, dispose: () => st.dispose() }
 }
-/** how high the mountains stand on the horizon: the Tian Shan near Tashkent, the Zarafshan range near Samarkand, low hills near Navoi and Beruniy, a plain elsewhere */
-const HILL: Record<CityId, number> = { toshkent: .128, andijon: .15, navoiy: .075, beruniy: .06, buxoro: 0, xiva: 0, samarqand: .122, yangitosh: .135, moynoq: 0 }

@@ -28,7 +28,7 @@ radiance += hemisphereLights[ 0 ].skyColor * RECIPROCAL_PI * ( .3 * exp( - flR.y
 }
 
 /** shared by all materials of one stage: time, growth out of the plate, wind, night */
-export interface Uni { uT: { value: number }; uPop: { value: number }; uWind: { value: number }; uNight: { value: number }; uSkyA: { value: Color }; uSkyB: { value: Color }; uSkyC: { value: Color }; uCloud: { value: number }; uStars: { value: number }; /** height of the mountains on the horizon */ uHill: { value: number } }
+export interface Uni { uT: { value: number }; uPop: { value: number }; uWind: { value: number }; uNight: { value: number }; uSkyA: { value: Color }; uSkyB: { value: Color }; uSkyC: { value: Color }; uCloud: { value: number }; uStars: { value: number }; /** height of the mountains on the horizon */ uHill: { value: number }; /** how far below the eye the ground ends: the mountains stand there */ uBase: { value: number } }
 const HEAD = `uniform float uT,uPop,uWind;attribute vec3 _pop;attribute float _lag;varying vec3 vFl;\n`
 /** the model grows thing by thing; leaves and cloth move in the wind */
 const grow = (kind: string) => `
@@ -81,6 +81,10 @@ function flat(m: Mesh) {
   const g = m.geometry; if (g.userData.flat) return g.userData.flat as BufferGeometry; m.updateMatrix(); const out = g.clone(), p = g.attributes.position, v = new Vector3(), a = new Float32Array(p.count * 3)
   for (let i = 0; i < p.count; i++) v.fromBufferAttribute(p, i).applyMatrix4(m.matrix).toArray(a, i * 3); out.setAttribute('position', new BufferAttribute(a, 3)); out.boundingBox = null; out.boundingSphere = null; out.computeBoundingSphere(); out.boundingSphere!.radius *= 1.2; g.userData.flat = out; return out
 }
+/** how high the mountains stand on the horizon: the Tian Shan near Tashkent, the Zarafshan range near Samarkand, low hills near Navoi and Beruniy, a plain elsewhere */
+export const HILL = { toshkent: .128, andijon: .15, navoiy: .075, beruniy: .06, buxoro: 0, xiva: 0, samarqand: .122, yangitosh: .135, moynoq: 0 }
+/** mountains of the sky (air.ts) instead of modelled ones: h is their height, rim the distance where the ground ends */
+export function peaks(root: Object3D, st: Stage, h: number, rim = 75) { root.traverse(q => { const m = q as Mesh; if (m.isMesh && /^farhill/.test((m.material as Material).name)) m.visible = false }); st.U.uHill.value = h; st.rim = rim }
 /** round glows around the lamps, visible at night */
 export function halos(root: Object3D, U: Uni) {
   const at = new Map<string, { s: Vector3; n: number; f: number }>(), v = new Vector3(); root.updateMatrixWorld(true)
@@ -94,7 +98,7 @@ export function halos(root: Object3D, U: Uni) {
 /** One canvas with camera, light, tags in HTML and a loop that sleeps when nobody looks. */
 export class Stage {
   scene = new Scene(); cam: PerspectiveCamera; ren: WebGLRenderer; box: HTMLElement; upd: ((dt: number, t: number) => void)[] = []; tags: Tag[] = []
-  az = 0; azT = 0; /** a turn that a flight of the camera adds */ roam = 0; /** the part of the width on the right that a panel covers */ cover = 0; look = new Vector3(); pos = new Vector3(); fitW = 0; private raf = 0; private last = 0; private seen = true; private ro: ResizeObserver; private io: IntersectionObserver; private dead = false; private slow = false; sun: DirectionalLight; hemi: HemisphereLight; U: Uni = { uT: { value: 0 }, uPop: { value: 99 }, uWind: { value: 1 }, uNight: { value: 0 }, uSkyA: { value: new Color(AIR.day.a) }, uSkyB: { value: new Color(AIR.day.b) }, uSkyC: { value: new Color(AIR.day.c) }, uCloud: { value: 0 }, uStars: { value: 0 }, uHill: { value: 0 } }; night = 0; private dim = 0; private air?: Air; private airB: Air = AIR.night; private lag = 0; private ticks = 0; private dpr = 1; mx = 0; my = 0; private px = 0; private py = 0
+  az = 0; azT = 0; /** a turn that a flight of the camera adds */ roam = 0; /** the part of the width on the right that a panel covers */ cover = 0; look = new Vector3(); pos = new Vector3(); fitW = 0; private raf = 0; private last = 0; private seen = true; private ro: ResizeObserver; private io: IntersectionObserver; private dead = false; private slow = false; sun: DirectionalLight; hemi: HemisphereLight; U: Uni = { uT: { value: 0 }, uPop: { value: 99 }, uWind: { value: 1 }, uNight: { value: 0 }, uSkyA: { value: new Color(AIR.day.a) }, uSkyB: { value: new Color(AIR.day.b) }, uSkyC: { value: new Color(AIR.day.c) }, uCloud: { value: 0 }, uStars: { value: 0 }, uHill: { value: 0 }, uBase: { value: .088 } }; night = 0; private dim = 0; private air?: Air; private airB: Air = AIR.night; private lag = 0; private ticks = 0; private dpr = 1; mx = 0; my = 0; private px = 0; private py = 0
   constructor(box: HTMLElement, o: { pos: [number, number, number]; look: [number, number, number]; fov: number; fitW?: number; turn?: number; shadow?: number; air?: AirName; /** the light that setNight(1) brings */ to?: AirName }) {
     this.box = box; const low = weak(); this.slow = low; if (import.meta.env.DEV) (globalThis as { __st?: Stage }).__st = this
     this.ren = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' }); this.ren.debug.checkShaderErrors = false /* asking the driver for its log costs a tenth of a second per material */; this.ren.outputColorSpace = SRGBColorSpace; this.ren.toneMapping = NeutralToneMapping; this.ren.toneMappingExposure = 1.02
@@ -168,10 +172,10 @@ export class Stage {
   sway = .05
   private d = new Vector3()
   /** lamps and screens glow at night; phones and slow computers do without it */
-  shine = !weak(); /** how strong lamps and screens glow at night */ glow = 1; private bloom?: Bloom
+  shine = !weak(); /** how strong lamps and screens glow at night */ glow = 1; /** the ground ends at this distance */ rim = 75; private bloom?: Bloom
   frame() {
     const d = this.d.copy(this.pos).sub(this.look); const need = this.fitW ? this.fitW / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect * (1 - this.cover)) : 0; if (need > d.length()) d.setLength(need)
-    d.applyAxisAngle(UP, this.az + this.roam - this.px * this.sway); d.y += this.py * this.sway * 6; this.cam.position.copy(this.look).add(d); this.cam.lookAt(this.look); this.ren.render(this.scene, this.cam)
+    d.applyAxisAngle(UP, this.az + this.roam - this.px * this.sway); d.y += this.py * this.sway * 6; this.cam.position.copy(this.look).add(d); this.cam.lookAt(this.look); this.U.uBase.value = Math.max(.004, this.cam.position.y / this.rim); this.ren.render(this.scene, this.cam)
     const lit = this.shine && !this.held ? Math.min(1, (this.U.uNight.value - .1) / .6) * this.glow : 0; if (lit > 0) (this.bloom ??= new Bloom()).draw(this.ren, lit)
     const w = this.box.clientWidth, h = this.box.clientHeight
     for (const g of this.tags) { const v = this.d.copy(g.at).project(this.cam); g.el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h + (g.dy ?? 0)).toFixed(1)}px)`; g.el.style.opacity = g.on && v.z < 1 ? '1' : '0' }
