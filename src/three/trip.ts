@@ -3,6 +3,7 @@ import type { CityId } from '../data/items'
 import { seenAt, type Leg } from '../data/trips'
 import { AIR } from './air'
 import { Flock, things } from './flock'
+import { screen } from './screen'
 import { dot } from './life'
 import { dress, ease, gltf, hero, Line3, Stage, still, weak, type Hero3 } from './stage'
 
@@ -117,7 +118,7 @@ export async function mountTrip(box: HTMLElement, leg: Leg, on: TripOn): Promise
 
   /* ---- the next city grows when the ride comes near ---- */
   const pop = { value: calm ? 99 : 0 }, town1 = cityG.scene.clone(true), CS = 3.1; town1.traverse(o => { if (/farland|farhill|pave|^Sea/.test(o.name)) o.visible = false }); dress(town1, { ...st.U, uPop: pop }); { const cut = [new Plane(new Vector3(1, 0, 0), -(CX - 41))]; st.ren.localClippingEnabled = true; town1.traverse(o => { const m = (o as Mesh).material as Material | undefined; if (m && /paint|led|gloss|water/.test(m.name)) m.clippingPlanes = cut }) }
-  town1.position.set(CX, .02, -39); town1.scale.setScalar(CS); root.add(town1); const gate = node('Gat').clone(true); gate.position.set(END + 6, 0, 0); add.add(gate)
+  town1.position.set(CX, .02, -39); town1.scale.setScalar(CS); root.add(town1); screen(leg.to, town1, st, pop); const gate = node('Gat').clone(true); gate.position.set(END + 6, 0, 0); add.add(gate)
 
   /* ---- axis, posts, known points ---- */
   const lit = (c: string, o = 1) => new MeshBasicMaterial({ color: c, toneMapped: false, transparent: o < 1, opacity: o, fog: false }), rod = (r: number, len: number, m: Material, along = true) => { const g = new CylinderGeometry(r, r, 1, 8); if (along) g.rotateZ(Math.PI / 2); const o = new Mesh(g, m); if (along) o.scale.x = len; else o.scale.y = len; o.userData.own = true; add.add(o); return o }
@@ -134,7 +135,7 @@ export async function mountTrip(box: HTMLElement, leg: Leg, on: TripOn): Promise
   const cubes = leg.ride === 'cargo' ? (() => { const P = (a: number) => Array.from({ length: a ** 3 }, (_, i) => [X(a) + (i % a) - (a - 1) / 2, Math.floor(i / (a * a)), -4.6 + (a - 1) / 2 - Math.floor(i / a) % a] as const), C = ['#ff7a62', '#5f93ff', '#ffc42e', '#4fd3dd', '#b7e04a'], fix = [...P(1), ...P(2)], F1 = new Flock(node('Cube'), fix.length + 27, add), W3 = new Flock((() => { const o = node('Wire').clone(true); o.traverse(x => { const a = x as Mesh; if (a.isMesh) { a.material = lit('#0f1b46'); a.castShadow = false } }); return o })(), 27, add), q = P(3), tg = st.tag('tpv'); tg.on = false; tg.at.set(X(3), 5.1, -4.6); fix.forEach(([a, b, c], i) => { F1.put(i, a, b + .92, c); F1.tint(i, C[i % 5]) }); let k = -1; const run = (dt: number) => { if (k >= 0 && k < 9) k += dt * 2.4; q.forEach(([a, b, c], i) => { const t = clamp(k * 1.05 - b - (i % 9) * .1); F1.put(fix.length + i, a, b + .92 + (1 - t) * 2.4, c, 0, t < .02 ? .0001 : t); F1.tint(fix.length + i, C[(i * 2 + b) % 5]); W3.put(i, a, b + .92, c, 0, t > .9 ? .0001 : 1) }); { const n = q.filter(([, b], i) => clamp(k * 1.05 - b - (i % 9) * .1) > .9).length; tg.set(String(n)); tg.on = n > 0 && k < 7 } F1.done(); W3.done(); for (const { m } of F1.L) if (m.instanceColor) m.instanceColor.needsUpdate = true }; run(0); return { fill() { k = 0 }, reset() { k = -1; run(0) }, run(dt: number) { if (k >= 0 && k < 9) run(dt) } } })() : null
 
   /* ---- travellers ---- */
-  const [iks, igr] = await Promise.all([hero('iks', st, 1), hero('igrek', st, 1)]), tall = (o: Hero3, H: number) => { o.root.updateMatrixWorld(true); const b = new Box3().setFromObject(o.root); const s = H / (b.max.y - b.min.y); o.root.scale.setScalar(s); return { s, y: b.min.y * s } }
+  const [iks, igr] = await Promise.all([hero('iks', st, 1, .3), hero('igrek', st, 1, .3)]), tall = (o: Hero3, H: number) => { o.root.updateMatrixWorld(true); const b = new Box3().setFromObject(o.root); const s = H / (b.max.y - b.min.y); o.root.scale.setScalar(s); return { s, y: b.min.y * s } }
   const car = ride(w, leg.ride), ki = tall(iks, leg.ride === 'air' ? 1.5 : leg.ride === 'train' ? 2.05 : 1.8); tall(igr, 1.15); add.add(car.g, igr.root); car.g.add(iks.root); iks.root.position.copy(car.seat); iks.root.position.y -= ki.y; iks.root.rotation.y = -.55; iks.play('Idle'); igr.play('Fly'); car.g.traverse(o => { if ((o as Mesh).isMesh && !/glass/.test(((o as Mesh).material as Material).name)) o.castShadow = true })
 
   /* ---- the ride ---- */

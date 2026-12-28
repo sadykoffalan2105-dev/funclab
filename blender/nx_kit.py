@@ -550,7 +550,19 @@ def frame_house(parent, x, y, w=.9, d=.6, n=9, fh=.2, rot=0, done=4, c='concrete
 def amphi(parent, x, y, r=1.3, n=5, a0=200, a1=340, c='white2', c2='azure', rot=0, step=.2, z=.1):
     """an open theatre: steps in a half circle"""
     e = empty('Amphi', (x, y, 0), parent); e.rotation_euler = (0, 0, rot)
-    for k in range(n): slab(crescent(r + step * (k + .5), step + .002, a0, a1, 18), 0, z * (k + 1), c if k % 2 == 0 else 'E3EAF6', e)
+    m = 20; A = [radians(a0 + (a1 - a0) * i / m) for i in range(m + 1)]; at = lambda q, a, h: (q * cos(a), q * sin(a), h)
+    for k in range(n):
+        q0, q1, z0, z1 = r + step * k, r + step * (k + 1), z * k, z * (k + 1); V, F, J = [], [], {}
+        def ix(p):
+            i = J.setdefault(tuple(round(c_, 5) for c_ in p), len(V))
+            if i == len(V): V.append(p)
+            return i
+        def quad(*p): F.append(tuple(ix(q) for q in p))
+        for a, b in zip(A, A[1:]):
+            quad(at(q0, b, z0), at(q0, a, z0), at(q0, a, z1), at(q0, b, z1)); quad(at(q0, a, z1), at(q1, a, z1), at(q1, b, z1), at(q0, b, z1))
+            if k == n - 1: quad(at(q1, a, 0), at(q1, b, 0), at(q1, b, z1), at(q1, a, z1))
+        quad(at(q0, A[0], 0), at(q1, A[0], 0), at(q1, A[0], z1), at(q0, A[0], z1)); quad(at(q1, A[-1], 0), at(q0, A[-1], 0), at(q0, A[-1], z1), at(q1, A[-1], z1)); mesh_v('Step', V, F, c if k % 2 == 0 else 'E3EAF6', e, sm=40)
+        if k: led([at(q0 - .004, a, z0 + .014) for a in A], .006, 'FFD98A', e, 3)
     slab(ell(1.5 * r, 1.5 * r, 24), 0, .05, 'walk', e); edge(ell(1.52 * r, 1.52 * r, 24), .05, e, '53D9FF', .01); return e
 
 
@@ -640,3 +652,36 @@ def daylight(res=(1200, 750), samples=32, engine='BLENDER_EEVEE', sun=(50, 6, -4
         try: sc.view_settings.view_transform = vt; break
         except Exception: pass
     return sc
+
+
+# ------------------------------------------------------------------ the newest things of a street
+def media(parent, key):
+    """the frame of the big screen. The picture on it is drawn by the browser (src/three/screen.ts); both read src/data/screens.json"""
+    import json
+    q = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'data', 'screens.json'), encoding='utf8'))[key]; w, h, L = q['w'], q['h'], q['legs']; a, b = w / 2 + .035, h / 2 + .035
+    e = empty('Media', q['at'], parent); e.rotation_euler = (0, 0, q['rot']); box_v((w + .1, .075, h + .1), (0, .05, 0), e, '0C1440', .014, m='gloss', rough=.3); led([(-a, .004, -b), (a, .004, -b), (a, .004, b), (-a, .004, b), (-a, .004, -b)], .013, '7FE9FF', e, 4)
+    if L:
+        for s in (-1, 1): tube_v([(s * w * .34, .08, -h / 2), (s * w * .28, .13, -h / 2 - L)], .03 if L > .3 else .02, e, 'white2', 8)
+        if L > .5: P = [(x, y + .12) for x, y in rrect(w * .84, .34, .12, 5)]; slab(P, -h / 2 - L, -h / 2 - L + .07, 'white2', e); edge(off(P, .008), -h / 2 - L + .05, e, 'FFD98A', .009)
+    return e
+
+
+def supertree(parent, x, y, h=1.5, r=.52, z=0.0, c='white2', led_c='8CF5E6', n=16, seed=1):
+    """a steel tree of a new park: ribs open like a flower, every second one shines, plants climb the trunk"""
+    e = empty('Super', (x, y, z), parent); T = [k / 9 for k in range(10)]; R = lambda t: .05 + .035 * (1 - t) ** 4 + (r - .05) * max(0, (t - .42) / .58) ** 1.9; Z = lambda t: h * (t - .1 * max(0, (t - .72) / .28) ** 2)
+    P = lambda a, t, d=0.0: (cos(a + .55 * t) * (R(t) + d), sin(a + .55 * t) * (R(t) + d), Z(t))
+    for k in range(n):
+        a = 2 * pi * k / n; tube_v([P(a, t) for t in T], .0095, e, c, 4)
+        if k % 2 == 0: led([P(a, t, .011) for t in T[3:]], .0062, led_c, e, 3)
+    for t in (.6, .74, .88, 1): tube_v([P(2 * pi * k / 28, t) for k in range(29)], .0085 if t < 1 else .013, e, c, 4)
+    led([P(2 * pi * k / 28, 1, .014) for k in range(29)], .008, led_c, e, 3); lathe_v([(.075, 0), (.045, h * .2), (.036, h * .5)], e, 'graph', 12); rn = random.Random(seed)
+    for k in range(26): t = rn.uniform(.02, .5); a = rn.uniform(0, 2 * pi); q = P(a, t, .012); ball_v(rn.uniform(.03, .055), q, e, rn.choice(('2F8F5B', '4FB36A', '8FD46A')), m='foliage', sub=1)
+    slab(ell(.42, .42, 20), 0, .05, 'white2', e); slab(ell(.34, .34, 20), .05, .058, '4FA35C', e); return e
+
+
+def smartstop(parent, x, y, rot=0, z=0.0, c='azure'):
+    """a bus stop that lives from its own roof: solar cells above, a glass back, a board with the next buses"""
+    e = empty('Stop', (x, y, z), parent); e.rotation_euler = (0, 0, rot); slab(rrect(1.24, .46, .06, 3), 0, .022, 'walk', e); box_v((1.2, .46, .035), (0, -.02, .53), e, 'white2', .014, m='gloss', rough=.3); w, d = 1.08, .36
+    mesh_v('StopSun', [(-w / 2, -d / 2 - .02, .55), (w / 2, -d / 2 - .02, .55), (w / 2, d / 2 - .02, .55), (-w / 2, d / 2 - .02, .55)], [(0, 1, 2, 3)], '16307E', e, m='gloss', rough=.12); [box_v((.006, d, .003), (-w / 2 + w * k / 8, -.02, .552), e, '7FA3E8', 0) for k in range(1, 8)]
+    led([(-.6, -.253, .52), (.6, -.253, .52)], .008, 'FFE1A0', e, 4); box_v((1.02, .012, .32), (0, .17, .27), e, 'BFDDFB', 0, m='gloss', rough=.08); [tube_v([(s * .54, .17, 0), (s * .54, .17, .52)], .015, e, 'graph', 6) for s in (-1, 1)]
+    box_v((.62, .1, .02), (-.12, .08, .13), e, 'wood3', .004); [box_v((.02, .09, .12), (q, .08, .065), e, 'graph', .003) for q in (-.36, .12)]; box_v((.17, .035, .34), (.46, -.08, .27), e, '0C1440', .01, m='gloss', rough=.25); [box_v((q, .004, .02), (.46 - (.12 - q) / 2, -.1, .38 - .055 * k), e, t, 0, m='led') for k, (q, t) in enumerate(((.12, 'C5F04A'), (.09, '7FE9FF'), (.11, '7FE9FF'), (.07, 'FFC02E')))]; box_v((1.2, .47, .018), (0, -.02, .505), e, c, .004); return e

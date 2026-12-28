@@ -25,7 +25,8 @@ FL = .3                                  # height of one floor
 def toshkent():
     r = scene('toshkent'); Y = -1.15; LOW = -.95; split_ground(r, Y, LOW); rng = random.Random(4)
     # the wall between the levels, with a garage of three floors under the tower
-    for x0, x1 in ((-60, -3.6), (-2.3, -.95), (1.55, 60)): box_v((min(x1, 16) - max(x0, -16), .08, -LOW - .012), ((min(x1, 16) + max(x0, -16)) / 2, Y + .03, LOW / 2 - .006), r, 'D3DBEA', .004); box_v((min(x1, 11) - max(x0, -11), .09, .05), ((min(x1, 11) + max(x0, -11)) / 2, Y - .02, .0), r, 'white2', .01)
+    for x0, x1 in ((-60, -.95), (1.55, 60)): box_v((min(x1, 16) - max(x0, -16), .08, -LOW - .012), ((min(x1, 16) + max(x0, -16)) / 2, Y + .03, LOW / 2 - .006), r, 'D3DBEA', .004)
+    for x0, x1 in ((-60, -3.6), (-2.3, -.95), (1.55, 60)): box_v((min(x1, 11) - max(x0, -11), .09, .05), ((min(x1, 11) + max(x0, -11)) / 2, Y - .02, .0), r, 'white2', .01)
     for x0, x1 in ((-8.4, -3.75), (-2.15, -1.05), (1.7, 8.4)):
         for j, (dy, zz) in enumerate(((.62, .24), (.34, .5))): slab(rrect(x1 - x0, .3, .05, 3) and [(x + (x0 + x1) / 2, y + Y - dy + .16) for x, y in rrect(x1 - x0, .3, .05, 3)], LOW, LOW + zz, 'white2', r); shrubs([(x0 + .1, Y - dy + .16), (x1 - .1, Y - dy + .16)], int((x1 - x0) * 5), r, int(x0 * 7) + j, (.07, .13), ('2F8F5B', '8FD46A') if j else ('3A9A55', 'B4E080'), LOW + zz)
     st = empty('Stairs', (-2.95, Y, LOW), r); [box_v((1.28, .13, .095), (0, -.06 - .1 * (9 - k) + .1, .047 + .095 * k), st, 'white2', .006) for k in range(10)]; [box_v((.05, 1.0, .06), (s * .66, -.5, .55), st, 'white2', .01, (radians(43), 0, 0)) for s in (-1, 1)]
@@ -58,6 +59,7 @@ def toshkent():
     for dx, w_, dy in ((-5.6, 3.0, -2.35), (5.4, 3.2, -2.35), (-2.4, 1.5, -2.42), (2.75, 1.4, -2.42)): L_ = [(x + dx, y + dy) for x, y in rrect(w_, .42, .2, 6)]; q_ = lawn(L_, r, .035); q_.location.z = LOW; fl = flowers(L_, r, int(w_ * 22), int(dx * 3)); fl.location.z = LOW
     for x, y, s_, k in ((-6.6, -2.3, .72, 'ball'), (-5.2, -2.4, .6, 'young'), (-4.5, -2.35, .7, 'ball'), (4.4, -2.35, .6, 'young'), (5.6, -2.3, .75, 'ball'), (6.7, -2.4, .62, 'tall'), (-7.6, -3.6, .8, 'ball'), (7.4, -3.7, .85, 'ball'), (-6.9, -5.4, .7, 'tall'), (6.9, -5.6, .7, 'ball')): tree(x, y, s_, k, r, int(x * 7), LOW)
     [bench(x, -2.05, 0, r, LOW) for x in (-4.0, 3.9)]; [lamp2(x, -2.75, r, .5, pi / 2, LOW) for x in (-6, -3.2, -1.2, 1.4, 3.3, 6)]; scooter(1.9, -1.95, .5, r, 'lime', LOW); scooter(2.06, -1.98, .6, r, 'coral', LOW)
+    media(r, 'toshkent'); supertree(r, 3.72, -.02, 1.35, .48, seed=2); supertree(r, -4.47, -.12, 1.5, .54, led_c='9FD8FF', seed=3); smartstop(r, -3.3, 1.13)
     def poster(p): cab.location.z = 6 * FL
     return r, ('Lift',), poster
 
@@ -86,6 +88,7 @@ def andijon():
     [lawn([(x + dx, y + dy) for x, y in rrect(w, d, .16, 5)], r) for dx, dy, w, d in ((-4.6, -2.0, 2.4, 2.4), (6.4, -2.0, 2.7, 2.6), (-6.2, .9, 2.4, .9), (6.4, .8, 2.4, .9))]
     for x, y, k in ((-5.4, -1.3, 'ball'), (-4.4, -1.5, 'tall'), (-5.1, -2.6, 'young'), (-3.9, -2.7, 'ball'), (5.7, -1.4, 'ball'), (6.7, -1.2, 'tall'), (7.2, -2.5, 'ball'), (5.8, -2.6, 'young'), (-6.8, 1.0, 'ball'), (-5.7, 1.0, 'young'), (5.9, .9, 'ball'), (6.9, .9, 'ball')): tree(x, y, rng.uniform(.62, .85), k, r, int(x * 9))
     [lamp2(x, -3.62, r, .6, -pi / 2) for x in (-6, -2.9, 0, 2.7, 6)]; bench(-4.1, -.6, 0, r); scooter(-3.4, -.75, .4, r, 'lime'); scooter(-3.2, -.78, .5, r, 'coral')
+    media(r, 'andijon'); supertree(r, -4.75, -2.1, 1.35, .5, seed=4); supertree(r, 6.35, -1.95, 1.5, .55, led_c='FFE1A0', seed=5); smartstop(r, -4.7, -3.52, c='coral')
     return r, ('Rob0', 'Rob1', 'Rob2', 'Rob3'), lambda p: None
 
 
@@ -113,6 +116,7 @@ def navoiy():
     for x, y in ((-6.2, -5.2), (-4.6, -5.0), (-2.8, -5.3), (3.4, -5.1), (5.2, -5.2), (6.8, -4.95), (2.4, 3.6), (.1, 3.9), (-.7, 4.6), (3.9, .2)): saxaul2(x, y, rng.uniform(.6, .95), r, int(x * 10))
     for x, y in ((2.2, -2.9), (3.1, -2.75), (4.0, -2.95), (4.9, -2.7)): tree(x, y, .62, 'young', r, int(x * 7))
     lawn([(x + 3.6, y - 2.85) for x, y in rrect(3.6, .5, .2, 5)], r); [tube_v([(-9 + k * .1, 0, 0), (-9 + k * .1, 0, .01)], .001, r, 'sandl', 3) for k in range(1)]; bench(2.6, -2.3, pi, r)
+    media(r, 'navoiy'); smartstop(r, -4.3, -3.62, c='sun')
     return r, tuple(keep), lambda p: None
 
 
@@ -134,6 +138,7 @@ def beruniy():
     road([(-60, -3.7), (60, -3.7)], .62, r, z=.013); road([(1.0, -3.3), (1.0, -1.6), (.4, -1.2)], .3, r, z=.009, walk=.06, line=False)
     for x in (-7.2, -5.8, -4.6, 3.2, 4.4, 5.8, 7.2): tree(x, -4.7, rng.uniform(.55, .72), rng.choice(('ball', 'tall', 'young')), r, int(x * 9))
     lawn([(x - 4.4, y - 2.3) for x, y in rrect(2.0, 1.0, .3, 6)], r); lawn([(x + 3.9, y - 2.2) for x, y in rrect(2.6, 1.1, .3, 6)], r); flowers([(x + 3.9, y - 2.2) for x, y in rrect(2.3, .8, .3, 6)], r, 46, 4); bench(2.2, -2.2, .2, r); [saxaul2(x, y, .6, r, int(x * 5)) for x, y in ((-3.6, -1.4), (3.3, -1.0), (-1.9, 1.1), (.6, 1.1), (4.6, .5))]
+    media(r, 'beruniy'); smartstop(r, -4.6, -3.12, c='cyan')
     return r, ('Turb', 'TurbR', 'TurA', 'TurAR', 'TurB', 'TurBR'), lambda p: None
 
 
@@ -157,6 +162,7 @@ def buxoro():
     for x in (-6.9, -5.8, -3.6, -2.7, 2.7, 3.6, 5.9, 7.0): tree(x, .75 + .1 * sin(x * 4), rng.uniform(.6, .8), rng.choice(('ball', 'tall')), r, int(x * 10))
     for x in (-6.8, -5.2, 5.0, 6.6): tree(x, -4.4, rng.uniform(.6, .8), 'ball', r, int(x * 12))
     [lawn([(x + dx, y + .75) for x, y in rrect(w, .55, .2, 5)], r) for dx, w in ((-5.0, 5.2), (5.0, 5.2))]; [lamp2(x, y, r, .6, a) for x, y, a in ((-3.4, -.5, 0), (3.4, -.5, pi), (-1.7, -.45, -pi / 2), (1.7, -.45, -pi / 2), (-4.3, -3.4, 0), (4.3, -3.4, pi), (-6, .3, 0), (6, .3, pi))]; bench(-2.6, -4.05, pi, r); bench(2.6, -4.05, pi, r); road([(-60, 5.4), (60, 5.4)], .6, r)
+    media(r, 'buxoro'); supertree(r, -4.2, .72, 1.55, .55, led_c='FFD98A', seed=6); supertree(r, 4.25, .72, 1.55, .55, led_c='FFD98A', seed=7)
     return r, (), lambda p: None
 
 
@@ -171,7 +177,7 @@ def xiva():
     ball_v(.024, (0, 0, H + 1.76), t, 'FF5C4D', m='led', sub=1); k = empty('Kapsula', (.5, -.7, .52), r); lathe_v([(.14, -.06), (.36, -.05), (.47, .03)], k, 'coral', 28, m='gloss', rough=.2); lathe_v([(.47, .03), (.485, .12), (.45, .21)], k, 'ink', 28, m='trainwin'); lathe_v([(.46, .205), (.36, .27), (.14, .29)], k, 'white2', 28, m='gloss', rough=.2); edge(ell(.97, .97, 28), .025, k, 'FFD25A', .012); edge(ell(.93, .93, 28), .215, k, '8CF0FF', .01)
     # the canal, bridges, the water stage
     C = [(-30, 1.5), (-7, 1.35), (-2, 1.5), (3, 1.2), (8, 1.5), (30, 1.9)]; e = empty('GroundCan', (0, 0, 0), r); [ribbon(C, .1, .04, 'white2', e, k=10, o=s * .51) for s in (-1, 1)]; w = ribbon(C, .92, .024, 'cyan', e, k=10); w.data.materials.clear(); w.data.materials.append(mat('water', .06)); [bridge(r, x, .72, 2.16, .46, .4) for x in (-4.2, 3.4)]
-    pool2([(x - 4.3, y - 1.6) for x, y in ell(1.9, 1.9, 36)], r, .03); jets(r, -4.3, -1.6, 12, .62, .55, .03); jets(r, -4.3, -1.6, 7, .3, .9, .03); amphi(r, 5.4, -1.5, .85, 5, 60, 240, 'F6E6CB', step=.18, z=.1)
+    pool2([(x - 4.3, y - 1.6) for x, y in ell(1.9, 1.9, 36)], r, .03); jets(r, -4.3, -1.6, 12, .62, .55, .03); jets(r, -4.3, -1.6, 7, .3, .9, .03); amphi(r, 5.4, -1.5, .85, 5, 50, 208, 'F6E6CB', step=.18, z=.1)
     # guest houses of the new Khiva: sand, pointed arches, turquoise
     terraces(r, -5.9, 3.6, 2.6, 1.0, 6, .25, .1, 'F0D2A6', 'teal', seed=2); m = empty('Mn', (-1.7, 3.9, 0), r); loft(rrect(3.4, 1.1, .06, 2), 1.5, m, 'W', bay=.24, fh=.38, col='E9BE86', tint='teal', roof='F0D2A6'); arch_screen(m, 3.4, 1.05, 7, .5, .26, (0, -.86, 0), 'F6E6CB', .74, .07, 0, 'FFC98A'); box_v((3.5, .4, .05), (0, -.7, 1.08), m, 'F6E6CB', .01); slab(off(rrect(3.4, 1.1, .06, 2), .05), 1.5, 1.57, 'white2', m); edge(off(rrect(3.4, 1.1, .06, 2), .06), 1.55, m, '7FE9D9', .012)
     hotel_arc(r, 2.2, 4.4, 2.4, .5, 36, 2.7, -.05, 'teal', 'F0D2A6', .28, '7FE9D9'); tower_round(r, 5.1, 4.0, .5, 3.7, 'teal', 'F0D2A6', 11, .06, '7FE9D9'); terraces(r, 7.4, 3.3, 2.2, 1.0, 5, .25, -.15, 'F0D2A6', 'gold', seed=5); wheel(r, 'Wheel', -8.6, 5.2, 1.7); lens_hall(r, -9.2, 2.9, 2.4, 1.3, .45, .1, tint='teal')
@@ -180,6 +186,7 @@ def xiva():
     [lawn([(x + dx, y + dy) for x, y in rrect(w, d, .2, 6)], r) for dx, dy, w, d in ((-6.9, -1.6, 2.2, 1.6), (-2.2, .25, 2.4, .5), (3.6, .25, 1.9, .5))]; flowers([(x - 2.2, y + .25) for x, y in rrect(2.1, .3, .12, 4)], r, 40, 5)
     for x, y, k_ in ((-7.4, -1.4, 'ball'), (-6.4, -1.9, 'tall'), (-7.0, -3.9, 'ball'), (-5.6, -4.3, 'young'), (6.4, -3.9, 'ball'), (7.5, -2.4, 'ball'), (7.6, -.4, 'tall'), (4.6, -4.4, 'young')): tree(x, y, rng.uniform(.62, .85), k_, r, int(x * 8))
     [lamp2(x, .55, r, .55, -pi / 2) for x in (-6, -3.2, -.9, 2.3, 5)]; bench(-3.0, -2.8, .5, r); bench(3.4, -3.0, -.4, r); scooter(3.0, -2.2, .8, r, 'coral')
+    media(r, 'xiva'); supertree(r, -5.75, -.1, 1.55, .55, seed=8); supertree(r, 3.65, .22, 1.35, .48, led_c='FFE1A0', seed=9)
     return r, ('Kapsula', 'Wheel'), lambda p: None
 
 
@@ -202,6 +209,7 @@ def samarqand():
     [lawn([(x + dx, y + .55) for x, y in rrect(w, .5, .2, 5)], r) for dx, w in ((-7.0, 3.2), (-2.6, 3.0), (3.6, 5.6))]; flowers([(x, y + .62) for x, y in rrect(1.0, .4, .18, 5)], r, 34, 3); [lamp2(x, -.02, r, .55, -pi / 2) for x in (-7.4, -5.8, -3.6, -1.8, 0, 1.8, 3.6, 5.4, 6.8)]; [bench(x, .15, 0, r) for x in (-2.7, 1.0, 4.4)]
     for x in (-6.8, -3.4, -1.9, 2.4, 4.0, 6.4): tree(x, -4.55 + .1 * sin(x), rng.uniform(.55, .7), rng.choice(('young', 'ball')), r, int(x * 13))
     [lawn([(x + dx, y - 4.5) for x, y in rrect(w, .5, .2, 5)], r) for dx, w in ((-2.8, 2.6), (3.3, 2.6), (-7.2, 2.2), (6.9, 2.2))]; scooter(.6, -3.9, .3, r, 'lime')
+    media(r, 'samarqand'); [supertree(r, x, .6, h_, q, led_c=c_, seed=k) for k, (x, h_, q, c_) in enumerate(((2.12, 1.35, .46, '8CF5E6'), (3.25, 1.75, .6, '9FD8FF'), (4.4, 1.35, .46, '8CF5E6')))]
     return r, ('Nozzles',), lambda p: None
 
 
@@ -224,6 +232,7 @@ def yangitosh():
     road([(-60, -4.05), (60, -4.05)], .72, r); road([(-60, 1.35), (60, 1.35)], .5, r, z=.009); [lamp2(x, -3.55, r, .6, -pi / 2) for x in (-6, -3, 0, 3, 6)]; [tree(x, -4.85, rng.uniform(.52, .68), 'young', r, int(x * 11)) for x in (-6, -4.2, -2.4, 2.4, 4.2, 6)]
     for a, b in (((-1.75, -3.15), (-1.75, .35)), ((-1.75, .35), (1.75, .35)), ((1.75, .35), (1.75, -3.15))):       # a light fence around the building site
         n = 9; [tube_v([(a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, 0), (a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n, .2)], .009, r, 'white2', 4) for k in range(n + 1)]; tube_v([(*a, .19), (*b, .19)], .011, r, 'coral', 4)
+    media(r, 'yangitosh'); supertree(r, -6.35, -.45, 1.65, .58, seed=10); supertree(r, 4.8, .56, 1.45, .5, led_c='FFE1A0', seed=11); smartstop(r, 4.5, -3.42, c='lime')
     return r, ('CraneA', 'Crane2A'), lambda p: None
 
 
@@ -262,6 +271,7 @@ def moynoq():
     for x, y, a, s_ in ((-.8, -4.0, 1.0, .5), (4.6, -2.9, -.4, .55)): q = empty('Bt', (x, y, -.03), D); q.rotation_euler = (radians(12), radians(5), a); q.scale = (s_, s_, s_); trawler(q, 'Wreck', seed=int(x * 5))
     q = empty('Anc', (2.4, -3.1, .02), D); q.rotation_euler = (radians(-72), 0, .5); q.scale = (1.3,) * 3; tube_v([(0, 0, 0), (0, 0, .42)], .022, q, '8C4A2F', 7); tube_v([(-.17, 0, .12), (-.1, 0, .03), (0, 0, 0), (.1, 0, .03), (.17, 0, .12)], .02, q, '8C4A2F', 7); tube_v([(-.09, 0, .36), (.09, 0, .36)], .014, q, '8C4A2F', 6)
     [lathe_v([(0, .012), (.03, .008), (.045, 0), (.03, -.002), (0, 0)], D, 'white2', 7, (rng.uniform(-2, 4.6), rng.uniform(-5, 0), .012)) for _ in range(16)]
+    media(r, 'moynoq')
     def poster(p): o = next(q for q in descend(r) if q.name == 'Sea'); o.scale = (2.4, 2.4, 1); o.location = (-3.0, -.9, .012)
     return r, ('Sea', 'ShipA', 'ShipB', 'ShipC', 'Dry', 'WindAR', 'WindBR'), poster
 

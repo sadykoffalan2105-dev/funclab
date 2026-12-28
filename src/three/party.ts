@@ -3,6 +3,7 @@ import { ARAL } from '../data/cities'
 import { LOOK } from '../data/gates'
 import type { CityId } from '../data/items'
 import { Flock } from './flock'
+import { screen } from './screen'
 import { Line3, Stage, dress, gltf, hero, still } from './stage'
 import { dot } from './life'
 
@@ -18,7 +19,7 @@ export async function mountParty(box: HTMLElement, id: CityId): Promise<() => vo
   const calm = still(), [gate, live, town] = await Promise.all([gltf('gate'), gltf('live'), gltf('city_' + id)]), st = new Stage(box, { pos: [0, 2.9, 12.2], look: [0, 1.86, 0], fov: 32, fitW: 6.7, shadow: 4.8, air: 'night' }), [ca, cb] = LOOK[id]; let dead = false
   st.sway = .07; st.setNight(1, true); const fog = st.scene.fog as Fog; fog.near = 13; fog.far = 44; const own = <T extends Mesh | Points>(m: T) => { m.userData.own = true; return m }
   /* the city stands behind in the haze */
-  const back = town.scene.clone(true), dry = back.getObjectByName('Dry'); if (dry && id !== 'moynoq') dry.visible = false; dress(back, st.U, { cast: false }); back.position.set(0, -.62, -15); st.scene.add(back)
+  const back = town.scene.clone(true), dry = back.getObjectByName('Dry'); if (dry && id !== 'moynoq') dry.visible = false; dress(back, st.U, { cast: false }); back.position.set(0, -.62, -15); st.scene.add(back); screen(id, back, st)
   const set = gate.scene.getObjectByName('Stage')!.clone(true); set.position.set(0, 0, 0); dress(set, st.U); set.traverse(o => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m && /^skin/.test(m.name)) { m.color.set(ca); m.emissive.set(ca); m.emissiveIntensity = 1.2 } }); st.scene.add(set)
   const warm = new PointLight('#ffdca6', 30, 14, 1.4), cool = new PointLight(ca, 10, 12, 1.4); warm.position.set(1.2, 5.4, 4); cool.position.set(-3.2, 3.2, -1.4); st.scene.add(warm, cool)
   /* the graph with its axes and soft light behind it */

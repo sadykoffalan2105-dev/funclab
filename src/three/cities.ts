@@ -7,6 +7,7 @@ import { tt } from '../i18n'
 import { Line3, Stage, dress, ease, gltf, halos, hero, shade, still, weak, type Hero3 } from './stage'
 import { birds, crowd, salute, type Show } from './life'
 import { Flock, drive, things, type Things, type Way } from './flock'
+import { screen } from './screen'
 
 type V = Record<string, number>
 interface Ctx { dry: { value: number }; st: Stage; root: Object3D; add: Group; th: Things; node: (n: string) => Object3D | undefined; mood: (k: number) => void; iks: Hero3; igrek: Hero3 }
@@ -177,12 +178,12 @@ export const CAM: Record<CityId, Cam> = {
 const lane = (y: number, d = .15, v = 1.1, n = 6): Way[] => [{ k: 'Car', pts: [[-15, y - d], [15, y - d]], n, v, s: .86 }, { k: 'Car', pts: [[15, y + d], [-15, y + d]], n: n - 1, v: v * .92, s: .86 }, { k: 'Bus', pts: [[-17, y - d], [17, y - d]], n: 1, v: v * .8, s: .9 }]
 /** what moves along the streets, rails, canals and in the sky */
 export const WAYS: Record<CityId, Way[]> = {
-  toshkent: [...lane(.62, .15, 1.2, 7), { k: 'MetroA', pts: [[-22, 1.7], [-12, 1.62], [0, 1.5], [12, 1.62], [22, 1.7]], z: .665, n: 1, v: 1.7, s: .9, tail: ['MetroB', 3, 1.1, 'MetroA'] }, { k: 'Plane', pts: [[-26, 20, 8], [28, 16, 10.5]], n: 1, v: 1.6, s: 1.1 }],
-  andijon: [...lane(-4.15, .17), { k: 'Car', pts: [[4.68, -3.5], [4.68, 18]], n: 4, v: 1, s: .86 }, { k: 'Car', pts: [[4.42, 18], [4.42, -3.5]], n: 4, v: 1, s: .86 }, { k: 'Plane', pts: [[26, 20, 11], [-28, 22, 8]], n: 1, v: 1.5, s: 1.1 }],
+  toshkent: [...lane(.62, .15, 1.2, 7), { k: 'MetroA', pts: [[-22, 1.7], [-12, 1.62], [0, 1.5], [12, 1.62], [22, 1.7]], z: .665, n: 1, v: 1.7, s: .9, tail: ['MetroB', 3, 1.1, 'MetroA'] }, { k: 'Drone', pts: [[-9, 1.2, 2.1], [-4.6, 0.5, 2.55], [-1.2, 1.4, 5.0], [2.6, 0.8, 2.9], [5.2, 0.4, 2.0], [9, 1.4, 2.7]], n: 3, v: 0.7, s: .78 }, { k: 'Plane', pts: [[-26, 20, 8], [28, 16, 10.5]], n: 1, v: 1.6, s: 1.1 }],
+  andijon: [...lane(-4.15, .17), { k: 'Car', pts: [[4.68, -3.5], [4.68, 18]], n: 4, v: 1, s: .86 }, { k: 'Car', pts: [[4.42, 18], [4.42, -3.5]], n: 4, v: 1, s: .86 }, { k: 'Drone', pts: [[9, 0.2, 1.8], [4.2, 1.6, 2.4], [0.4, 2.6, 3.1], [-3.6, 0.6, 2.1], [-9, -0.4, 1.7]], n: 3, v: 0.7, s: .78 }, { k: 'Plane', pts: [[26, 20, 11], [-28, 22, 8]], n: 1, v: 1.5, s: 1.1 }],
   navoiy: [{ k: 'Car', pts: [[-15, -4.36], [15, -4.36]], n: 3, v: 1, s: .86 }, { k: 'Bus', pts: [[15, -4.05], [-15, -4.05]], n: 2, v: .9, s: .9 }], beruniy: [{ k: 'Car', pts: [[-15, -3.85], [15, -3.85]], n: 4, v: 1, s: .86 }, { k: 'Bus', pts: [[15, -3.55], [-15, -3.55]], n: 1, v: .9, s: .9 }],
   buxoro: [...lane(5.4, .15, 1.1, 6), { k: 'Plane', pts: [[-24, 18, 9], [2, 16, 6.4], [24, 12, 2.6]], n: 1, v: 1.7, s: 1.1 }], xiva: [{ k: 'Loco', pts: [[-24, 6.3], [24, 6.3]], z: .04, n: 1, v: 2.6, s: .95, tail: ['Wagon', 5, 1.52] }, { k: 'Boat', pts: [[-12, 1.45], [-7, 1.2], [-2, 1.35], [3, 1.05], [8, 1.35], [12, 1.45]], z: .02, n: 3, v: .32, s: .62, wave: .01 }, { k: 'Boat', pts: [[12, 1.75], [8, 1.65], [3, 1.35], [-2, 1.65], [-7, 1.5], [-12, 1.7]], z: .02, n: 2, v: .28, s: .62, wave: .01 }],
-  samarqand: [{ k: 'Boat', pts: [[-12, -3.0], [12, -3.0]], z: .03, n: 3, v: .55, s: .85, wave: .012 }, { k: 'Boat', pts: [[12, -.98], [-12, -.98]], z: .03, n: 3, v: .48, s: .85, wave: .012 }, { k: 'Plane', pts: [[4, 14, .6], [10, 15, 2.2], [24, 18, 8]], n: 1, v: 1.3, s: 1.2 }],
-  yangitosh: [...lane(-4.05, .17), { k: 'Car', pts: [[-15, 1.24], [15, 1.24]], n: 4, v: 1, s: .8 }, { k: 'Bus', pts: [[15, 1.46], [-15, 1.46]], n: 2, v: .9, s: .82 }], moynoq: []
+  samarqand: [{ k: 'Boat', pts: [[-12, -3.0], [12, -3.0]], z: .03, n: 3, v: .55, s: .85, wave: .012 }, { k: 'Boat', pts: [[12, -.98], [-12, -.98]], z: .03, n: 3, v: .48, s: .85, wave: .012 }, { k: 'Drone', pts: [[-9, 0.8, 2.0], [-5.2, 0.2, 2.5], [-2.2, 1.2, 3.9], [2.6, 1.0, 3.6], [5.4, 0.2, 2.3], [9, 0.8, 2.0]], n: 3, v: 0.7, s: .78 }, { k: 'Plane', pts: [[4, 14, .6], [10, 15, 2.2], [24, 18, 8]], n: 1, v: 1.3, s: 1.2 }],
+  yangitosh: [...lane(-4.05, .17), { k: 'Car', pts: [[-15, 1.24], [15, 1.24]], n: 4, v: 1, s: .8 }, { k: 'Bus', pts: [[15, 1.46], [-15, 1.46]], n: 2, v: .9, s: .82 }, { k: 'Drone', pts: [[9, 0.4, 1.9], [4.4, 0.2, 2.5], [1.8, 2.4, 3.9], [-3.4, 1.2, 2.9], [-9, 0.2, 2.0]], n: 3, v: 0.7, s: .78 }], moynoq: []
 }
 const seaside = (i: number) => aral(1960 + 54 * i / 499)
 /** the graph that the firework draws above the city */
@@ -204,11 +205,11 @@ export async function mountCity(box: HTMLElement, id: CityId, o: { right?: numbe
   const root = g.scene.clone(true), names = new Map<string, Object3D>(); root.traverse(q => { if (!names.has(q.name)) names.set(q.name, q) }); const dry = { value: 0 }, D = names.get('Dry')
   if (D) dress(D, { ...st.U, uPop: dry }, { cast: false }); dress(root, st.U); st.scene.add(root); const city = names.get('City_' + id) ?? root, add = new Group(); city.add(add); root.updateMatrixWorld(true); const H = halos(root, st.U); st.scene.add(H.P); st.upd.push(() => H.upd())
   let dark = false, show = false, mood = 0; const light = () => st.setNight(show || dark ? 1 : mood)
-  const [th, iks, igrek] = await Promise.all([things(st), hero('iks', st, .36), hero('igrek', st, .32)]); add.add(iks.root, igrek.root)
-  const ctx: Ctx = { st, dry, root, add, th, iks, igrek, node: n => names.get(n), mood: k => { mood = k; light() } }, rig = RIG[id](ctx); drive(add, st, th, WAYS[id]); const folk = await crowd(id, add, st, id === 'moynoq' ? dry : undefined); if (id !== 'buxoro') birds(add, st, 6, 4.2, 5.1, id === 'moynoq' ? '#7f8bb5' : '#24356f'); st.pop(); await st.start()
+  const [th, iks, igrek] = await Promise.all([things(st), hero('iks', st, .36, .36), hero('igrek', st, .32, .36)]); add.add(iks.root, igrek.root)
+  const ctx: Ctx = { st, dry, root, add, th, iks, igrek, node: n => names.get(n), mood: k => { mood = k; light() } }, rig = RIG[id](ctx), led = screen(id, root, st); drive(add, st, th, WAYS[id]); const folk = await crowd(id, add, st, id === 'moynoq' ? dry : undefined); if (id !== 'buxoro') birds(add, st, 6, 4.2, 5.1, id === 'moynoq' ? '#7f8bb5' : '#24356f'); st.pop(); await st.start()
   const len = st.pos.distanceTo(st.look), dir = st.pos.clone().sub(st.look).normalize(), fit = st.fitW, y0 = st.look.y; let zk = 1, zt = 1, up = 0, far = o.fly && !still() ? 1 : 0
   const move = (dt: number) => { const g = show ? 1 : 0; if (Math.abs(zt - zk) > .001 || Math.abs(g - up) > .001 || far > 0) { zk = ease(zk, zt, dt, 5); up = ease(up, g, dt, 2); far = Math.max(0, far - dt / 3.1); const f = far ** 3, k = zk * (1 + .1 * up + .95 * f); st.look.y = y0 + 1.25 * up + 1.1 * f; st.pos.copy(st.look).addScaledVector(dir, len * k); st.pos.y += 3.4 * f - .9 * up; st.fitW = fit * k; st.roam = -.62 * f } }; move(0); st.upd.push(move)
-  return { set: v => { rig.set(v); st.wake() }, night: on => { dark = on; light() }, talk: () => folk.talk(), zoom: k => { zt = Math.max(.42, Math.min(1.1, k)); st.wake() }, cover: k => { st.cover = k; st.size() },
+  return { set: v => { rig.set(v); led.set(v); st.wake() }, night: on => { dark = on; light() }, talk: () => folk.talk(), zoom: k => { zt = Math.max(.42, Math.min(1.1, k)); st.wake() }, cover: k => { st.cover = k; st.size() },
     async salute() { if (show || still()) return; show = true; light(); iks.once('Dance', 2); folk.joy(); await salute(add, st, SHOW[id]()); show = false; light() }, dispose: () => st.dispose() }
 }
 /** how high the mountains stand on the horizon: the Tian Shan near Tashkent, the Zarafshan range near Samarkand, low hills near Navoi and Beruniy, a plain elsewhere */

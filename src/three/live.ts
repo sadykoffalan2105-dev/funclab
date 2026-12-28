@@ -3,6 +3,7 @@ import type { CityId } from '../data/items'
 import { pieces, Swarm, type Box, type Form, type Guest } from '../live/swarm'
 import { showOf, WAYS } from './cities'
 import { drive, Flock, things } from './flock'
+import { screen } from './screen'
 import { dot, salute } from './life'
 import { dress, gltf, halos, Line3, Stage, still, weak } from './stage'
 
@@ -13,7 +14,7 @@ const num = (v: number) => String(v).replace('-', '−').replace('.', ',')
 
 export async function mountLive(box: HTMLElement, id: CityId, free: () => { l: number; r: number; t: number; b: number }): Promise<LiveSky> {
   const low = weak(), calm = still(), [g, L] = await Promise.all([gltf('city_' + id), gltf('live')]), st = new Stage(box, { pos: [.6, EYE, D], look: [0, LOOK, 0], fov: FOV, shadow: 9, air: 'night' }); st.sway = .025; (st.scene.fog as Fog).far = 60
-  const root = g.scene.clone(true); dress(root, st.U); const dry = root.getObjectByName('Dry'); if (dry && id === 'moynoq') dry.visible = true; st.scene.add(root); root.updateMatrixWorld(true); const H = halos(root, st.U); st.scene.add(H.P); st.upd.push(() => H.upd()); st.setNight(1)
+  const root = g.scene.clone(true); dress(root, st.U); const dry = root.getObjectByName('Dry'); if (dry && id === 'moynoq') dry.visible = true; st.scene.add(root); screen(id, root, st); root.updateMatrixWorld(true); const H = halos(root, st.U); st.scene.add(H.P); st.upd.push(() => H.upd()); st.setNight(1)
   const add = new Group(); st.scene.add(add); if (WAYS[id].length) drive(add, st, await things(st), WAYS[id])
 
   /* ---- the frame of the sky follows the panels ---- */

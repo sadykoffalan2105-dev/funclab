@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { clone as skinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 import { AIR, blend, dome, NOISE, type Air, type AirName } from './air'
 import { skin, skinOf } from './skin'
+import { Bloom, DIM } from './bloom'
 
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export const weak = () => matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4
@@ -40,6 +41,14 @@ vFl = (modelMatrix * instanceMatrix * vec4(transformed, 1.)).xyz;
 #else
 vFl = (modelMatrix * vec4(transformed, 1.)).xyz;
 #endif`
+/** what gives light at night (see bloom.ts); the rest and everything in the haze stays out of the glow */
+const SHINE = /^(glow|led|fac|train|water|jet|lattice|screen|skin)/, dim = (f: string, shines: boolean) => f.replace('#include <dithering_fragment>', `#include <dithering_fragment>
+#ifdef OPAQUE
+gl_FragColor.a = ${shines ? '1.' : DIM};
+#ifdef USE_FOG
+gl_FragColor.a = min( gl_FragColor.a, 1. - .024 * step( .05, uNight ) * smoothstep( .3, .55, fogFactor ) );
+#endif
+#endif`)
 /** gives the cached model its own materials with growth, wind, water, night light and stronger baked shade */
 export function dress(root: Object3D, U: Uni, o: { cast?: boolean } = {}) {
   const mats = new Map<Material, MeshStandardMaterial>()
@@ -57,10 +66,10 @@ export function dress(root: Object3D, U: Uni, o: { cast?: boolean } = {}) {
         if (!glow && !/^(led|hill|jet)$/.test(sk)) f = f.replace('#include <opaque_fragment>', '{ vec2 sp = (vFl.xz + vec2(.64, -.73) * vFl.y) * .085 + vec2(uT * .014, uT * .005); outgoingLight *= mix(vec3(1.), vec3(.6, .68, .83), smoothstep(.5, .72, flNs(sp) * .65 + flNs(sp * 2.6 + 5.) * .35) * uCloud * (1. - uNight) * .72); }\n#include <opaque_fragment>')
         if (win) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += vec3(1., .66, .26) * uNight * 1.5 * (1. - smoothstep(.08, .4, diffuseColor.r));')
         if (glow) f = f.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= 1. + uNight * 3.;')
-        sh.fragmentShader = f; skin(sk, sh)
-      }
+        sh.fragmentShader = dim(f, SHINE.test(n)); skin(sk, sh)
+      }; else k.onBeforeCompile = sh => { sh.uniforms.uNight = U.uNight; sh.fragmentShader = 'uniform float uNight;\n' + dim(sh.fragmentShader, SHINE.test(n)) }
       if (water && /^Sea/.test(m.name)) k.defines = { ...k.defines, SHORE: '' }
-      k.customProgramCacheKey = () => 'fl' + kind + (water ? 'w' + m.name.slice(0, 3) : '') + (win ? 'n' : '') + (glow ? 'g' : '') + sk + has; mats.set(src, k)
+      k.customProgramCacheKey = () => 'fl' + kind + (water ? 'w' + m.name.slice(0, 3) : '') + (win ? 'n' : '') + (glow ? 'g' : '') + sk + has + SHINE.test(n); mats.set(src, k)
     }
     m.material = k; m.castShadow = o.cast !== false && !water && !glow && !/^(led|pave|far|hill|jet|grass)$/.test(sk); m.receiveShadow = !glow && sk !== 'led'
     if (water && has && !m.geometry.attributes._shore) { const u = m.geometry.attributes.uv, c = m.geometry.attributes.position.count, a = new Float32Array(c * 2); if (u) for (let i = 0; i < c; i++) { a[i * 2] = u.getX(i); a[i * 2 + 1] = u.getY(i) } m.geometry.setAttribute('_shore', new BufferAttribute(a, 2)) }
@@ -153,20 +162,23 @@ export class Stage {
   /** a slow device gets fewer pixels, and then no shadows */
   private care(ms: number) {
     if (ms > 400 || document.hidden) return; this.lag += ms; if (++this.ticks < 45) return; const a = this.lag / this.ticks; this.lag = this.ticks = 0
-    if (a > (this.slow ? 46 : 34)) { if (this.dpr > 1) { this.dpr = Math.max(1, this.dpr * .78); this.size() } else if (this.ren.shadowMap.enabled && a > 60) { this.ren.shadowMap.enabled = false; this.scene.traverse(o => { const m = (o as Mesh).material as Material | undefined; if (m && 'needsUpdate' in m) m.needsUpdate = true }) } }
+    if (a > (this.slow ? 46 : 34)) { if (this.shine && this.bloom) { this.shine = false; this.bloom.dispose(); this.bloom = undefined } else if (this.dpr > 1) { this.dpr = Math.max(1, this.dpr * .78); this.size() } else if (this.ren.shadowMap.enabled && a > 60) { this.ren.shadowMap.enabled = false; this.scene.traverse(o => { const m = (o as Mesh).material as Material | undefined; if (m && 'needsUpdate' in m) m.needsUpdate = true }) } }
   }
   /** how strongly the view follows the mouse */
   sway = .05
   private d = new Vector3()
+  /** lamps and screens glow at night; phones and slow computers do without it */
+  shine = !weak(); /** how strong lamps and screens glow at night */ glow = 1; private bloom?: Bloom
   frame() {
     const d = this.d.copy(this.pos).sub(this.look); const need = this.fitW ? this.fitW / (2 * Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect * (1 - this.cover)) : 0; if (need > d.length()) d.setLength(need)
     d.applyAxisAngle(UP, this.az + this.roam - this.px * this.sway); d.y += this.py * this.sway * 6; this.cam.position.copy(this.look).add(d); this.cam.lookAt(this.look); this.ren.render(this.scene, this.cam)
+    const lit = this.shine && !this.held ? Math.min(1, (this.U.uNight.value - .1) / .6) * this.glow : 0; if (lit > 0) (this.bloom ??= new Bloom()).draw(this.ren, lit)
     const w = this.box.clientWidth, h = this.box.clientHeight
     for (const g of this.tags) { const v = this.d.copy(g.at).project(this.cam); g.el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h + (g.dy ?? 0)).toFixed(1)}px)`; g.el.style.opacity = g.on && v.z < 1 ? '1' : '0' }
   }
   tag(cls: string) { const el = document.createElement('div'); el.className = 'tag3 ' + cls; const i = document.createElement('span'); el.append(i); this.box.append(el); const g: Tag & { set(s: string): void } = { el, at: new Vector3(), on: true, set: s => { if (i.textContent !== s) i.textContent = s } }; this.tags.push(g); return g }
   dispose() {
-    this.dead = true; cancelAnimationFrame(this.raf); this.ro.disconnect(); this.io.disconnect(); this.off.forEach(f => f()); this.tags.forEach(g => g.el.remove())
+    this.dead = true; this.bloom?.dispose(); cancelAnimationFrame(this.raf); this.ro.disconnect(); this.io.disconnect(); this.off.forEach(f => f()); this.tags.forEach(g => g.el.remove())
     this.scene.traverse(o => { const m = o as Mesh; if (m.isMesh && m.userData.own) { m.geometry.dispose(); (m.material as Material).dispose?.() } }); this.ren.dispose(); this.ren.forceContextLoss(); this.ren.domElement.remove()
   }
 }
@@ -177,12 +189,22 @@ function firsts(root: Object3D): [Mesh[], Mesh[]] {
   const L: Mesh[] = [], seen = new Set<string>(); root.traverse(o => { const m = o as Mesh; if (m.material && m.visible && !m.children.length) L.push(m) })
   return [L, L.filter(m => { const q = m.material as Material, k = (q.type === 'SpriteMaterial' ? q.type : q.uuid) + ((m as unknown as { isInstancedMesh?: boolean }).isInstancedMesh ? 'i' : '') + m.castShadow; return seen.has(k) ? false : !!seen.add(k) })]
 }
+/** heroes and people carry a soft light of their own: faces can be read in the evening too */
+const SOFT = new WeakMap<Uni, Map<Material, MeshStandardMaterial>>()
+export function soft(root: Object3D, U: Uni, k = .36) {
+  const mats = SOFT.get(U) ?? new Map<Material, MeshStandardMaterial>(); SOFT.set(U, mats)
+  root.traverse(o => {
+    const m = o as Mesh, src = m.material as MeshStandardMaterial; if (!m.isMesh || !src.isMeshStandardMaterial || src.userData.soft || src.userData.fl) return; let q = mats.get(src)
+    if (!q) { q = src.clone(); q.userData.soft = true; q.onBeforeCompile = sh => { sh.uniforms.uNight = U.uNight; sh.fragmentShader = 'uniform float uNight;\n' + dim(sh.fragmentShader, false).replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * uNight * ${k.toFixed(2)};`) }; q.customProgramCacheKey = () => 'soft' + k; mats.set(src, q) }
+    m.material = q
+  })
+}
 export const shade = (o: Object3D, cast = true) => { o.traverse(m => { if ((m as Mesh).isMesh) { m.castShadow = cast; m.receiveShadow = true } }); return o }
 
 /** play: a move that repeats; once: a short move, after it the last repeated one goes on */
 export interface Hero3 { root: Object3D; play(n: string, fade?: number): void; once(n: string, reps?: number): void; busy(): boolean; speed(v: number): void; mix: AnimationMixer; map?: Texture }
-export async function hero(name: 'iks' | 'igrek', st: Stage, scale: number): Promise<Hero3> {
-  const g = await gltf(name), root = new Group(), body = skinned(g.scene); root.add(body); body.scale.setScalar(scale); shade(root); let map: Texture | undefined; body.traverse(o => { const m = o as Mesh; if (m.isMesh) { m.frustumCulled = false; map ??= (m.material as MeshStandardMaterial).map ?? undefined } }); const mix = new AnimationMixer(body); const A: Record<string, AnimationAction> = {}
+export async function hero(name: 'iks' | 'igrek', st: Stage, scale: number, /** light of its own at night */ own = 0): Promise<Hero3> {
+  const g = await gltf(name), root = new Group(), body = skinned(g.scene); root.add(body); body.scale.setScalar(scale); shade(root); let map: Texture | undefined; body.traverse(o => { const m = o as Mesh; if (m.isMesh) { m.frustumCulled = false; map ??= (m.material as MeshStandardMaterial).map ?? undefined } }); soft(root, st.U, own); const mix = new AnimationMixer(body); const A: Record<string, AnimationAction> = {}
   g.animations.forEach((c: AnimationClip) => { A[c.name] = mix.clipAction(c); A[c.name].setLoop(LoopRepeat, Infinity) }); let cur = '', back = '', left = 0
   const to = (n: string, fade: number) => { if (cur === n || !A[n]) return; const a = A[n]; a.reset().play(); if (cur) A[cur].crossFadeTo(a, fade, false); cur = n }
   st.upd.push(dt => { mix.update(dt); if (left > 0 && (left -= dt) <= 0) to(back, .3) })

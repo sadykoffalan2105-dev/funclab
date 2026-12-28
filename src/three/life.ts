@@ -3,7 +3,7 @@ import type { CityId } from '../data/items'
 import DATA from '../data/life.json'
 import { ANIMAL, SAY } from '../data/say'
 import { t } from '../i18n'
-import { gltf, still, weak, type Stage, type Tag } from './stage'
+import { gltf, soft as lamplit, still, weak, type Stage, type Tag } from './stage'
 
 /** models are built in Blender: x to the right, y away from the viewer, z up */
 const P = (x: number, y: number, z: number) => new Vector3(x, z, -y)
@@ -17,7 +17,7 @@ export async function crowd(id: CityId, add: Group, st: Stage, dry?: { value: nu
   const g = await gltf('folk'), L: Who[] = []
   for (const [i, [k, x, y, a, s, z = 0, way]] of (DATA as unknown as Record<CityId, Row[]>)[id].entries()) {
     const src = g.scene.getObjectByName(k); if (!src) continue; const b = new Group(), o = new Group(); b.add(src.clone(true)); o.add(b); o.position.copy(P(x, y, G + z)); o.rotation.y = a * Math.PI / 180; o.scale.setScalar(.0001)
-    b.traverse(m => { if ((m as Mesh).isMesh) { m.castShadow = true; m.receiveShadow = true } }); add.add(o)
+    b.traverse(m => { if ((m as Mesh).isMesh) { m.castShadow = true; m.receiveShadow = true } }); lamplit(b, st.U); add.add(o)
     L.push({ o, b, k, s, a: o.rotation.y, y: G + z, way: way ? way.map(q => P(q[0], q[1], G + z)) : [], seg: 0, d: 0, wait: 0, ph: i * 1.7, hop: -1, born: 1.5 + i * .13, kid: /bola|qiz|kite|atlas/.test(k), wet: dry ? wetAt(x, y) : 0 })
   }
   const calm = still(), v = new Vector3(), kites = calm ? [] : L.filter(w => w.k === 'kiteboy').map(w => kite(w, add))

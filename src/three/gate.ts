@@ -4,6 +4,7 @@ import type { CityId, Crit } from '../data/items'
 import { SIGN } from '../ui/crit'
 import type { Seg } from '../ui/girih'
 import { dot } from './life'
+import { screen } from './screen'
 import { Line3, Stage, dress, gltf, hero, still } from './stage'
 
 /** The gate of a city at night. The doors are dark glass with the coordinate plane; the graph of the city, its four parts, four star lamps and four nested arches of light belong to the four criteria: a right answer lights a lamp, an arch and a part of the graph.
@@ -53,7 +54,7 @@ function sign(k: Crit) { const c = document.createElement('canvas'); c.width = c
 export async function mountGate(box: HTMLElement, id: CityId, next: CityId | undefined, marks0: (boolean | null)[], open0: boolean): Promise<GateApi> {
   const calm = still(), P = PLANE[id], st = new Stage(box, { pos: [0, 2.9, 17.2], look: [0, 3.95, 0], fov: 28.7, fitW: 7.7, turn: .34, shadow: 8.5, air: 'gold' }), g = await gltf('gate'), root = g.scene.clone(true), node = (n: string) => root.getObjectByName(n) as Object3D; st.sway = .035
   const own: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { own.push(x); return x }, V = (x: number, y: number, z: number) => new Vector3(x, y, z), glowing = (c: string, o = 0) => keep(new MeshBasicMaterial({ map: dot(), color: c, transparent: true, opacity: o, depthWrite: false, blending: AdditiveBlending, fog: false })), halo = (c: string, s: number, m: Object3D = st.scene) => { const q = new Sprite(keep(new SpriteMaterial({ map: dot(), color: c, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, fog: false }))); q.scale.setScalar(s); m.add(q); return q }
-  node('Stage').removeFromParent(); dress(root, st.U); st.scene.add(root); const fog = st.scene.fog as Fog; fog.near = 23; fog.far = 92
+  st.glow = .22; node('Stage').removeFromParent(); dress(root, st.U); st.scene.add(root); const fog = st.scene.fog as Fog; fog.near = 23; fog.far = 92
 
   /* the colours of the city: enamel strips, glass above the doors, screens at the sides, four arches */
   const [ca, cb] = LOOK[id], A = new Color(ca), B = new Color(cb), enamel: MeshStandardMaterial[] = [], uT = st.U.uT, uF = { value: 1 }, uL = { value: 0 }
@@ -111,7 +112,7 @@ export async function mountGate(box: HTMLElement, id: CityId, next: CityId | und
     grown = p => L.forEach(({ o, s }, i) => { const k = Math.max(0, Math.min(1, (p - .25 - i * .16) / .6)), f = k - 1; o.scale.setScalar(Math.max(.001, s * (1 + 2.3 * f * f * f + 1.3 * f * f))) }); grown(0); return land as Object3D
   }
   let grown: (p: number) => void = () => { /* the city grows in its own shader */ }
-  const bring = () => { if (city) return; city = 1; const put = async (r: Object3D) => { r.traverse(o => { o.receiveShadow = false; if (/^far(land|hill)/.test(((o as Mesh).material as Material | undefined)?.name ?? '')) o.visible = false }); await st.warm(r); if (dead) return; far.add(r); await st.touch(r); r.traverse(o => { if (/^far(land|hill)/.test(((o as Mesh).material as Material | undefined)?.name ?? '')) o.visible = false }); if (calm) grown(99); city = 2; st.wake() }; if (!next) { all().then(put).catch(() => { city = 0 }); return } gltf('city_' + next).then(async q => { if (dead) return; const r = q.scene.clone(true), dry = r.getObjectByName('Dry'); if (dry) dry.visible = false; dress(r, { ...st.U, uPop: pop }, { cast: false }); await put(r) }).catch(() => { city = 0 }) }
+  const bring = () => { if (city) return; city = 1; const put = async (r: Object3D) => { r.traverse(o => { o.receiveShadow = false; if (/^far(land|hill)/.test(((o as Mesh).material as Material | undefined)?.name ?? '')) o.visible = false }); await st.warm(r); if (dead) return; far.add(r); await st.touch(r); r.traverse(o => { if (/^far(land|hill)/.test(((o as Mesh).material as Material | undefined)?.name ?? '')) o.visible = false }); if (calm) grown(99); city = 2; st.wake() }; if (!next) { all().then(put).catch(() => { city = 0 }); return } gltf('city_' + next).then(async q => { if (dead) return; const r = q.scene.clone(true), dry = r.getObjectByName('Dry'); if (dry) dry.visible = false; dress(r, { ...st.U, uPop: pop }, { cast: false }); screen(next, r, st, pop); await put(r) }).catch(() => { city = 0 }) }
 
   /* moves: every one of them is a function of 0..1 */
   let dead = false; const jobs: { t: number; d: number; f: (k: number) => void }[] = [], go = (d: number, f: (k: number) => void, wait = 0) => { if (calm) { f(1); return } jobs.push({ t: -wait, d, f }); st.wake() }
