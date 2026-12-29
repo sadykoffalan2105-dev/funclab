@@ -11,6 +11,39 @@ const LAZY = /(RoundedBoxGeometry|stage|hero|life|world|party|sky|cities|flock|l
 /** files for a lesson without internet and their sizes; the film stays online, and so does the live quiz: it needs the network anyway */
 const extra = (): [string, number][] => [...Object.keys(MV).filter(m => m !== 'live').map(m => [`./models/${m}.glb?v=${MV[m]}`, read(`public/models/${m}.glb`).length] as [string, number]), ...readdirSync('public/img').filter(f => f !== 'og.jpg' && !/^night_(?!samarqand)/.test(f)).map(f => ['./img/' + f, read('public/img/' + f).length] as [string, number])]
 
+/** What a page needs for its first sight: its code, the code of its live scene, the models, the still picture. Without it a slow line fetches them one after another: page, code, 3D library, model, people. */
+const FIRST: Record<string, { page?: string; scene?: string; glb?: string[]; img?: string[]; raw?: string[] }> = {
+  yol: { page: 'pages/yol.tsx', scene: 'three/world.ts', glb: ['land', 'world', 'iks', 'igrek', 'things'], img: ['world'], raw: ['land_far', 'land_night', 'land_data'] },
+  shahrim: { page: 'pages/shahrim.tsx', scene: 'three/mycity.ts', glb: ['mycity', 'things', 'iks', 'igrek'] },
+  shahar: { page: 'pages/shahar.tsx' }, hikoya: { scene: 'three/cities.ts', glb: ['things', 'iks', 'igrek', 'folk'] }, darvoza: { scene: 'three/gate.ts', glb: ['gate', 'iks', 'igrek'] },
+  sayohat: { page: 'pages/sayohat.tsx', scene: 'three/trip.ts', glb: ['trip', 'iks', 'igrek'] },
+  ...Object.fromEntries(['tezaurus', 'lab', 'masalalar', 'daftar', 'diagnostika', 'xatolar', 'ustoz', 'metodika'].map(k => [k, { page: `pages/${k}.tsx` }])), kviz: { page: 'pages/kviz.tsx' }
+}
+/** the script in index.html that asks for all of it at once; it reads the address and the language */
+const ASK = (F: object, V: object, T: object) => `(function(){var F=${JSON.stringify(F)},V=${JSON.stringify(V)},T=${JSON.stringify(T)},d=document,h=location.hash.split('?')[0].split('/'),k=h[2]||'',c=h[3]||'',s=h[4]||'hikoya',G='WebGL2RenderingContext'in window,small=matchMedia('(pointer: coarse)').matches||(navigator.hardwareConcurrency||8)<=4||innerWidth*Math.min(2,devicePixelRatio)<1100,L='uz';
+var was={};function ask(r,u,a,p){if(was[u])return;was[u]=1;var e=d.createElement('link');e.rel=r;if(a)e.as=a;if(a!='image')e.crossOrigin='';if(p)e.setAttribute('fetchpriority',p);e.href=u;d.head.appendChild(e)}
+function pic(n){ask('preload','./img/'+n+'.webp','image','high')}function mod(n){if(V[n])ask('preload','./models/'+n+'.glb?v='+V[n],'fetch','low')}
+function all(n){var f=F[n];if(!f)return;(f.c||[]).forEach(function(u){ask('modulepreload','./'+u)});(f.i||[]).forEach(pic);if(!G)return;(f.s||[]).forEach(function(u){ask('modulepreload','./'+u)});(f.m||[]).forEach(mod);(f.r||[]).forEach(function(n){ask('preload','./img/'+n+'.webp','fetch','low')})}
+try{L=h[1]||localStorage.getItem('fl.lang')||'uz'}catch(e){}(T[L]||T[L.replace(/"/g,'')]||[]).forEach(function(u){ask('preload','./'+u,'font')});
+if(!k)pic(innerWidth>700?'shahar':'shahar_m');else{all(k);if(k=='yol'&&G)ask('preload','./img/land'+(small?'_s':'')+'.webp','fetch','low');if(k=='shahar'&&c){if(s=='hikoya')pic('city_'+c);all(s);if(s=='hikoya'&&G)mod('city_'+c)}if(k=='sayohat'&&G)mod('city_'+c);try{if(k=='shahrim'&&!localStorage.getItem('fl.me'))pic('mycity_0')}catch(e){}}})()`
+function boot(): Plugin {
+  return {
+    name: 'funclab-boot',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle) return; const B = Object.values(ctx.bundle), C = B.flatMap(x => x.type === 'chunk' ? [x] : []), at = (f: string) => { const c = C.find(q => q.facadeModuleId?.replace(/\\/g, '/').endsWith('/src/' + f)); if (!c) throw new Error('no chunk of ' + f); return c }
+        const deps = (f: string, S = new Set<string>()) => { if (S.has(f)) return S; S.add(f); for (const q of C.find(c => c.fileName === f)?.imports ?? []) deps(q, S); return S }, own = deps(C.find(c => c.isEntry)!.fileName), need = (f?: string) => f ? [...deps(at(f).fileName)].filter(u => !own.has(u)) : []
+        const F = Object.fromEntries(Object.entries(FIRST).map(([k, f]) => { const c = need(f.page); return [k, { c, s: need(f.scene).filter(u => !c.includes(u)), m: f.glb, i: f.img, r: f.raw }] }))
+        const font = (...n: string[]) => n.map(q => { const f = Object.keys(ctx.bundle!).find(x => x.endsWith('.woff2') && x.startsWith('assets/' + q)); if (!f) throw new Error('no font ' + q); return f })
+        const T = { ru: font('unbounded-cyrillic-', 'onest-cyrillic-wght', 'unbounded-latin-', 'onest-latin-wght'), uz: font('unbounded-latin-', 'onest-latin-wght', 'onest-latin-ext-wght') }, used = Object.fromEntries(Object.entries(MV).filter(([m]) => m.startsWith('city_') || Object.values(FIRST).some(f => f.glb?.includes(m))))
+        const css = /<link rel="stylesheet"[^>]*>/.exec(html)?.[0]; if (!css) throw new Error('no style sheet')      // it stands after the opening drawing, so the drawing does not wait for it; the code of the site still does
+        return html.replace(css, '').replace('</body>', () => `  ${css}\n</body>`).replace('<link rel="icon"', () => `<script>${ASK(F, used, T)}</script>\n  <link rel="icon"`)      // before the style sheet: a script after it would wait for it
+      }
+    }
+  }
+}
+
 /** Service worker with the list of core files: after the first visit the site opens without internet. */
 function offline(): Plugin {
   return {
@@ -30,7 +63,7 @@ function offline(): Plugin {
 
 export default defineConfig({
   base: './',
-  plugins: [preact(), offline()],
+  plugins: [preact(), boot(), offline()],
   define: { __MV__: JSON.stringify(MV) },
   build: {
     target: 'es2020',

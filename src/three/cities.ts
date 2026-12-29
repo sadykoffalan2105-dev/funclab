@@ -4,7 +4,7 @@ import { nf } from '../math/fn'
 import { aral, cityById } from '../data/cities'
 import type { CityId } from '../data/items'
 import { tt } from '../i18n'
-import { HILL, Line3, Stage, dress, ease, gltf, halos, hero, peaks, shade, still, weak, type Hero3 } from './stage'
+import { HILL, Line3, Stage, dress, ease, gltf, halos, hero, order, peaks, shade, still, weak, type Hero3 } from './stage'
 import { birds, crowd, salute, type Show } from './life'
 import { Flock, drive, things, type Things, type Way } from './flock'
 import { screen } from './screen'
@@ -201,7 +201,7 @@ export const showOf = (id: CityId) => SHOW[id]()
 export interface CityApi { set(v: V): void; night(on: boolean): void; salute(): Promise<void>; talk(): void; zoom(k: number): void; cover(right: number): void; dispose(): void }
 /** `right` is the part of the width that a panel covers: the city stands in the middle of the rest. `fly` brings the camera down to the city */
 export async function mountCity(box: HTMLElement, id: CityId, o: { right?: number; fly?: boolean } = {}): Promise<CityApi> {
-  const cam = CAM[id]; const g = await gltf('city_' + id); const st = new Stage(box, { pos: cam.pos, look: cam.look, fov: 31, fitW: cam.w, turn: .6, shadow: 8.6, air: cityById[id].air }); st.cover = o.right ?? 0; st.size()
+  order('city_' + id, 'things', 'iks', 'igrek', 'folk'); const cam = CAM[id]; const g = await gltf('city_' + id); const st = new Stage(box, { pos: cam.pos, look: cam.look, fov: 31, fitW: cam.w, turn: .6, shadow: 8.6, air: cityById[id].air }); st.cover = o.right ?? 0; st.size()
   const root = g.scene.clone(true), names = new Map<string, Object3D>(); root.traverse(q => { if (!names.has(q.name)) names.set(q.name, q) }); const dry = { value: 0 }, D = names.get('Dry')
   if (D) dress(D, { ...st.U, uPop: dry }, { cast: false }); dress(root, st.U); peaks(root, st, HILL[id]); st.scene.add(root); const city = names.get('City_' + id) ?? root, add = new Group(); city.add(add); root.updateMatrixWorld(true); const H = halos(root, st.U); st.scene.add(H.P); st.upd.push(() => H.upd())
   let dark = false, show = false, mood = 0; const light = () => st.setNight(show || dark ? 1 : mood)

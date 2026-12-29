@@ -6,8 +6,11 @@ export const BEND = { x: .4, y: -1.2, a: .0075, b: .0175 }, drop = (x: number, y
 /** the sun of the painted shadows */
 export const SUN: [number, number, number] = [-8, 6.4, 3.4]
 
+const got = new Map<string, Promise<Blob>>(), blob = (name: string) => { let p = got.get(name); if (!p) { p = fetch(`./img/${name}.webp`).then(r => { if (!r.ok) throw new Error(name + ' ' + r.status); return r.blob() }); got.set(name, p); p.catch(() => got.delete(name)) } return p }
+/** the painted pictures of the land come at the same time as its relief */
+export const paint = (small: boolean) => { for (const n of [small ? 'land_s' : 'land', 'land_far', 'land_night', 'land_data']) blob(n) }
 const pic = async (name: string, srgb = true) => {
-  const b = await (await fetch(`./img/${name}.webp`)).blob(); let im: ImageBitmap | HTMLImageElement
+  const b = await blob(name); let im: ImageBitmap | HTMLImageElement
   try { im = await createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }) } catch { im = new Image(); im.src = URL.createObjectURL(b); await im.decode() }
   const t = new Texture(im as unknown as HTMLImageElement); t.flipY = false; t.colorSpace = srgb ? SRGBColorSpace : NoColorSpace; t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; t.needsUpdate = true; return t
 }

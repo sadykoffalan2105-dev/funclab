@@ -20,6 +20,7 @@ import './styles/print.css'
 import { render, type ComponentType } from 'preact'
 import { useEffect, useState } from 'preact/hooks'
 import { langStore, setLang, lang, t, T_, type T } from './i18n'
+import { later, preparing } from './moves'
 import { route, startRouter } from './router'
 import { Shell } from './ui/shell'
 import { Empty } from './ui/kit'
@@ -54,12 +55,12 @@ function View() {
   return P ? <P path={r.path.slice(1)} q={r.q} /> : <div class="load" role="status" aria-label="…"><span /></div>
 }
 setLang(lang()); startRouter(k => !PAGES[k] || got.has(k) ? undefined : PAGES[k].load().then(m => { got.set(k, m.default) }))
-render(<Shell><View /></Shell>, document.getElementById('app')!)
+const app = document.getElementById('app')!; app.textContent = ''; render(<Shell><View /></Shell>, app)
 /* the code of the other pages comes in quiet moments, so that the next click is instant */
 let quiet = false
 const calmly = (f: () => void) => 'requestIdleCallback' in window ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 600)
-if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) setTimeout(() => { const L = Object.keys(PAGES).filter(k => !got.has(k)), one = () => { const k = L.shift(); if (k) { quiet = true; PAGES[k].load().then(m => { got.set(k, m.default); calmly(one) }).catch(() => { /* later */ }).finally(() => { quiet = false }) } }; calmly(one) }, 2500)
+if (!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData) setTimeout(() => { const L = Object.keys(PAGES).filter(k => !got.has(k)), one = () => { if (preparing()) { later(one); return } const k = L.shift(); if (k) { quiet = true; PAGES[k].load().then(m => { got.set(k, m.default); calmly(one) }).catch(() => { /* later */ }).finally(() => { quiet = false }) } }; calmly(one) }, 2500)
 // the site was updated while the page was open and the old files are gone: load it again, once a minute at most
 addEventListener('vite:preloadError', () => { try { const k = 'fl.again', last = +(sessionStorage.getItem(k) ?? 0); if (!quiet && navigator.onLine && Date.now() - last > 60000) { sessionStorage.setItem(k, String(Date.now())); location.reload() } } catch { /* no storage: the page tells about the error itself */ } })
 // the service worker; if the whole site was once downloaded for lessons without internet, the files of a new version are fetched in a quiet moment
-if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => { const more = () => setTimeout(() => { caches.match('./offline-on').then(m => { if (m && navigator.onLine) return import('./ui/offline').then(o => o.run()) }).catch(() => { /* next time */ }) }, 6000); navigator.serviceWorker.register('./sw.js').then(more).catch(() => { /* works without it */ }); navigator.serviceWorker.addEventListener('controllerchange', more) })
+if ('serviceWorker' in navigator && import.meta.env.PROD) addEventListener('load', () => later(() => { const more = () => setTimeout(() => { caches.match('./offline-on').then(m => { if (m && navigator.onLine) return import('./ui/offline').then(o => o.run()) }).catch(() => { /* next time */ }) }, 6000); navigator.serviceWorker.register('./sw.js').then(more).catch(() => { /* works without it */ }); navigator.serviceWorker.addEventListener('controllerchange', more) }))

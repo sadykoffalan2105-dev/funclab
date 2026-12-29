@@ -6,6 +6,9 @@ type VT = { ready: Promise<void>; finished: Promise<void>; updateCallbackDone: P
 const D = document as unknown as { startViewTransition?: (f: () => Promise<void>) => VT }, H = document.documentElement
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 const STEPS = ['hikoya', 'tezaurus', 'lab', 'masala', 'darvoza']
+/** the live scene of this page is still on its way; the code of other pages and the copy for lessons without internet wait for it, half a minute at most */
+export const preparing = () => performance.now() < 30000 && !H.classList.contains('nogl') && !!document.querySelector('.wm.still, .my.still, .live:not(.on), .gt-v:not(.on), .tv.k-load')
+export const later = (f: () => void) => { if (preparing()) setTimeout(() => later(f), 600); else f() }
 
 /** graphs of the nine cities: x from -1 to 1, value from 0 to 1 */
 const G: Record<string, (x: number) => number> = {

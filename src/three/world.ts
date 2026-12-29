@@ -2,8 +2,8 @@ import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasT
 import type { CityId } from '../data/items'
 import { PLAN } from '../data/plan'
 import DATA from '../data/world.json'
-import { Stage, dress, ease, gltf, hero, still, weak } from './stage'
-import { SUN, beam, drop, ground, type Beam } from './land'
+import { Stage, dress, ease, gltf, hero, order, still, weak } from './stage'
+import { SUN, beam, drop, ground, paint, type Beam } from './land'
 import { drive, things } from './flock'
 import { dot } from './life'
 
@@ -16,13 +16,16 @@ const SIDE: Partial<Record<CityId, string>> = { toshkent: ' lf', yangitosh: ' rt
 const FOV = 30, TILT = 40 * Math.PI / 180, AT = DATA.at as unknown as Record<CityId | 'mine', [number, number, number, number]>
 const word = (s: string) => { const c = document.createElement('canvas'); c.width = 128; c.height = 64; const x = c.getContext('2d')!; x.font = '600 38px "Onest Variable", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffffff'; x.shadowColor = '#0a1a4acc'; x.shadowBlur = 7; x.fillText(s, 64, 34); const m = new Sprite(new SpriteMaterial({ map: new CanvasTexture(c), transparent: true, depthWrite: false, opacity: .8 })); m.scale.set(.8, .4, 1); m.userData.own = true; return m }
 
+const small = (w: number) => weak() || w * Math.min(2, devicePixelRatio) < 1100
+/** everything that the map needs is asked for at once, also while the page is still moving */
+export const soon = (w: number) => { order('land', 'world', 'iks', 'igrek', 'things'); paint(small(w)) }
 export interface Stop { id: CityId; no: number; name: string; done: number }
 export interface World3 { st: Stage; go(i: number): void; set(s: Stop[], own: string): void; dive(i: number): Promise<void>; night(on: boolean): void; dispose(): void }
 /** The route on a relief of Uzbekistan seen from high above: nine cities of today, arcs between them, a fast train, Iks in an air taxi and, in the middle, the plan of the city that the pupil builds. Everything important is also in HTML below. */
 export async function mountWorld(box: HTMLElement, S: Stop[], own: string, start: number, pick: (i: number) => void, mine: () => void, pads: () => [number, number, number, number]): Promise<World3> {
-  const nar = () => box.clientWidth < 860, calm = still(), low = weak(), st = new Stage(box, { pos: [.4, 14, 18], look: [.4, 0, .5], fov: FOV, shadow: 11.5 }); st.sway = .02; st.sun.position.set(...SUN).multiplyScalar(1.7); let dead = false, cur = start, D = 30; const UD = { value: 30 }
+  soon(box.clientWidth); const nar = () => box.clientWidth < 860, calm = still(), low = weak(), st = new Stage(box, { pos: [.4, 14, 18], look: [.4, 0, .5], fov: FOV, shadow: 11.5 }); st.sway = .02; st.sun.position.set(...SUN).multiplyScalar(1.7); let dead = false, cur = start, D = 30; const UD = { value: 30 }
   const [LG, W] = await Promise.all([gltf('land'), gltf('world')]); if (dead) throw 0; let relief!: Mesh; LG.scene.traverse(o => { if ((o as Mesh).isMesh) relief = o as Mesh })
-  const KP = .104, sheet = new Vector4(AT.mine[0], AT.mine[1], KP, 0), land = await ground(relief, st.U, UD, sheet, low || box.clientWidth * Math.min(2, devicePixelRatio) < 1100, false); if (dead) throw 0; st.scene.add(...land.all); land.U.uIn.value = calm ? 1 : 0; const M = W.scene.clone(true); dress(M, st.U); st.scene.add(M)
+  const KP = .104, sheet = new Vector4(AT.mine[0], AT.mine[1], KP, 0), land = await ground(relief, st.U, UD, sheet, small(box.clientWidth), false); if (dead) throw 0; st.scene.add(...land.all); land.U.uIn.value = calm ? 1 : 0; const M = W.scene.clone(true); dress(M, st.U); st.scene.add(M)
   for (let a = 60; a <= 72; a += 4) { const m = word(a + '°'); m.position.set(X(a) + .3, .12 - drop(X(a), -Z(36.75)), Z(36.75)); st.scene.add(m) } for (let b = 38; b <= 44; b += 2) { const m = word(b + '°'); m.position.set(X(54.2), .12 - drop(X(54.2), -Z(b)), Z(b) + .12); st.scene.add(m) }
 
   const at = S.map(s => { const o = M.getObjectByName('L_' + s.id)!; return { o, p: o.position.clone(), k: o.scale.x, h: 0, r: .5, top: AT[s.id][3] } }), spin = [0, 1, 2, 3].map(i => M.getObjectByName(`Mast${i}R`)).filter((o): o is Object3D => !!o), boom = [0, 1].map(i => M.getObjectByName(`Boom${i}A`)).filter((o): o is Object3D => !!o), by = boom.map(o => o.rotation.y)

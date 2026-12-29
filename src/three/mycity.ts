@@ -5,7 +5,7 @@ import { beam, type Beam } from './land'
 import { Flock, things, way } from './flock'
 import { birds, dot } from './life'
 import { bursts, swarm, type Swarm } from './lights'
-import { dress, ease, gltf, hero, peaks, Stage, still, weak } from './stage'
+import { dress, ease, gltf, hero, peaks, Stage, order, still, weak } from './stage'
 
 /** The city that the pupil builds. 45 parts, one for every step; a part that is not built yet is seen as a hologram, a new one is printed from the ground up. */
 export interface MyView { /** which of the 45 parts are built */ built: boolean[]; /** the districts whose link in the thesaurus is broken */ bad: boolean[]; /** the part that comes next, -1 when all are ready */ next: number; /** names of the districts */ names: string[]; /** formulas on the plan */ forms: string[] }
@@ -89,7 +89,7 @@ function numbers(U: Stage['U']) {
 }
 
 export async function mountMyCity(box: HTMLElement, first: MyView, o: { pick?: (k: number) => void; right?: number; night?: boolean; intro?: boolean; /** the district that is seen first */ at?: number; tags?: boolean; /** panels of the page that lie over the picture */ avoid?: () => DOMRect[] } = {}): Promise<MyCity> {
-  const g = await gltf('mycity'), low = weak(), st = new Stage(box, { pos: [0, 8.4, 23.2], look: [0, 3.5, 0], fov: 35, fitW: 23, turn: .75, shadow: 13, air: 'gold', to: 'eve' }); st.cover = o.right ?? 0; st.size()
+  order('mycity', 'things', 'iks', 'igrek'); const g = await gltf('mycity'), low = weak(), st = new Stage(box, { pos: [0, 8.4, 23.2], look: [0, 3.5, 0], fov: 35, fitW: 23, turn: .75, shadow: 13, air: 'gold', to: 'eve' }); st.cover = o.right ?? 0; st.size()
   const sc = st.sun.shadow.camera; sc.near = -22; sc.far = 46; sc.updateProjectionMatrix(); const fog = st.scene.fog as Fog; (st.cam as PerspectiveCamera).far = 320; st.cam.updateProjectionMatrix()
   const uB = { value: new Float32Array(46) }, uL = { value: new Float32Array(10).fill(1) }, uD = { value: new Float32Array(36) }, B = { uB, uL, uD, uNext: { value: -1 }, uGhost: { value: 1 }, uPlan: { value: 0 }, uDay: { value: 1 } }; uB.value[45] = 1
   PLACE.forEach((p, k) => uD.value.set([...p, 0], k * 4))

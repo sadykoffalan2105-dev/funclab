@@ -12,7 +12,7 @@ export function LiveScene({ id, v, win = 0, big, full, cover }: { id: CityId; v:
   const box = useRef<HTMLDivElement>(null), api = useRef<CityApi | null>(null), last = useRef(v), [on, set] = useState(false), [night, dark] = useState(false), [show, fire] = useState(false), zoom = useRef(1); last.current = v
   useEffect(() => {
     let dead = false; set(false); dark(false); fire(false)
-    import('../three/stage').then(async s => { if (!s.hasGL() || dead) return; const m = await import('../three/cities'); await settled(); if (dead || !box.current) return; const h = await m.mountCity(box.current, id, { right: cover?.(), fly: true }); if (dead) { h.dispose(); return } api.current = h; h.set(last.current); set(true) }).catch(() => { /* the picture stays */ })
+    Promise.all([import('../three/stage'), import('../three/cities')]).then(async ([s, m]) => { if (!s.hasGL() || dead) return; s.order('city_' + id, 'things', 'iks', 'igrek', 'folk'); await settled(); if (dead || !box.current) return; const h = await m.mountCity(box.current, id, { right: cover?.(), fly: true }); if (dead) { h.dispose(); return } api.current = h; h.set(last.current); set(true) }).catch(() => { /* the picture stays */ })
     return () => { dead = true; api.current?.dispose(); api.current = null }
   }, [id])
   useEffect(() => { api.current?.set(v) }, [v])

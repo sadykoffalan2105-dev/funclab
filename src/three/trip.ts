@@ -5,7 +5,7 @@ import { AIR } from './air'
 import { Flock, things } from './flock'
 import { screen } from './screen'
 import { dot } from './life'
-import { dress, ease, gltf, hero, Line3, Stage, still, weak, type Hero3 } from './stage'
+import { dress, ease, gltf, hero, Line3, Stage, order, still, weak, type Hero3 } from './stage'
 
 /** A journey between two cities. The road is the x axis, the posts are its ticks; Igrek flies at the height f(x) and draws the graph in the landscape.
  *  go: the ride until the question, ask: time almost stands, fly: Igrek passes the right ring, end: the next city grows out of the ground. */
@@ -103,7 +103,7 @@ class Veil {
 export async function mountTrip(box: HTMLElement, leg: Leg, on: TripOn): Promise<TripApi> {
   const S = SET[leg.to]!, low = weak(), calm = still(), [x0, x1] = leg.x, L = (x1 - x0) * leg.kx, LEAD = S.lead ?? 15, END = L + (S.tail ?? 13), BASE = S.base ?? 1.14, y0 = leg.y0 ?? 0, dark = leg.sky === 'dusk' || leg.sky === 'night', CX = END + 43
   const X = (x: number) => (x - x0) * leg.kx, xOf = (q: number) => x0 + q / leg.kx, Y = (v: number) => BASE + (v - y0) * leg.ky, F = (q: number) => Y(leg.f(clamp(xOf(q), x0, x1))), Xq = X(leg.q), z = S.zg
-  const [kit, cityG] = await Promise.all([gltf('trip'), gltf('city_' + leg.to)]), st = new Stage(box, { pos: [0, 4, 20], look: [0, 3, 0], fov: 38, shadow: low ? 15 : 19, air: leg.sky }); st.sway = .018; st.cam.near = .5; st.cam.far = 760; const fog = st.scene.fog as Fog; const tallBox = () => box.clientWidth < box.clientHeight * .8; fog.near = tallBox() ? 95 : 60; fog.far = tallBox() ? 330 : 235; st.sun.shadow.camera.far = 70; st.sun.shadow.normalBias = .06; st.sun.shadow.camera.updateProjectionMatrix(); st.U.uPop.value = 99
+  order('iks', 'igrek'); const [kit, cityG] = await Promise.all([gltf('trip'), gltf('city_' + leg.to)]), st = new Stage(box, { pos: [0, 4, 20], look: [0, 3, 0], fov: 38, shadow: low ? 15 : 19, air: leg.sky }); st.sway = .018; st.cam.near = .5; st.cam.far = 760; const fog = st.scene.fog as Fog; const tallBox = () => box.clientWidth < box.clientHeight * .8; fog.near = tallBox() ? 95 : 60; fog.far = tallBox() ? 330 : 235; st.sun.shadow.camera.far = 70; st.sun.shadow.normalBias = .06; st.sun.shadow.camera.updateProjectionMatrix(); st.U.uPop.value = 99
 
   /* ---- the kit and the land ---- */
   const K = kit.scene.clone(true); dress(K, st.U); K.traverse(o => { const m = (o as Mesh).material as MeshStandardMaterial | undefined; if (m && /^glass/.test(m.name)) { m.transparent = true; m.opacity = .28; m.depthWrite = false; m.roughness = .06; (o as Mesh).castShadow = false } })

@@ -17,10 +17,15 @@
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <link rel="manifest" href="./manifest.webmanifest" />
+  <style>
+    /* the first seconds on a slow line: two axes, and a graph grows on them */
+    .boot { position: fixed; inset: 0; z-index: 99; display: grid; place-items: center; background: #0a1238; animation: boot .3s .35s backwards; } .boot svg { width: 132px; fill: none; stroke-linecap: round; } .boot path { stroke: #7f97ff; stroke-width: 2.5; } .boot path + path { stroke: #c8f542; stroke-width: 6; stroke-dasharray: 1; animation: grow 1.8s .4s cubic-bezier(.5, 0, .2, 1) infinite alternate backwards; }
+    @keyframes boot { from { opacity: 0; } } @keyframes grow { from { stroke-dashoffset: 1; } } @media (prefers-reduced-motion: reduce) { .boot path + path { animation: none; } }
+  </style>
 </head>
 <body>
-  <div id="app"></div>
-  <noscript>FuncLab 7–9: JavaScript kerak / нужен JavaScript.</noscript>
+  <div id="app"><div class="boot" role="status" aria-label="FuncLab 7–9"><svg viewBox="0 0 120 120" aria-hidden="true"><path d="M6 86H114M34 114V6" /><path pathLength="1" d="M12 106C46 104 50 22 108 18" /></svg></div></div>
+  <noscript><style>.boot { display: none; }</style>FuncLab 7–9: JavaScript kerak / нужен JavaScript.</noscript>
   <script type="module" src="/src/main.tsx"></script>
 </body>
 </html>

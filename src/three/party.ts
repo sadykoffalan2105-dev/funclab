@@ -4,7 +4,7 @@ import { LOOK } from '../data/gates'
 import type { CityId } from '../data/items'
 import { Flock } from './flock'
 import { screen } from './screen'
-import { HILL, Line3, Stage, dress, gltf, hero, peaks, still } from './stage'
+import { HILL, Line3, Stage, dress, gltf, hero, peaks, order, still } from './stage'
 import { dot } from './life'
 
 /** The feast after a finished city: a star-shaped stage under the evening sky of this city. Drones line up along its graph, Igrek draws the golden line through them, Iks dances. The stage is a part of gate.glb (blender/nx_gate.py) */
@@ -16,7 +16,7 @@ const G: Record<CityId, [(x: number) => number, number, number][]> = {
 }
 
 export async function mountParty(box: HTMLElement, id: CityId): Promise<() => void> {
-  const calm = still(), [gate, live, town] = await Promise.all([gltf('gate'), gltf('live'), gltf('city_' + id)]), st = new Stage(box, { pos: [0, 2.9, 12.2], look: [0, 1.86, 0], fov: 32, fitW: 6.7, shadow: 4.8, air: 'night' }), [ca, cb] = LOOK[id]; let dead = false
+  order('iks', 'igrek'); const calm = still(), [gate, live, town] = await Promise.all([gltf('gate'), gltf('live'), gltf('city_' + id)]), st = new Stage(box, { pos: [0, 2.9, 12.2], look: [0, 1.86, 0], fov: 32, fitW: 6.7, shadow: 4.8, air: 'night' }), [ca, cb] = LOOK[id]; let dead = false
   st.sway = .07; st.setNight(1, true); const fog = st.scene.fog as Fog; fog.near = 13; fog.far = 44; const own = <T extends Mesh | Points>(m: T) => { m.userData.own = true; return m }
   /* the city stands behind in the haze */
   const back = town.scene.clone(true), dry = back.getObjectByName('Dry'); if (dry && id !== 'moynoq') dry.visible = false; dress(back, st.U, { cast: false }); peaks(back, st, .8 * HILL[id], 90); back.position.set(0, -.62, -15); st.scene.add(back); screen(id, back, st)

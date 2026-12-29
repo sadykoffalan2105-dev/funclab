@@ -40,8 +40,8 @@ function Trip({ l }: { l: Leg }) {
   const answer = (i: number) => { if (now.current !== 'ask') return; choose(i); (i === right ? sound.good : sound.bad)(); if (api.current) api.current.answer(i); else { set('fly'); see(cols); setTimeout(() => { set('end'); arrive() }, 5200) } }, ans = useRef(answer); ans.current = answer
   useEffect(() => {
     let dead = false; const t0 = performance.now(), wait = (ms: number) => new Promise<void>(r => setTimeout(r, Math.max(0, t0 + ms - performance.now()))), plain = () => { if (!dead) { toFlat(true); wait(2600).then(() => { if (!dead) { set('ask'); see(l.known) } }) } }
-    document.body.classList.add('noscroll'); import('../three/stage').then(async s => {
-      if (!s.hasGL() || /[?&]flat/.test(location.search)) { plain(); return } const m = await import('../three/trip'); m.units(lang() === 'ru'); await settled(); if (dead || !box.current) return
+    document.body.classList.add('noscroll'); Promise.all([import('../three/stage'), import('../three/trip')]).then(async ([s, m]) => {
+      if (!s.hasGL() || /[?&]flat/.test(location.search)) { plain(); return } s.order('trip', 'city_' + l.to, 'iks', 'igrek'); m.units(lang() === 'ru'); await settled(); if (dead || !box.current) return
       let first = true; const h = await m.mountTrip(box.current, l, { phase(p) { if (dead || first) return; set(p); if (p === 'end') arrive() }, pass(x) { see(v => v.includes(x) ? v : [...v, x]); if (x !== l.q) sound.got(l.known.indexOf(x) * 2 + 2) }, pick: i => ans.current(i) }); if (dead) { h.dispose(); return }
       api.current = h; if (import.meta.env.DEV) (globalThis as { __trip?: TripApi }).__trip = h; await wait(2400); if (dead) return; first = false; box.current.classList.add('on'); h.again(); size()
     }).catch(plain)

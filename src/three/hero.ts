@@ -1,5 +1,5 @@
 import { AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DoubleSide, Fog, Group, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, Object3D, Points, PointsMaterial, Raycaster, SRGBColorSpace, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3 } from 'three'
-import { Line3, Stage, dress, ease, gltf, hero, peaks, still, weak } from './stage'
+import { Line3, Stage, dress, ease, gltf, hero, peaks, order, still, weak } from './stage'
 import { Flock, drive, things } from './flock'
 import { birds, dot } from './life'
 
@@ -31,7 +31,7 @@ export async function mountHero(box: HTMLElement, on: (x: number, y: number) => 
   st.onSize = (w, h) => { const { t, b } = free(), s = Math.max(24, Math.min(w / (2 * X + 1), (b - t) / 8.4, 76)); D = h / s / 2 / Math.tan(FOV * Math.PI / 360); const c = b - (1.62 + MID) * s; st.cam.setViewOffset(w, h, 0, h / 2 - c, w, h); fog.near = D + 6; fog.far = D + 58 }; st.size()
 
   /* the street, the axis, the numbers of the houses */
-  const M = (await gltf('hero')).scene.clone(true); dress(M, st.U); peaks(M, st, .13, 85); st.scene.add(M); const node = (n: string) => { const o = M.getObjectByName(n)!; o.removeFromParent(); o.position.set(0, 0, 0); o.updateMatrixWorld(true); return o }
+  order('iks', 'igrek'); const M = (await gltf('hero')).scene.clone(true); dress(M, st.U); peaks(M, st, .13, 85); st.scene.add(M); const node = (n: string) => { const o = M.getObjectByName(n)!; o.removeFromParent(); o.position.set(0, 0, 0); o.updateMatrixWorld(true); return o }
   const N = 2 * X + 1, kind = (i: number) => ORDER[i - X + 6], town = new Group(); st.scene.add(town)
   const T5 = [0, 1, 2, 3, 4].map(k => { const at = Array.from({ length: N }, (_, i) => i).filter(i => kind(i) === k), sh = node('Shaft' + k), cr = node('Crown' + k); sh.traverse(o => { const m = o as Mesh; if (!m.isMesh || !/^fac/.test((m.material as MeshStandardMaterial).name)) return; const a = m.material as MeshStandardMaterial, b = a.clone(); b.onBeforeCompile = a.onBeforeCompile; b.customProgramCacheKey = () => a.customProgramCacheKey() + 'T'; b.defines = { ...b.defines, FL_TALL: '' }; m.material = b }); return at.length ? { at, sh: new Flock(sh, at.length, town), cr: new Flock(cr, at.length, town) } : null }).filter(q => !!q)
   const wm = new MeshStandardMaterial({ color: '#2353f0', roughness: .4, emissive: new Color('#2353f0'), emissiveIntensity: .25 }), bar = new Mesh(new BoxGeometry(80, .05, .09), wm), NT = 41, ticks = new InstancedMesh(new BoxGeometry(.06, .06, 1), wm, NT), M4 = new Matrix4(), S3 = new Vector3(), P3 = new Vector3(), Q0 = new Object3D().quaternion; bar.position.z = .5; bar.userData.own = ticks.userData.own = true; bar.receiveShadow = true; ticks.frustumCulled = false; st.scene.add(bar, ticks)

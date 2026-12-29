@@ -9,11 +9,13 @@ import { Icon } from './kit'
 
 /** The first screen: two lines in the steppe, and a city of nine functions grows on them. The film is recorded from the scene of the page «My city»; part i begins at the second i · STEP. */
 const STEP = .165, LEN = 14
+/** a slow line or the wish to save data: the film starts only by the button */
+const thin = () => { const c = (navigator as { connection?: { saveData?: boolean; effectiveType?: string } }).connection; return !!c && (!!c.saveData || /2g|3g/.test(c.effectiveType ?? '')) }
 export function Dawn() {
   const box = useRef<HTMLElement>(null), vid = useRef<HTMLVideoElement>(null), [src, load] = useState(''), [run, play] = useState(false), stop = useRef(false), bars = useRef<HTMLOListElement>(null), wide = useRef(innerWidth > 700)
   const st = me.use(), { all, next, built } = cityState(st), k = Math.floor(next / 5)
   useEffect(() => {
-    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || !!(navigator as { connection?: { saveData?: boolean } }).connection?.saveData; stop.current = calm; let raf = 0, on = false
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches || thin(); stop.current = calm; let raf = 0, on = false
     const file = () => load(wide.current ? './video/shahar.mp4' : './video/shahar_m.mp4'), go = () => { const v = vid.current; if (!v) return; if (on && !stop.current) v.play().catch(() => { /* the picture stays */ }); else v.pause() }
     const o = new IntersectionObserver(([e]) => { on = e.isIntersecting; go() }, { threshold: .15 }); o.observe(box.current!); const late = calm ? 0 : window.setTimeout(file, document.readyState === 'complete' ? 60 : 500)
     const tick = () => { const v = vid.current, l = bars.current; if (v && l && !v.paused) { const s = v.currentTime % LEN; for (let i = 0; i < 9; i++) (l.children[i] as HTMLElement).style.setProperty('--k', String(Math.max(0, Math.min(1, (s - i * 5 * STEP) / (5 * STEP + 1.4))))) } raf = requestAnimationFrame(tick) }; raf = requestAnimationFrame(tick)

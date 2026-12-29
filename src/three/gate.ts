@@ -5,7 +5,7 @@ import { SIGN } from '../ui/crit'
 import type { Seg } from '../ui/girih'
 import { dot } from './life'
 import { screen } from './screen'
-import { Line3, Stage, dress, gltf, hero, peaks, still } from './stage'
+import { Line3, Stage, dress, gltf, hero, peaks, order, still } from './stage'
 
 /** The gate of a city at night. The doors are dark glass with the coordinate plane; the graph of the city, its four parts, four star lamps and four nested arches of light belong to the four criteria: a right answer lights a lamp, an arch and a part of the graph.
  *  The bars on the top show the same function as a row of values, and the stars of the girih at the sides get sharper where the function is bigger.
@@ -52,7 +52,7 @@ function ray() { const c = document.createElement('canvas'); c.width = 128; c.he
 function sign(k: Crit) { const c = document.createElement('canvas'); c.width = c.height = 192; const x = c.getContext('2d')!; x.scale(8, 8); x.strokeStyle = '#fff'; x.lineWidth = 2.1; x.lineCap = x.lineJoin = 'round'; x.stroke(new Path2D(SIGN[k])); const m = new CanvasTexture(c); m.colorSpace = SRGBColorSpace; m.anisotropy = 4; return m }
 
 export async function mountGate(box: HTMLElement, id: CityId, next: CityId | undefined, marks0: (boolean | null)[], open0: boolean): Promise<GateApi> {
-  const calm = still(), P = PLANE[id], st = new Stage(box, { pos: [0, 2.9, 17.2], look: [0, 3.95, 0], fov: 28.7, fitW: 7.7, turn: .34, shadow: 8.5, air: 'gold' }), g = await gltf('gate'), root = g.scene.clone(true), node = (n: string) => root.getObjectByName(n) as Object3D; st.sway = .035
+  order('gate', 'iks', 'igrek'); const calm = still(), P = PLANE[id], st = new Stage(box, { pos: [0, 2.9, 17.2], look: [0, 3.95, 0], fov: 28.7, fitW: 7.7, turn: .34, shadow: 8.5, air: 'gold' }), g = await gltf('gate'), root = g.scene.clone(true), node = (n: string) => root.getObjectByName(n) as Object3D; st.sway = .035
   const own: { dispose(): void }[] = [], keep = <T extends { dispose(): void }>(x: T) => { own.push(x); return x }, V = (x: number, y: number, z: number) => new Vector3(x, y, z), glowing = (c: string, o = 0) => keep(new MeshBasicMaterial({ map: dot(), color: c, transparent: true, opacity: o, depthWrite: false, blending: AdditiveBlending, fog: false })), halo = (c: string, s: number, m: Object3D = st.scene) => { const q = new Sprite(keep(new SpriteMaterial({ map: dot(), color: c, transparent: true, opacity: 0, depthWrite: false, blending: AdditiveBlending, fog: false }))); q.scale.setScalar(s); m.add(q); return q }
   st.glow = .22; node('Stage').removeFromParent(); dress(root, st.U); peaks(root, st, .125, 100); st.scene.add(root); const fog = st.scene.fog as Fog; fog.near = 23; fog.far = 92
 

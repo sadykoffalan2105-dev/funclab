@@ -8,11 +8,16 @@ import { Bloom, DIM } from './bloom'
 
 export const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 export const weak = () => matchMedia('(pointer: coarse)').matches || (navigator.hardwareConcurrency ?? 8) <= 4
-export function hasGL() { try { const c = document.createElement('canvas'); return !!c.getContext('webgl2') } catch { return false } }
+let gl: boolean | undefined
+export function hasGL() { if (gl === undefined) { try { gl = !!document.createElement('canvas').getContext('webgl2') } catch { gl = false } if (!gl) document.documentElement.classList.add('nogl') } return gl }
 
 const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const files = new Map<string, Promise<GLTF>>()
-export const gltf = (name: string) => { let p = files.get(name); if (!p) { p = loader.loadAsync(`./models/${name}.glb?v=${__MV__[name]}`); files.set(name, p); p.catch(() => files.delete(name)) } return p }
+const bytes = new Map<string, Promise<ArrayBuffer>>()
+const raw = (name: string) => { let p = bytes.get(name); if (!p) { p = fetch(`./models/${name}.glb?v=${__MV__[name]}`).then(r => { if (!r.ok) throw new Error(name + ' ' + r.status); return r.arrayBuffer() }); bytes.set(name, p); p.catch(() => bytes.delete(name)) } return p }
+/** models that a scene needs a little later: they come over the line at the same time and not one after another */
+export const order = (...n: string[]) => { for (const q of n) if (!files.has(q)) raw(q) }
+export const gltf = (name: string) => { let p = files.get(name); if (!p) { p = raw(name).then(b => loader.parseAsync(b, './models/')); files.set(name, p); p.then(() => bytes.delete(name), () => files.delete(name)) } return p }
 
 export interface Tag { el: HTMLElement; at: Vector3; on: boolean; /** pixels a label moves down so that two labels do not cover each other */ dy?: number; x?: number; y?: number; /** box of the label beside its point, the text it was measured for, the shift and the side it gave way to */ bb?: number[]; t?: string; s?: [number, number]; up?: boolean }
 

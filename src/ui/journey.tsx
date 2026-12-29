@@ -3,7 +3,7 @@ import { CITIES, STEPS, STEP_N, type City } from '../data/cities'
 import type { CityId } from '../data/items'
 import { BY, legTo } from '../data/trips'
 import { t, tt, T_, type T } from '../i18n'
-import { edge } from '../moves'
+import { edge, later } from '../moves'
 import { href } from '../router'
 import { doneCount, isDone, me } from '../state'
 import { Badge } from './badge'
@@ -32,7 +32,7 @@ const HOLD = .34          /* a part of every stretch when a city just stands on 
 
 /** Nine cities one after another: the page is scrolled and the next city rises under the graph of its own function. */
 export function Journey() {
-  const st = me.use(), box = useRef<HTMLElement>(null), [k, set] = useState(0), quiet = useMemo(calm, []), G = useMemo(() => CITIES.map(shape), []), n = CITIES.map(c => doneCount(c.id, st)), last = CITIES.length - 1
+  const st = me.use(), box = useRef<HTMLElement>(null), [k, set] = useState(0), [far, see] = useState(-1), quiet = useMemo(calm, []), G = useMemo(() => CITIES.map(shape), []), n = CITIES.map(c => doneCount(c.id, st)), last = CITIES.length - 1
   useEffect(() => {
     if (quiet) return; const el = box.current!, S = [...el.querySelectorAll<HTMLElement>('.jr-c')], ln = el.querySelector<HTMLElement>('.jr-e')!, path = ln.querySelectorAll('path'); let raf = 0, on = -1, was = -1
     const draw = () => {
@@ -45,10 +45,13 @@ export function Journey() {
     }
     const ask = () => { raf ||= requestAnimationFrame(draw) }; draw(); addEventListener('scroll', ask, { passive: true }); addEventListener('resize', ask); return () => { cancelAnimationFrame(raf); removeEventListener('scroll', ask); removeEventListener('resize', ask) }
   }, [])
-  const to = (i: number) => { const el = box.current!, top = el.getBoundingClientRect().top + scrollY - 68, room = el.clientHeight - (el.firstElementChild as HTMLElement).clientHeight; scrollTo({ top: top + room * (i + (i ? .04 : 0)) / last, behavior: 'smooth' }) }
+  /* the pictures come when the reader is near, two cities ahead */
+  useEffect(() => { if (far >= 0) see(q => Math.max(q, k + 2)) }, [k])
+  useEffect(() => { const o = new IntersectionObserver(([e]) => { if (e.isIntersecting) { o.disconnect(); see(2) } }, { rootMargin: '60% 0px' }), go = () => { if (box.current) o.observe(box.current) }; later(go); return () => o.disconnect() }, [])
+  const to = (i: number) => { see(last); const el = box.current!, top = el.getBoundingClientRect().top + scrollY - 68, room = el.clientHeight - (el.firstElementChild as HTMLElement).clientHeight; scrollTo({ top: top + room * (i + (i ? .04 : 0)) / last, behavior: 'smooth' }) }
   return <section class={'jr' + (quiet ? ' calm' : '')} ref={box} aria-label={tt('To‘qqiz shahar', 'Девять городов')}><div class="jr-s">
     {CITIES.map((c, i) => { const s = STEPS.find(q => !isDone(c.id, q, st)); return <article key={c.id} class="jr-c" style={`--c:${c.col};--in:${i && !quiet ? 0 : 1}`} aria-hidden={!quiet && i !== k || undefined}>
-      <picture><source media="(max-width: 720px)" srcset={`./img/city_${c.id}_s.webp`} /><img src={`./img/city_${c.id}.webp`} alt="" width="1440" height="810" loading="lazy" /></picture>
+      {quiet || i <= far ? <picture><source media="(max-width: 720px)" srcset={`./img/city_${c.id}_s.webp`} /><img src={`./img/city_${c.id}.webp`} alt="" width="1440" height="810" loading="lazy" /></picture> : null}
       <div class="jr-t"><p class="jr-k"><i>{c.no}</i><span>{tt(`${c.gr}-sinf`, `${c.gr} класс`)}</span></p><h2>{t(c.n)}</h2><p class="jr-p">{t(c.topic)}</p><p class="jr-h">{t(HOOK[c.id])}</p>
         <div class="row"><a class="btn saf big" tabIndex={quiet || i === k ? 0 : -1} href={href(`shahar/${c.id}` + (n[i] && s ? '/' + s : ''))}>{n[i] === 5 ? tt('Yana kirish', 'Зайти ещё раз') : n[i] && s ? t(STEP_N[s]) : tt('Shaharga kirish', 'Войти в город')}<Icon n="right" /></a>{legTo(c.id) ? <a class="btn line night" tabIndex={quiet || i === k ? 0 : -1} href={href('sayohat/' + c.id)}><Icon n="play" s={17} />{t(BY[legTo(c.id)!.ride])}</a> : null}<span class="jr-b"><Badge city={c} done={n[i]} /></span></div></div>
       <figure class="jr-g"><svg viewBox="0 0 100 62" aria-hidden="true"><path class="ga" d={G[i].ax} /><path class="gl" d={G[i].d} pathLength="1" /></svg><figcaption><Fx f={c.f} /></figcaption></figure></article> })}
