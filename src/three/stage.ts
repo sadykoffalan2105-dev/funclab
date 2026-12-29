@@ -14,7 +14,7 @@ const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder)
 const files = new Map<string, Promise<GLTF>>()
 export const gltf = (name: string) => { let p = files.get(name); if (!p) { p = loader.loadAsync(`./models/${name}.glb?v=${__MV__[name]}`); files.set(name, p); p.catch(() => files.delete(name)) } return p }
 
-export interface Tag { el: HTMLElement; at: Vector3; on: boolean; /** pixels a label moves down so that two labels do not cover each other */ dy?: number }
+export interface Tag { el: HTMLElement; at: Vector3; on: boolean; /** pixels a label moves down so that two labels do not cover each other */ dy?: number; x?: number; y?: number; /** box of the label beside its point, the text it was measured for, the shift and the side it gave way to */ bb?: number[]; t?: string; s?: [number, number]; up?: boolean }
 
 /* Glazed tiles reflect a bright horizon and three soft lamps. It is computed in the material: a prepared environment map costs half a second at the start and more work per pixel. */
 if (!/flLamp/.test(ShaderChunk.lights_pars_begin)) {      // the dev server may run this file twice
@@ -178,7 +178,20 @@ export class Stage {
     d.applyAxisAngle(UP, this.az + this.roam - this.px * this.sway); d.y += this.py * this.sway * 6; this.cam.position.copy(this.look).add(d); this.cam.lookAt(this.look); this.U.uBase.value = Math.max(.004, this.cam.position.y / this.rim); this.ren.render(this.scene, this.cam)
     const lit = this.shine && !this.held ? Math.min(1, (this.U.uNight.value - .1) / .6) * this.glow : 0; if (lit > 0) (this.bloom ??= new Bloom()).draw(this.ren, lit)
     const w = this.box.clientWidth, h = this.box.clientHeight
-    for (const g of this.tags) { const v = this.d.copy(g.at).project(this.cam); g.el.style.transform = `translate(${((v.x + 1) / 2 * w).toFixed(1)}px,${((1 - v.y) / 2 * h + (g.dy ?? 0)).toFixed(1)}px)`; g.el.style.opacity = g.on && v.z < 1 ? '1' : '0' }
+    for (const g of this.tags) { const v = this.d.copy(g.at).project(this.cam); g.x = (v.x + 1) / 2 * w; g.y = (1 - v.y) / 2 * h + (g.dy ?? 0); g.el.style.opacity = g.on && v.z < 1 ? '1' : '0' }
+    if (this.apart.length) this.spread(w); for (const g of this.tags) g.el.style.transform = `translate(${(g.x! + (g.s?.[0] ?? 0)).toFixed(1)}px,${(g.y! + (g.s?.[1] ?? 0)).toFixed(1)}px)`
+  }
+  /** labels that keep clear of each other and of the left and right edge, the most important first */
+  apart: Tag[] = []
+  private spread(w: number) {
+    const put: number[][] = [], G = 4
+    for (const g of this.apart) {
+      const el = g.el.firstElementChild as HTMLElement, key = el.textContent + g.el.className; if (!g.on) { g.s = undefined; continue }
+      if (g.t !== key) { const a = el.getBoundingClientRect(), o = g.el.getBoundingClientRect(); g.bb = [a.left - o.left, a.top - o.top, a.width, a.height]; g.t = a.width ? key : undefined } const [l, t, bw, bh] = g.bb!; if (!bw) continue
+      let x = g.x! + l, y = g.y! + t, n = 0; if (g.x! > 0 && g.x! < w) x = Math.max(6, Math.min(w - bw - 6, x))
+      for (; n < 6; n++) { const q = put.find(q => x < q[0] + q[2] + G && q[0] < x + bw + G && y < q[1] + q[3] + G && q[1] < y + bh + G); if (!q) break; if (!n) g.up ??= y + bh / 2 < q[1] + q[3] / 2; y = g.up ? q[1] - bh - G - 1 : q[1] + q[3] + G + 1 }
+      if (!n) g.up = undefined; put.push([x, y, bw, bh]); const dx = x - g.x! - l, dy = y - g.y! - t; if (!g.s || still()) g.s = [dx, dy]; else { g.s[0] += (dx - g.s[0]) * .16; g.s[1] += (dy - g.s[1]) * .16 }
+    }
   }
   tag(cls: string) { const el = document.createElement('div'); el.className = 'tag3 ' + cls; const i = document.createElement('span'); el.append(i); this.box.append(el); const g: Tag & { set(s: string): void } = { el, at: new Vector3(), on: true, set: s => { if (i.textContent !== s) i.textContent = s } }; this.tags.push(g); return g }
   dispose() {

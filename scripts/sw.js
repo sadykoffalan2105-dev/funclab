@@ -7,7 +7,7 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
   const c = await all(), list = new Set((await (await c.match('./offline.json')).json()).files.map(f => new URL(f[0], location.href).href).filter(u => /\/assets\/|\?v=/.test(u)))
   for (const k of await caches.keys()) if (k !== V && k.startsWith('fl-')) {
     const old = await caches.open(k), mark = await old.match('./offline-on'); if (mark) await c.put('./offline-on', mark)
-    for (const r of await old.keys()) if (list.has(r.url) && !(await c.match(r))) await c.put(r, await old.match(r))
+    const rs = [...await old.keys()]; while (rs.length) await Promise.all(rs.splice(0, 24).map(async r => { if (list.has(r.url) && !(await c.match(r))) await c.put(r, await old.match(r)) }))
     await caches.delete(k)
   }
   await self.clients.claim()

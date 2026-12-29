@@ -37,7 +37,7 @@ export default function Page() {
   return <>
     <section class={'my on-blue ' + mode + (eve ? ' eve' : '') + (on ? ' show' : '')}>
       <div class="my-c" ref={box} role="img" aria-label={tt(`Mening shahrim: 45 qismdan ${all} tasi qurilgan`, `Мой город: построено ${all} из 45 частей`)} />
-      {mode === 'flat' ? <img class="my-f" src="./img/mycity.webp" srcset="./img/mycity_s.webp 900w, ./img/mycity.webp 1600w" sizes="100vw" alt="" width="1600" height="900" /> : null}
+      {mode !== 'flat' ? null : full ? <img class="my-f" src="./img/mycity.webp" srcset="./img/mycity_s.webp 900w, ./img/mycity.webp 1600w" sizes="100vw" alt="" width="1600" height="900" /> : <img class="my-f" src={`./img/mycity_${Math.floor(all / 9)}.webp`} alt="" width="1280" height="720" />}
       {mode === 'on' ? <div class="my-b"><button type="button" class="pill" aria-pressed={plan} onClick={() => { pick(-1); api.current?.go(-1); setPlan(!plan) }}><Icon n="grid" />{tt('Reja', 'План')}</button><button type="button" class="pill" onClick={() => setEve(!eve)}><Icon n={eve ? 'sun' : 'moon'} />{eve ? tt('Kunduz', 'День') : tt('Kech', 'Вечер')}</button>{all ? <button type="button" class="pill" onClick={() => { pick(-1); setPlan(false); api.current?.replay() }}><Icon n="play" s={17} />{tt('Qurilish filmi', 'Как строили')}</button> : null}</div> : null}
       <div class="wrap my-w">
         <div class="my-t"><h1>{tt('Mening shahrim', 'Мой город')}</h1>
